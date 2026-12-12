@@ -16,7 +16,8 @@ apps-and-tools/
 ├── templates/
 │   └── app-template/      # Starter README to copy for a new app
 ├── ideas/
-│   └── IDEAS.md           # Backlog of ideas not built yet
+│   ├── IDEAS.md           # Backlog of ideas not built yet
+│   └── <idea>.md          # Design notes for an idea, when it has them
 ├── .claude/settings.json  # Claude Code plugins enabled for this repo (pstack)
 ├── CLAUDE.md              # Instructions for Claude when working in this repo
 └── README.md              # This file: the index of everything

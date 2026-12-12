@@ -1,0 +1,115 @@
+# Baking calculator PWA design
+
+Status: 💡 idea, designed 2026-12-12 from an interview. Nothing is built yet.
+
+The goal is to replace the "Baking Calculator" Google Sheet with a phone app that you use in the kitchen. The app keeps the sheet's maths and drops the spreadsheet friction. It installs from GitHub Pages and works offline.
+
+## Decisions from the interview
+
+| Question | Answer |
+| --- | --- |
+| v1 jobs | Recipe scaling, bake log, protein blend. No step timeline. |
+| Where data lives | On the phone, owned by the app. A one-tap export pushes recipes and the log to a Google Sheet. |
+| Main device | Phone in the kitchen, often with floury hands. |
+| Users | Only you. You share recipes as text or an image card. |
+| How to scale | By flour weight, as the sheet does now. |
+| Protein blend | Part of a recipe. The bake log saves the chosen blend. |
+| Bake log extras | Photos, a 1 to 5 rating, fields filled from the recipe, and "bake again". |
+| Method steps | A plain list of steps and durations, with no clock times. |
+| Existing data | Claude imports all 12 recipe tabs, the log, and the flour list from the sheet. |
+| Hosting | GitHub Pages from this repo. |
+
+## Data shape
+
+The app stores four collections in IndexedDB.
+
+```ts
+type Role = "flour" | "water" | "starter" | "salt" | "other";
+
+type Flour = { id: string; name: string; proteinPct: number; pricePer100g: number };
+
+type Recipe = {
+	id: string;
+	name: string;
+	sourceUrl?: string;
+	starterWaterFraction: number; // 0.5 for a 100% hydration starter
+	ingredients: { name: string; grams: number; role: Role; note?: string }[];
+	steps: { text: string; minutes?: number }[];
+	blend?: Blend;
+};
+
+type Blend = {
+	targetProteinPct: number;
+	parts: { flourId: string; share: number }[]; // shares sum to 1
+};
+
+type Bake = {
+	id: string;
+	recipeId: string;
+	recipeName: string; // snapshot
+	startedAt: string;
+	bakedAt?: string;
+	flourGrams: number;
+	hydrationPct: number;
+	blend?: Blend & { vwgGrams: number }; // snapshot
+	starterCondition?: string;
+	proofNotes?: string;
+	makingNotes?: string;
+	bakingNotes?: string;
+	resultNotes?: string;
+	rating?: 1 | 2 | 3 | 4 | 5;
+	photoIds: string[]; // photos are stored as separate blobs
+};
+```
+
+Each ingredient has a `role` so that the hydration maths does not depend on ingredient names. A bake copies the recipe values it used. If you edit a recipe later, old log entries stay correct. "Bake again" clones a `Bake` into a new entry.
+
+## Maths
+
+These formulas are copied from the sheet. The numbers in the checks come from the `No Knead 1` and `Add Protein Calculator` tabs and become the first tests.
+
+- **Scale.** `factor = desiredFlour / recipeFlour`. Every ingredient is multiplied by `factor`. Like the sheet, `recipeFlour` is the flour line only.
+- **True hydration.** `totalFlour = flour + starter × (1 − s)` and `totalWater = water + starter × s`, where `s` is `starterWaterFraction`. Check: 600 g flour, 227 g starter, and 397 g water give 713.5 g, 510.5 g, and 71.55%.
+- **Water for a target hydration.** `water = totalFlour × target − starter × s`. Check: 75% gives 421.6 g.
+- **Blend protein.** The protein % of the flour mix is the weighted average of each flour's protein %.
+- **Vital wheat gluten.** `vwg = (target − blendPct) × total / (vwgPct − blendPct)`, and the flours share `total − vwg`. Check: 400 g at 11.6% with a target of 12% and VWG at 75% gives 2.52 g of VWG.
+- **Cost.** The sum of `grams × pricePer100g / 100`. The app also shows the price per 100 g.
+- **Vitamin C range.** 0.02 g to 0.2 g for each kilogram of flour, as in the sheet.
+
+The app rounds grams to 1 g. Salt, yeast, VWG, and vitamin C are rounded to 0.1 g.
+
+## Screens
+
+1. **Recipes.** A list of recipes and a search box.
+2. **Recipe.** One large flour-weight field. Below it are the scaled ingredients, the true hydration, a target-hydration field, the blend panel, the steps, and buttons for **Start bake** and **Share**.
+3. **Bake log.** A list sorted by date or by rating, with a photo thumbnail for each bake.
+4. **Bake entry.** The fields are filled from the recipe. It has note fields, a rating, photos, and **Bake again**.
+5. **Flours.** The flour list, with protein % and price for each flour.
+6. **Settings.** Export to the sheet, a JSON backup and restore, and the Apps Script URL that the export uses.
+
+## Kitchen details
+
+- Tap targets are at least 48 px. Number fields use `inputmode="decimal"`.
+- The Recipe screen holds a Screen Wake Lock, so the screen stays on.
+- **Share** uses the Web Share API with a text list. It can also share a PNG card drawn on a canvas.
+- Photos are resized to 1600 px JPEG before they are stored.
+- The app calls `navigator.storage.persist()`. iOS can delete data from a site that is not installed, so the README tells you to install the app before you use it.
+
+## Sheet export
+
+A static PWA cannot write to Google Sheets without an OAuth client. The plan is a short Google Apps Script web app inside the sheet. The PWA sends the data to it with a POST request. The script then rewrites two clean tabs, `App Recipes` and `App Log`, and leaves your current tabs alone. You paste the script URL into **Settings** once. The URL is private to you, so it stays on the phone and is never committed. Export needs a connection. Everything else works offline.
+
+## Stack
+
+There is no build step. The app is `index.html`, plain ES modules, `manifest.webmanifest`, and a service worker that caches the app shell. It has no framework. Dependencies are vendored, so the app does not load anything from a CDN. A small Node test file checks the maths above.
+
+## Not in v1
+
+- A timeline with clock times, and reminders.
+- Cloud sync, accounts, and other users.
+- A live link to the sheet.
+
+## Open questions
+
+- Some recipe tabs, such as `Banana Bread (CC)` and `Detriot Style Dough`, may not have the same layout as `No Knead 1`. The import fixes them by hand and lists what it changed.
+- Recipes without starter set `starterWaterFraction` to 0, and the starter row is left out.
