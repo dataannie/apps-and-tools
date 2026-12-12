@@ -96,17 +96,41 @@ export default async function recipeView(id) {
 		addFlour.replaceChildren(h("option", { value: "", selected: true, disabled: true }, "+ flour"), ...unused.map((f) => h("option", { value: f.id }, shortFlourName(f))));
 		addFlour.hidden = unused.length === 0;
 	}
-	const target = (key, label) => {
+	const target = (key, label, resetTo) => {
+		const shown = (value) => String(round(value, 0.1));
+		const reset =
+			resetTo != null &&
+			h(
+				"button",
+				{
+					type: "button",
+					class: "input-reset",
+					"aria-label": `Reset ${label.toLowerCase()} to the recipe's ${shown(resetTo)}%`,
+					onclick: () => {
+						state[key] = resetTo;
+						input.value = shown(resetTo);
+						syncReset();
+						edited();
+					},
+				},
+				"↺",
+			);
+		const syncReset = () => {
+			if (reset) reset.hidden = input.value === shown(resetTo);
+		};
 		const input = numberInput({
 			"aria-label": `Target ${label.toLowerCase()}`,
-			value: String(round(state[key], 0.1)),
+			value: shown(state[key]),
 			oninput: () => {
 				state[key] = parseNumber(input.value) ?? 0;
+				syncReset();
 				edited();
 			},
 		});
-		return field(label, input, "%");
+		syncReset();
+		return field(label, reset ? h("span", { class: "with-reset" }, input, reset) : input, "%");
 	};
+	const recipeHydration = hydration(recipe.ingredients, recipe.starterWaterFraction).pct;
 	const blendCard =
 		bread &&
 		h(
@@ -115,7 +139,7 @@ export default async function recipeView(id) {
 			h("h2", {}, "Flour"),
 			blendRows,
 			addFlour,
-			h("div", { class: "two targets" }, target("targetProteinPct", "Protein"), hasWater && target("targetHydrationPct", "Hydration")),
+			h("div", { class: "two targets" }, target("targetProteinPct", "Protein"), hasWater && target("targetHydrationPct", "Hydration", recipeHydration)),
 			blendStats,
 		);
 
