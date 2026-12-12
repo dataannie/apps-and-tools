@@ -626,6 +626,36 @@ button:disabled {
 
 
 
+.with-reset {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	display: flex;
+}
+
+.with-reset input {
+	width: 100%;
+	padding-right: 48px;
+}
+
+.input-reset {
+	position: absolute;
+	top: 50%;
+	right: 0;
+	transform: translateY(-50%);
+	width: 48px;
+	min-height: 48px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--ink-soft);
+	font-size: var(--fs-md);
+}
+
+.input-reset[hidden] {
+	display: none;
+}
+
 .targets input {
 	font-family: var(--font-num);
 	font-weight: var(--fw-bold);

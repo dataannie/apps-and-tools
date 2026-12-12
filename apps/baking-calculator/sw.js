@@ -1,5 +1,5 @@
 // Cache-first app shell. Bump CACHE whenever a file below changes, or phones keep the old copy.
-const CACHE = "baking-calculator-v5";
+const CACHE = "baking-calculator-v6";
 const SHELL = [
 	"./",
 	"index.html",
