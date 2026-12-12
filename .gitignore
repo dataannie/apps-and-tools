@@ -17,3 +17,6 @@ __pycache__/
 venv/
 dist/
 build/
+
+# Dependencies
+node_modules/
