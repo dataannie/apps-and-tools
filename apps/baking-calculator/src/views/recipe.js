@@ -11,7 +11,7 @@ import {
 	vitaminCRange,
 } from "../calc.js";
 import { get, getAll, put } from "../db.js";
-import { fmtAmount, fmtGrams, fmtMinutes, fmtMoney, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, toast } from "../ui.js";
+import { field, fmtAmount, fmtGrams, fmtMinutes, fmtMoney, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, toast } from "../ui.js";
 import { markOpened } from "./recipes.js";
 
 const KINDS = [
@@ -36,7 +36,7 @@ export default async function recipeView(id) {
 	function dough() {
 		if (!bread) return { ingredients: scaleIngredients(recipe.ingredients, state.flourGrams), flourGrams: state.flourGrams, split: [] };
 		const d = breadDough(recipe, state, flours);
-		return { ...d, flourGrams: d.plan.flourGrams, hydrationPct: hydration(d.ingredients, s).pct };
+		return { ...d, flourGrams: d.plan.totalGrams, hydrationPct: hydration(d.ingredients, s).pct };
 	}
 
 	// Blend: one row per flour, then target protein and hydration
@@ -94,16 +94,17 @@ export default async function recipeView(id) {
 				update();
 			},
 		});
-		return h("label", { class: "target" }, h("span", { class: "blend-name" }, label), input, h("span", { class: "unit" }, "%"));
+		return field(label, input, "%");
 	};
 	const blendCard =
 		bread &&
 		h(
 			"section",
 			{ class: "card" },
+			h("h2", {}, "Flour"),
 			blendRows,
 			addFlour,
-			h("div", { class: "targets" }, target("targetProteinPct", "Protein"), hasWater && target("targetHydrationPct", "Hydration")),
+			h("div", { class: "two targets" }, target("targetProteinPct", "Protein"), hasWater && target("targetHydrationPct", "Hydration")),
 			blendStats,
 		);
 
@@ -164,14 +165,19 @@ export default async function recipeView(id) {
 		const split = d.split.length > 0 && h("li", { class: "split hint" }, splitText(d.split));
 		lines.replaceChildren(
 			...d.ingredients.flatMap((ing, i) => [
-				h("li", {}, h("span", { class: "line-name" }, ing.name, noteText(ing) && h("small", {}, noteText(ing))), h("span", { class: "amount" }, fmtAmount(ing))),
+				h(
+					"li",
+					{},
+					h("span", { class: "line-name" }, ing.name, noteText(ing) && h("small", {}, noteText(ing))),
+					h("span", { class: "amount" }, fmtAmount(ing), ing.mix && h("small", { class: "running", "aria-label": "Bowl total" }, `Σ ${round(ing.runningTotal, 0.01).toFixed(2)}`)),
+				),
 				i === lastMix && split,
-			]),
+			]).filter(Boolean),
 		);
 		if (bread) {
 			const vc = vitaminCRange(d.flourGrams);
 			vitaminC.textContent = `Vitamin C, if you use it: ${round(vc.minGrams * 1000)} to ${round(vc.maxGrams * 1000)} mg.`;
-			blendStats.textContent = `${fmtGrams(d.flourGrams)} · ${fmtPct(d.plan.blendPct)} protein before VWG · ${fmtMoney(d.plan.cost)} (${fmtMoney(d.plan.pricePer100g)} per 100 g)`;
+			blendStats.textContent = `${fmtGrams(d.flourGrams)} · mix ${fmtPct(d.plan.blendPct)} · ${fmtMoney(d.plan.cost)} · ${fmtMoney(d.plan.pricePer100g)}/100 g`;
 		} else if (baseFlour > 0) {
 			factorText.textContent = `×${round(state.flourGrams / baseFlour, 0.01).toFixed(2)} of the ${fmtGrams(baseFlour)} recipe`;
 			resetButton.hidden = round(state.flourGrams, 0.1) === round(baseFlour, 0.1);

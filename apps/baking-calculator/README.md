@@ -11,9 +11,11 @@
 
 ## What it does
 
-- **Recipes.** Type a flour weight and every ingredient scales with it. The recipe flour is the sum of all flour lines, not the flour in the starter. The screen shows the true hydration, counting the starter. You can set a target hydration and the water changes to match.
-- **Protein blend.** Mix flours by share and set a target protein. The app works out the vital wheat gluten to add, the cost, and the price per 100 g. The blend is saved with the recipe.
-- **Bake log.** **Start bake** copies the flour weight, hydration and blend into a new log entry. Each entry has notes, a 1 to 5 rating and photos. **Bake again** starts a new entry from an old one.
+- **Recipes.** A search box and a sort: Recently opened (the default), Recently baked, or A to Z. Discard recipes are marked "Discard".
+- **Bread recipes.** The top card has one row per flour in the blend, with the grams you type. **+ flour** adds another flour from your list, and × removes a row. Below them are the target protein % and target hydration %. The recipe scales by the total you type, as the sheet does, and that total includes the vital wheat gluten. The ingredient list shows each flour and the VWG to 2 decimals, each with a running total (Σ) so you can weigh into one bowl without taring. The water is set for the target hydration, counting the starter and the VWG. When a recipe has more than one flour line, such as a levain and a main dough, a muted Split line shows how the flour divides. The card also shows the mix's protein before VWG, the cost and the price per 100 g.
+- **Starting values.** A bread recipe opens with the blend, protein and hydration of its most recent bake. With no bake, it opens with white flour at the recipe's flour weight, wholemeal and rye at 0 g, 12% protein and the recipe's own hydration. A bake from the old log has no blend, so its flour weight goes to white flour.
+- **Discard recipes.** Banana bread, pancakes and the like scale by one flour-weight field and show no blend, protein or hydration. They start at the last bake's flour weight. A toggle at the bottom of the Recipe screen switches a recipe between Bread and Discard.
+- **Bake log.** **Start bake** copies the flour weight, hydration and blend into a new log entry. Each entry has a Based on recipe picker, an optional title for a variation (such as "Jalapeno cheddar"), notes, a 1 to 5 rating and photos. The log shows the title with "based on" the recipe. **Bake again** starts a new entry from an old one.
 - **Flours.** Your flours, with protein % and price per 100 g.
 - **Settings.** Export to the Google Sheet, save or restore a JSON backup, and check storage.
 
@@ -68,8 +70,8 @@ The maths and data checks need only Node 22 or later:
 node --test 'test/*.test.js'
 ```
 
-- `test/calc.test.js` checks the sheet's numbers, such as 71.55% hydration for 600 g flour, 227 g starter and 397 g water, and 2.52 g of gluten for 400 g at 11.6% to reach 12%.
-- `test/data.test.js` checks that `test/fixtures/sample.json` is a valid data file, and that bad files are rejected with a clear message.
+- `test/calc.test.js` checks the sheet's numbers, such as 71.55% hydration for 600 g flour, 227 g starter and 397 g water, and the sheet's blend: 175 g white, 175 g wholemeal and 50 g rye at 12% become 173.90 g, 173.90 g, 49.68 g and 2.52 g of gluten, with running totals 173.90, 347.79, 397.48 and 400.00. It also checks how a blend replaces the flour lines, discard scaling and the starting values.
+- `test/data.test.js` checks that `test/fixtures/sample.json` is a valid data file, that a version 1 file is upgraded, and that bad files are rejected with a clear message.
 - `test/shell.test.js` checks that the service worker caches every module and icon, and nothing from `data/`.
 
 The tests never read `data/`. They use `test/fixtures/sample.json`, which holds made-up sample recipes, flours and bakes.
@@ -82,7 +84,7 @@ node scripts/smoke.mjs
 node scripts/smoke.mjs --shots /tmp/shots         # also saves screenshots
 ```
 
-It starts its own server with `apps/` as the web root and opens `/baking-calculator/`, as GitHub Pages does. That proves the service worker scope, the manifest and every fetch work under a subpath. It checks the empty screens, then restores the sample fixture through the **Restore** file input. It scales Sample Sourdough to 400 g and expects 151 g of starter. It starts a bake, rates it, adds a photo, reloads, and checks that everything is still there. It also tests the export request and then loads the app with the network off. It fails if the app requests anything outside `/baking-calculator/` or anything in `data/`.
+It starts its own server with `apps/` as the web root and opens `/baking-calculator/`, as GitHub Pages does. That proves the service worker scope, the manifest and every fetch work under a subpath. It checks the empty screens, then restores the sample fixture through the **Restore** file input. It checks the three recipe sorts and the starting values from the last bake. It types the sheet's 175/175/50 g blend into Sample Sourdough and expects 173.90 g, 173.90 g, 49.68 g, 2.52 g of VWG, the running totals, 151 g of starter and 281 g of water. It checks that a discard recipe hides the blend, protein and hydration, and the Bread/Discard toggle. It starts a bake, gives it a title and a Based on recipe, rates it, adds a photo, reloads, and checks that everything is still there. It also tests the export request and then loads the app with the network off. It fails if the app requests anything outside `/baking-calculator/` or anything in `data/`, or if a screen is wider than the phone.
 
 ## Configuration
 
@@ -91,9 +93,10 @@ It starts its own server with `apps/` as the web root and opens `/baking-calcula
 
 ## Notes
 
-- **Updating the app.** The service worker serves the cached copy first. Bump `CACHE` in `sw.js` on each deploy (for example `baking-calculator-v2` to `baking-calculator-v3`). If you don't, phones keep the old version.
-- **Data format.** The import's `data/seed.json`, the backup and the sheet export all use `{ "version": 1, "flours", "recipes", "bakes" }`. `src/db.js` checks a file before it loads it. Backups and exports leave out photos.
+- **Updating the app.** The service worker serves the cached copy first. Bump `CACHE` in `sw.js` on each deploy (for example `baking-calculator-v3` to `baking-calculator-v4`). If you don't, phones keep the old version.
+- **Data format.** The import's `data/seed.json`, the backup and the sheet export all use `{ "version": 2, "flours", "recipes", "bakes" }`. `src/db.js` checks a file before it loads it. Restore still reads a version 1 backup: its recipes become bread, except `banana-bread-cc` and `sourdough-pancake`, which become discard, and its blends are dropped. Backups and exports leave out photos.
+- **UI state.** The recipe sort and when you last opened each recipe stay in the browser's localStorage. They are not in backups.
 - **Amounts that are not grams.** An ingredient whose note says "amount in tsp", "amount in ml" or "amount is a count" shows that unit instead of grams.
-- **Vital wheat gluten.** The blend uses the flour with id `vital-wheat-gluten`. Without it, the app assumes 75% protein.
-- **Bake again** keeps the recipe, flour weight, hydration, blend, and proof, making and baking notes. It clears the baked time, rating, starter condition, result and photos.
+- **Vital wheat gluten.** The blend uses the flour with id `vital-wheat-gluten`. Without it, the app assumes 75% protein. White, wholemeal and rye are found by name, so a flour named "Strong White Bread Flour" is the white flour and shows as "White flour".
+- **Bake again** keeps the recipe, title, flour weight, hydration, blend, and proof, making and baking notes. It clears the baked time, rating, starter condition, result and photos.
 - You can't add or edit recipes in the app yet. To change them, edit a backup file and restore it.

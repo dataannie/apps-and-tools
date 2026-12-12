@@ -3,7 +3,7 @@ import { getAll, put, remove } from "../db.js";
 import { field, h, numberInput, parseNumber, slug, toast } from "../ui.js";
 
 export default async function floursView() {
-	const [flours, recipes] = await Promise.all([getAll("flours"), getAll("recipes")]);
+	const flours = await getAll("flours");
 	flours.sort((a, b) => a.name.localeCompare(b.name));
 	const list = h("div");
 
@@ -22,11 +22,6 @@ export default async function floursView() {
 			onchange: () => parseNumber(price.value) != null && save({ pricePer100g: round(parseNumber(price.value), 0.001) }),
 		});
 		async function del() {
-			const users = recipes.filter((r) => r.blend?.parts.some((p) => p.flourId === flour.id));
-			if (users.length) {
-				toast(`${flour.name} is in the blend for ${users.map((r) => r.name).join(", ")}. Remove it there first.`);
-				return;
-			}
 			if (!confirm(`Delete ${flour.name}?`)) return;
 			await remove("flours", flour.id);
 			flours.splice(flours.indexOf(flour), 1);

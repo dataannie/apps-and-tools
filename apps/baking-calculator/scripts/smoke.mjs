@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { blendPlan, round } from "../src/calc.js";
+import { blendPlan, hydration, round } from "../src/calc.js";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
@@ -27,6 +27,8 @@ function check(ok, what) {
 // Saves what the phone shows, one screen at a time from the top, up to four screens.
 async function shot(page, name) {
 	if (!shotsDir) return;
+	await page.evaluate(() => document.getElementById("toast").classList.remove("show"));
+	await page.waitForTimeout(250);
 	const { height, view } = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, view: innerHeight }));
 	const last = Math.max(0, height - view);
 	for (let i = 0, y = 0; i < 4; i++, y += view - 160) {
@@ -94,12 +96,29 @@ try {
 		"the phone counts update after the restore",
 	);
 
-	// Recipes
+	// Recipes: sorts and the discard marker
 	await page.click(".tabs a[data-tab=recipes]");
 	await page.locator(".row-title", { hasText: "Sample Sourdough" }).waitFor();
+	const titles = () => page.locator(".list .row .row-title").allTextContents();
+	const byName = sample.recipes.map((r) => r.name).sort();
 	check((await page.locator(".list .row").count()) === sample.recipes.length, `recipe list shows all ${sample.recipes.length} restored recipes`);
+	check(
+		(await page.locator("select.sort option").allTextContents()).join(", ") === "Recently opened, Recently baked, A to Z" &&
+			(await page.inputValue("select.sort")) === "opened",
+		"the sort offers Recently opened, Recently baked and A to Z, and starts on Recently opened",
+	);
+	check((await titles()).join() === byName.join(), "with nothing opened yet, Recently opened falls back to A to Z");
+	await page.selectOption("select.sort", "baked");
+	check(
+		(await titles()).join() === ["Sample Sourdough", "Sample Rye Loaf", "Sample Banana Bread"].join(),
+		"Recently baked puts the recipe with the newest bake first and the never-baked one last",
+	);
+	await page.selectOption("select.sort", "name");
+	check((await titles()).join() === byName.join(), "A to Z sorts by name");
+	await page.selectOption("select.sort", "opened");
 	const rye = page.locator(".list .row", { hasText: "Sample Rye Loaf" }).locator(".row-meta");
 	check((await rye.textContent()).startsWith("500 g flour"), "a recipe with two flour lines lists their sum, 500 g");
+	check((await page.locator(".list .row", { hasText: "Sample Banana Bread" }).locator(".row-meta").textContent()).endsWith("Discard"), "a discard recipe is marked Discard");
 	await page.fill(".search", "rye");
 	check((await page.locator(".list .row").count()) === 1, `search "rye" shows 1 recipe`);
 	await page.fill(".search", "zzz");
@@ -107,62 +126,83 @@ try {
 	await page.fill(".search", "");
 	await shot(page, "1-recipes");
 
-	// Scale Sample Sourdough to 400 g
-	await page.click("text=Sample Sourdough");
-	await page.locator("#flour").waitFor();
-	await page.fill("#flour", "400");
-	const amount = (name) => page.locator(".lines li", { has: page.locator(".line-name", { hasText: new RegExp(`^${name}`) }) }).locator(".amount").textContent();
-	check((await amount("Starter")) === "151 g", "Sample Sourdough at 400 g needs 151 g starter");
-	check((await amount("Salt")) === "12.0 g", "salt is shown to 0.1 g");
-	check((await page.locator("output.stat").textContent()) === "71.5%", "true hydration reads 71.5%");
+	const line = (name) => page.locator(".lines li", { has: page.locator(".line-name", { hasText: new RegExp(`^${name}`) }) });
+	const amount = (name) => line(name).locator(".amount").evaluate((el) => el.firstChild.textContent);
+	const blendRows = async () =>
+		page.locator(".blend-row").evaluateAll((rows) => rows.map((r) => `${r.querySelector(".blend-name").textContent} ${r.querySelector("input").value}`));
+	const fitsWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+	const targetInput = (label) => page.locator(`input[aria-label="Target ${label}"]`);
+	const gramsInput = (name) => page.locator(`input[aria-label="${name} grams"]`);
 
-	const target = page.locator(".field", { hasText: "Target hydration" }).locator("input");
-	await target.fill("75");
-	check((await amount("Water")) === "281 g", "75% target hydration sets the water to 281 g");
-	check((await page.locator("output.stat").textContent()) === "75.0%", "hydration follows the target");
-	await target.fill("");
-
-	// Protein blend: two flours, 50/50, target 12%
-	await page.click("text=Add a protein blend");
-	await page.click("text=Add a flour");
-	const parts = page.locator(".part");
-	const [a, b] = sample.flours.filter((f) => f.id !== "vital-wheat-gluten");
-	await parts.nth(0).locator("select").selectOption(a.id);
-	await parts.nth(1).locator("select").selectOption(b.id);
-	await parts.nth(0).locator("input").fill("50");
-	await parts.nth(1).locator("input").fill("50");
-	await page.locator(".field", { hasText: "Target protein" }).locator("input").fill("12");
-	const plan = blendPlan(
-		{ targetProteinPct: 12, parts: [{ flourId: a.id, share: 0.5 }, { flourId: b.id, share: 0.5 }] },
-		sample.flours,
-		400,
+	// A bread recipe opens with its last bake's blend. The rye bake has no hydration, so the recipe's own is used.
+	const ryeRecipe = sample.recipes.find((r) => r.id === "sample-rye-loaf");
+	const ryeBake = sample.bakes.find((b) => b.recipeId === "sample-rye-loaf");
+	await page.goto(`${base}#/recipe/sample-rye-loaf`);
+	await page.locator(".blend-row").first().waitFor();
+	check((await blendRows()).join(", ") === "White flour 400, Rye flour 100", "Rye Loaf opens with its last bake's blend: 400 g white, 100 g rye");
+	const ryeHydration = String(round(hydration(ryeRecipe.ingredients, ryeRecipe.starterWaterFraction).pct, 0.1));
+	check(
+		(await targetInput("protein").inputValue()) === "12" && (await targetInput("hydration").inputValue()) === ryeHydration,
+		`and with its 12% protein and the recipe's own ${ryeHydration}% hydration`,
 	);
-	const vwgShown = await page.locator(".summary dt", { hasText: "Vital wheat gluten" }).locator("xpath=following-sibling::dd[1]").textContent();
-	check(vwgShown === `${round(plan.vwgGrams, 0.1).toFixed(1)} g`, `blend panel shows ${vwgShown} VWG, matching calc.js`);
-	await shot(page, "2-recipe");
+	const ryePlan = blendPlan(ryeBake.blend, sample.flours);
+	check(
+		(await amount("White flour")) === `${ryePlan.parts[0].grams.toFixed(2)} g` && (await amount("Vital wheat gluten")) === `${ryePlan.vwgGrams.toFixed(2)} g`,
+		`the blend replaces the flour lines: ${await amount("White flour")} white flour and ${await amount("Vital wheat gluten")} VWG inside the 500 g`,
+	);
+	check((await page.locator(".lines .split").textContent()) === "Split: White flour 400 g · Rye flour 100 g", "a recipe with two flour lines shows how they split");
+	check((await line("Vital wheat gluten").locator(".running").textContent()) === "Σ 500.00", "the bowl's running total ends at the typed 500 g");
+	await shot(page, "2a-recipe-bread-split");
+
+	// A bake from the old log has no blend, so its flour weight goes to white flour
+	await page.goto(`${base}#/recipe/sample-sourdough`);
+	await page.locator(".blend-row").first().waitFor();
+	check((await blendRows()).join(", ") === "White flour 500, Wholemeal flour 0, Rye flour 0", "Sourdough opens with white, wholemeal and rye, white at its last bake's 500 g");
+	check(
+		(await targetInput("protein").inputValue()) === "12" && (await targetInput("hydration").inputValue()) === "75",
+		"and with 12% protein and its last bake's 75% hydration",
+	);
+	check((await page.locator(".lines .split").count()) === 0, "a recipe with one flour line shows no split");
+	const listText = await page.locator(".lines").textContent();
+	const stray = /false|undefined|NaN/.test(listText);
+	check(!stray, `the ingredient list shows no "false", "undefined" or "NaN"${stray ? `: ${listText}` : ""}`);
+	check((await page.locator("#flour").count()) === 0, "a bread recipe has no single flour-weight field");
+
+	// The sheet's blend: 175 g white, 175 g wholemeal and 50 g rye at 12% protein and 75% hydration
+	await gramsInput("White flour").fill("175");
+	await gramsInput("Wholemeal flour").fill("175");
+	await gramsInput("Rye flour").fill("50");
+	const mix = ["White flour", "Wholemeal flour", "Rye flour", "Vital wheat gluten"];
+	const mixAmounts = await Promise.all(mix.map(amount));
+	check(mixAmounts.join(", ") === "173.90 g, 173.90 g, 49.68 g, 2.52 g", `the blend inputs change the ingredients: ${mixAmounts.join(", ")}`);
+	const running = await Promise.all(mix.map((name) => line(name).locator(".running").textContent()));
+	check(running.join(", ") === "Σ 173.90, Σ 347.79, Σ 397.48, Σ 400.00", `each blend line shows the bowl's running total: ${running.join(", ")}`);
+	check((await amount("Starter")) === "151 g", "the 400 g blend scales Sample Sourdough's starter to 151 g");
+	check((await amount("Salt")) === "12.0 g", "salt is shown to 0.1 g");
+	check((await amount("Water")) === "281 g", "75% hydration sets the water to 281 g, counting the starter and the VWG");
+	await targetInput("protein").fill("10");
+	check((await line("Vital wheat gluten").count()) === 0 && (await amount("White flour")) === "175.00 g", "a blend that meets its protein target has no VWG line");
+	await targetInput("protein").fill("12");
+	await page.selectOption("select.add-flour", "oats");
+	check((await blendRows()).at(-1) === "Oats 0", "+ flour adds a row for Oats at 0 g");
+	await page.click('button[aria-label="Remove Oats"]');
+	check((await page.locator(".blend-row").count()) === 3, "a flour row can be removed");
+	check(await fitsWidth(), "the bread Recipe screen fits the phone's width");
+	await shot(page, "2-recipe-bread");
 
 	// Share. Headless Chromium on Linux has no Web Share, so the fallbacks run: clipboard text and a PNG download.
 	await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
 	await page.click("text=Share text");
 	await page.locator("#toast", { hasText: "copied" }).waitFor();
 	const shared = await page.evaluate(() => navigator.clipboard.readText());
-	check(shared.startsWith("Sample Sourdough, 400 g flour") && shared.includes("Starter: 151 g"), "Share text copies the scaled recipe");
+	check(
+		shared.startsWith("Sample Sourdough, 400 g flour") && shared.includes("White flour: 173.90 g") && shared.includes("Starter: 151 g"),
+		"Share text copies the scaled recipe with the blend",
+	);
 	const [download] = await Promise.all([page.waitForEvent("download"), page.click("text=Share card")]);
 	const card = readFileSync(await download.path());
 	check(card.subarray(1, 4).toString() === "PNG" && card.length > 10_000, `Share card draws a PNG (${card.length} bytes)`);
 	if (shotsDir) await download.saveAs(`${shotsDir}/7-share-card.png`);
-
-	// A recipe with spoons, ml and counts, and two flour lines
-	await page.goto(`${base}#/recipe/sample-banana-bread`);
-	await page.locator("#flour").waitFor();
-	const eggs = sample.recipes.find((r) => r.id === "sample-banana-bread").ingredients.find((i) => i.name === "Eggs");
-	check((await amount("Eggs")) === String(eggs.grams), `Banana Bread shows ${eggs.grams} eggs as a count, not grams`);
-	check(/^[\d.]+ tsp$/.test(await amount("Baking Soda")), "teaspoon amounts keep their unit");
-	check((await amount("Salt")) === "0.25 tsp", "a quarter teaspoon shows as 0.25 tsp");
-	check(await page.locator(".scale-row button").isHidden(), "the reset button is hidden at the recipe's own weight");
-	await shot(page, "2b-banana-bread");
-	await page.goto(`${base}#/recipe/sample-sourdough`);
-	await page.locator("#flour").waitFor();
 
 	// Service worker and manifest under the /baking-calculator/ subpath
 	const sw = await page.evaluate(async () => {
@@ -180,10 +220,36 @@ try {
 	check(manifest.start === base && manifest.scope === base, `manifest start_url and scope resolve to ${base}`);
 	check(manifest.icons.every(Boolean), `all ${manifest.icons.length} manifest icons load`);
 
-	// Start a bake, rate it, add a photo
+	// Start a bake from the blend, then the recipe opens with it next time
 	await page.click("text=Start bake");
 	await page.waitForURL(/#\/bake\//);
 	const bakeUrl = page.url();
+	await page.locator(".stars-input").waitFor();
+	const doughCard = page.locator(".card", { has: page.locator("h2", { hasText: /^Dough$/ }) });
+	check(
+		(await doughCard.locator("p.hint").textContent()) ===
+			"Blend: 175 g White flour, 175 g Wholemeal flour, 50 g Rye flour, for 12.0% protein with 2.52 g vital wheat gluten.",
+		"the bake saves the typed blend weights, protein and VWG",
+	);
+	check(
+		(await doughCard.locator("input").first().inputValue()) === "400" && (await doughCard.locator("input").nth(1).inputValue()) === "75",
+		"the bake's flour is the typed 400 g and its hydration 75%",
+	);
+	await page.goto(`${base}#/recipe/sample-sourdough`);
+	await page.locator(".blend-row").first().waitFor();
+	check((await blendRows()).join(", ") === "White flour 175, Wholemeal flour 175, Rye flour 50", "Sourdough now opens with the blend of the bake just started");
+	await page.goto(bakeUrl);
+	await page.locator(".stars-input").waitFor();
+
+	// Title and Based on
+	await page.locator(".field", { hasText: "Title" }).locator("input").fill("Seeded");
+	await page.locator(".field", { hasText: "Based on" }).locator("select").selectOption("sample-rye-loaf");
+	await page.locator(".status", { hasText: "Saved" }).waitFor();
+	check((await page.textContent("#title")) === "Seeded", "a title replaces the recipe name at the top");
+	check((await page.textContent(".subtitle")).startsWith("based on Sample Rye Loaf"), "the entry says which recipe the bake is based on");
+	check((await page.locator(".card-head a").textContent()) === "Open Sample Rye Loaf", "the recipe link follows Based on");
+
+	// Rate it, add a photo
 	await page.click('button[aria-label="4 of 5"]');
 	await page.locator(".status", { hasText: "Saved" }).waitFor();
 	await page.setInputFiles("#photo-input", fileURLToPath(new URL("icons/icon-512.png", `file://${appDir}`)));
@@ -191,6 +257,7 @@ try {
 	await page.locator(".field", { hasText: "Result" }).locator("textarea").fill("Good oven spring");
 	await page.locator(".field", { hasText: "Result" }).locator("textarea").blur();
 	await page.locator(".status", { hasText: "Saved" }).waitFor();
+	check(await fitsWidth(), "the bake entry fits the phone's width");
 	await shot(page, "3-bake-entry");
 
 	await page.reload();
@@ -198,17 +265,71 @@ try {
 	check((await page.getAttribute('button[aria-label="4 of 5"]', "aria-pressed")) === "true", "rating 4 persists after reload");
 	check((await page.locator(".photo img").count()) === 1, "photo persists after reload");
 	check((await page.locator(".field", { hasText: "Result" }).locator("textarea").inputValue()) === "Good oven spring", "notes persist after reload");
+	check(
+		(await page.textContent("#title")) === "Seeded" && (await page.locator(".field", { hasText: "Based on" }).locator("select").inputValue()) === "sample-rye-loaf",
+		"title and Based on persist after reload",
+	);
 	check(page.url() === bakeUrl, "reload stays on the bake entry");
+
+	// A discard recipe scales by flour weight and has no blend, protein or hydration
+	await page.goto(`${base}#/recipe/sample-banana-bread`);
+	await page.locator("#flour").waitFor();
+	check(
+		(await page.locator(".blend-row").count()) === 0 && (await targetInput("protein").count()) === 0 && (await targetInput("hydration").count()) === 0,
+		"a discard recipe shows no blend, protein or hydration",
+	);
+	const eggs = sample.recipes.find((r) => r.id === "sample-banana-bread").ingredients.find((i) => i.name === "Eggs");
+	check((await amount("Eggs")) === String(eggs.grams), `Banana Bread shows ${eggs.grams} eggs as a count, not grams`);
+	check(/^[\d.]+ tsp$/.test(await amount("Baking Soda")), "teaspoon amounts keep their unit");
+	check((await amount("Salt")) === "0.25 tsp", "a quarter teaspoon shows as 0.25 tsp");
+	check(await page.locator(".scale-row button").isHidden(), "the reset button is hidden at the recipe's own weight");
+	await page.fill("#flour", "500");
+	check((await amount("Eggs")) === String(eggs.grams * 2), "doubling the flour doubles the eggs");
+	check(await fitsWidth(), "the discard Recipe screen fits the phone's width");
+	await shot(page, "2b-recipe-discard");
+	const kind = (label) => page.locator(".kind-toggle button", { hasText: label });
+	check((await kind("Discard").getAttribute("aria-pressed")) === "true", "the kind toggle shows Discard");
+	await kind("Bread").click();
+	await page.locator(".blend-row").first().waitFor();
+	check((await blendRows()).join(", ") === "White flour 250, Wholemeal flour 0, Rye flour 0", "switched to Bread, it opens with the default blend at its 250 g of flour");
+	await page.reload();
+	await page.locator(".blend-row").first().waitFor();
+	check((await kind("Bread").getAttribute("aria-pressed")) === "true", "the kind is saved to the recipe");
+	await kind("Discard").click();
+	await page.locator("#flour").waitFor();
+	check(true, "switched back to Discard, the flour-weight field returns");
+
+	// The recipe sorts remember what was opened and baked, and the chosen sort
+	await page.goto(base);
+	await page.locator(".list .row").first().waitFor();
+	check(
+		(await titles()).join() === ["Sample Banana Bread", "Sample Sourdough", "Sample Rye Loaf"].join(),
+		"Recently opened puts the last recipe opened first",
+	);
+	await page.selectOption("select.sort", "baked");
+	check((await titles())[0] === "Sample Rye Loaf", "Recently baked puts Rye Loaf first, now that today's bake is based on it");
+	await page.reload();
+	await page.locator(".list .row").first().waitFor();
+	check((await page.inputValue("select.sort")) === "baked", "the chosen sort is remembered");
+	await page.selectOption("select.sort", "opened");
 
 	// Bake log
 	await page.goto(`${base}#/bakes`);
 	await page.locator(".list .row").first().waitFor();
 	check((await page.locator(".list .row").count()) === sample.bakes.length + 1, `bake log lists ${sample.bakes.length + 1} bakes`);
-	check((await page.locator(".list .row .row-title").first().textContent()) === "Sample Sourdough", "newest bake is first");
+	const first = page.locator(".list .row").first();
+	check(
+		(await first.locator(".row-title").textContent()) === "Seeded" && (await first.locator(".row-meta").first().textContent()) === "based on Sample Rye Loaf",
+		"newest bake is first, with its title and the recipe it is based on",
+	);
+	check(
+		(await page.locator(".list .row", { hasText: "Olive and rosemary" }).locator(".row-meta").first().textContent()) === "based on Sample Sourdough",
+		"an imported titled bake shows its title and recipe",
+	);
 	check((await page.locator(".list .row img.thumb").count()) === 1, "the new bake shows its photo thumbnail");
 	await shot(page, "4-bake-log");
 	await page.click("text=Best rated");
-	check((await page.locator(".list .row .row-title").first().textContent()) === "Sample Sourdough", "sorting by rating puts the rated bake first");
+	check((await page.locator(".list .row .row-title").first().textContent()) === "Seeded", "sorting by rating puts the rated bake first");
 	await page.click("text=Newest");
 
 	// Flours
@@ -229,12 +350,74 @@ try {
 	await page.locator("p[role=status]", { hasText: "Exported" }).waitFor();
 	const sent = JSON.parse(request.postData());
 	check(request.headers()["content-type"].startsWith("text/plain"), "export posts as text/plain, so there is no CORS preflight");
-	check(sent.version === 1 && sent.bakes.length === sample.bakes.length + 1 && sent.recipes.length === sample.recipes.length, "export body is the data file format");
+	check(sent.version === 2 && sent.bakes.length === sample.bakes.length + 1 && sent.recipes.length === sample.recipes.length, "export body is the data file format");
 	reply = { ok: false, error: "Another export is still running." };
 	await page.click("text=Export to sheet");
 	await page.locator("p[role=status]", { hasText: "Export failed. Another export is still running." }).waitFor();
 	check(true, "export shows the script's error");
 	await shot(page, "6-settings");
+
+	// A phone that already holds data from app version 1: the update upgrades the stored records in place
+	const oldPhone = await browser.newContext({ ...devices["iPhone 13"], deviceScaleFactor: 2, locale: "en-AU", timezoneId: "Australia/Sydney" });
+	const old = await oldPhone.newPage();
+	old.on("pageerror", (err) => errors.push(err.message));
+	await old.goto(`${base}manifest.webmanifest`);
+	const v1Blend = { targetProteinPct: 12, parts: [{ flourId: "white-flour", share: 1 }] };
+	const { kind: _, ...v1Sourdough } = sample.recipes.find((r) => r.id === "sample-sourdough");
+	const v1 = {
+		flours: sample.flours,
+		recipes: [
+			{ ...v1Sourdough, blend: v1Blend },
+			{ id: "sourdough-pancake", name: "Sourdough Pancake", starterWaterFraction: 0.5, ingredients: [{ name: "Flour", grams: 240, role: "flour" }], steps: [] },
+		],
+		bakes: [{ id: "old-bake", recipeId: "sample-sourdough", recipeName: "Sample Sourdough", startedAt: "2025-01-10T08:30", flourGrams: 450, hydrationPct: 70, blend: { ...v1Blend, vwgGrams: 2 }, photoIds: [] }],
+	};
+	await old.evaluate(
+		(v1) =>
+			new Promise((resolve, reject) => {
+				const req = indexedDB.open("baking-calculator", 1);
+				req.onupgradeneeded = () => ["flours", "recipes", "bakes", "photos"].forEach((n) => req.result.createObjectStore(n, { keyPath: "id" }));
+				req.onsuccess = () => {
+					const tx = req.result.transaction(["flours", "recipes", "bakes"], "readwrite");
+					for (const [name, items] of Object.entries(v1)) items.forEach((item) => tx.objectStore(name).put(item));
+					tx.oncomplete = () => (req.result.close(), resolve());
+					tx.onerror = () => reject(tx.error);
+				};
+			}),
+		v1,
+	);
+	await old.goto(base);
+	await old.locator(".list .row").first().waitFor();
+	check(
+		(await old.locator(".list .row", { hasText: "Sourdough Pancake" }).locator(".row-meta").textContent()).endsWith("Discard"),
+		"after the update, a version 1 Sourdough Pancake on the phone is a discard recipe",
+	);
+	await old.goto(`${base}#/recipe/sample-sourdough`);
+	await old.locator(".blend-row").first().waitFor();
+	const oldRows = await old.locator(".blend-row input").evaluateAll((inputs) => inputs.map((i) => i.value));
+	check(
+		oldRows.join() === "450,0,0" && (await old.locator('input[aria-label="Target hydration"]').inputValue()) === "70",
+		"a version 1 bake's share blend is dropped, so the recipe opens with white flour at its 450 g and its 70% hydration",
+	);
+	check(!/NaN|undefined|false/.test(await old.locator(".lines").textContent()), "the upgraded recipe's ingredients have no NaN");
+	const stored = await old.evaluate(
+		() =>
+			new Promise((resolve) => {
+				indexedDB.open("baking-calculator").onsuccess = (e) => {
+					const tx = e.target.result.transaction(["recipes", "bakes"]);
+					const out = {};
+					tx.objectStore("recipes").getAll().onsuccess = (r) => (out.recipes = r.target.result);
+					tx.objectStore("bakes").getAll().onsuccess = (r) => (out.bakes = r.target.result);
+					tx.oncomplete = () => resolve(out);
+				};
+			}),
+	);
+	check(
+		stored.recipes.map((r) => `${r.id}:${r.kind}`).sort().join() === "sample-sourdough:bread,sourdough-pancake:discard" &&
+			[...stored.recipes, ...stored.bakes].every((x) => !("blend" in x)),
+		"the stored version 1 records now have a kind and no share blends",
+	);
+	await oldPhone.close();
 
 	// Offline second visit
 	await page.evaluate(() => navigator.serviceWorker.ready);

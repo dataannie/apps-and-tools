@@ -1,7 +1,7 @@
 // Baking calculator sheet export. Paste this file into Extensions > Apps Script
 // in the Baking Calculator sheet and deploy it as a web app (see README.md).
 //
-// The app POSTs { version: 1, flours, recipes, bakes } as text/plain. This
+// The app POSTs { version: 2, flours, recipes, bakes } as text/plain. This
 // script rewrites the App Recipes, App Log and App Flours tabs and never
 // touches any other tab.
 
@@ -14,6 +14,7 @@ var PERCENT_FORMAT = "0.0#%";
 var MONEY_FORMAT = "0.00";
 
 var ROLES = ["flour", "water", "starter", "salt", "other"];
+var KINDS = ["bread", "discard"];
 var LOCAL_ISO = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/;
 
 function doPost(e) {
@@ -80,7 +81,10 @@ function parsePayload(text) {
 
 function payloadError(data) {
 	if (!isObject(data)) return "Body must be a JSON object.";
-	if (data.version !== 1) return "Unsupported version " + JSON.stringify(data.version) + ". Expected 1.";
+	if (data.version === 1) {
+		return "This is a version 1 export from an older copy of the app. Open the app again so it updates, then export again.";
+	}
+	if (data.version !== 2) return "Unsupported version " + JSON.stringify(data.version) + ". Expected 2.";
 	var lists = ["flours", "recipes", "bakes"];
 	for (var i = 0; i < lists.length; i++) {
 		if (!Array.isArray(data[lists[i]])) return "Missing " + lists[i] + " array.";
@@ -107,7 +111,8 @@ function flourError(f, path) {
 
 function recipeError(r, path) {
 	var error = need(r, path, "id", isText) || need(r, path, "name", isText) ||
-		optional(r, path, "sourceUrl", isText) || need(r, path, "ingredients", Array.isArray);
+		optional(r, path, "sourceUrl", isText) || need(r, path, "kind", isKind) ||
+		need(r, path, "ingredients", Array.isArray);
 	if (error) return error;
 	return firstError(r.ingredients, path + ".ingredients", function (ing, p) {
 		if (ROLES.indexOf(ing.role) < 0) return p + ".role must be one of " + ROLES.join(", ") + ".";
@@ -117,13 +122,13 @@ function recipeError(r, path) {
 
 function bakeError(b, path) {
 	var error = need(b, path, "id", isText) || need(b, path, "recipeName", isText) ||
-		need(b, path, "startedAt", isLocalIso) || optional(b, path, "bakedAt", isLocalIso) ||
+		optional(b, path, "title", isText) || need(b, path, "startedAt", isLocalIso) || optional(b, path, "bakedAt", isLocalIso) ||
 		need(b, path, "flourGrams", isNumber) || optional(b, path, "hydrationPct", isNumber) ||
 		optional(b, path, "rating", isRating);
 	if (error || b.blend == null) return error;
 	if (!isObject(b.blend) || !Array.isArray(b.blend.parts)) return path + ".blend.parts must be an array.";
 	return firstError(b.blend.parts, path + ".blend.parts", function (part, p) {
-		return need(part, p, "flourId", isText) || need(part, p, "share", isNumber);
+		return need(part, p, "flourId", isText) || need(part, p, "grams", isNumber);
 	});
 }
 
@@ -143,6 +148,9 @@ function isText(v) {
 }
 function isNumber(v) {
 	return typeof v === "number" && isFinite(v);
+}
+function isKind(v) {
+	return KINDS.indexOf(v) >= 0;
 }
 function isRating(v) {
 	return v === 1 || v === 2 || v === 3 || v === 4 || v === 5;
@@ -166,6 +174,7 @@ function recipesTab(recipes) {
 			rows.push([
 				r.id,
 				r.name,
+				r.kind,
 				r.sourceUrl || "",
 				ing ? ing.name : "",
 				ing ? ing.grams : "",
@@ -176,9 +185,9 @@ function recipesTab(recipes) {
 	});
 	return {
 		name: TAB_RECIPES,
-		header: ["Recipe ID", "Recipe", "Source URL", "Ingredient", "Grams", "Role", "Note"],
+		header: ["Recipe ID", "Recipe", "Kind", "Source URL", "Ingredient", "Grams", "Role", "Note"],
 		rows: rows,
-		formats: [null, null, null, null, null, null, null],
+		formats: [null, null, null, null, null, null, null, null],
 	};
 }
 
@@ -192,6 +201,7 @@ function logTab(bakes, flours) {
 			sheetDate(b.startedAt),
 			b.bakedAt ? sheetDate(b.bakedAt) : "",
 			b.recipeName,
+			b.title || "",
 			b.flourGrams,
 			b.starterCondition || "",
 			b.hydrationPct == null ? "" : fraction(b.hydrationPct),
@@ -206,11 +216,11 @@ function logTab(bakes, flours) {
 	return {
 		name: TAB_LOG,
 		header: [
-			"Start", "Bake", "Recipe", "Flour Weight", "Starter Condition", "Hydration %",
+			"Start", "Bake", "Recipe", "Title", "Flour Weight", "Starter Condition", "Hydration %",
 			"Variations", "Proof Notes", "Making Notes", "Baking", "Result Notes", "Rating",
 		],
 		rows: rows,
-		formats: [DATE_FORMAT, DATE_FORMAT, null, null, null, PERCENT_FORMAT, null, null, null, null, null, null],
+		formats: [DATE_FORMAT, DATE_FORMAT, null, null, null, null, PERCENT_FORMAT, null, null, null, null, null, null],
 	};
 }
 
@@ -225,14 +235,17 @@ function floursTab(flours) {
 	};
 }
 
-// "70% Bread Flour + 30% Wholemeal; target 12% protein; VWG 2.5 g"
+// "175 g White Flour + 175 g Wholemeal + 50 g Rye; target 12% protein; VWG 2.52 g". The weights are as typed,
+// and the VWG is inside their total, as in the sheet. Flours at 0 g are left out.
 function blendSummary(blend, flourNames) {
-	var mix = blend.parts.map(function (part) {
-		return trimNumber(part.share * 100) + "% " + (flourNames[part.flourId] || part.flourId);
+	var mix = blend.parts.filter(function (part) {
+		return part.grams > 0;
+	}).map(function (part) {
+		return trimNumber(part.grams) + " g " + (flourNames[part.flourId] || part.flourId);
 	}).join(" + ");
 	var bits = mix ? [mix] : [];
 	if (isNumber(blend.targetProteinPct)) bits.push("target " + trimNumber(blend.targetProteinPct) + "% protein");
-	if (isNumber(blend.vwgGrams) && blend.vwgGrams > 0) bits.push("VWG " + trimNumber(blend.vwgGrams) + " g");
+	if (isNumber(blend.vwgGrams) && blend.vwgGrams > 0) bits.push("VWG " + String(Math.round(blend.vwgGrams * 100) / 100) + " g");
 	return bits.join("; ");
 }
 

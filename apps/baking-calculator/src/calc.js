@@ -36,10 +36,11 @@ export function withTargetHydration(ingredients, starterWaterFraction, targetPct
 	return ingredients.map((i) => (i.role === "water" ? { ...i, grams: i.grams * factor } : i));
 }
 
-// VWG goes on top of the flour weights you type, so those never change. 0 when the blend already meets the target.
-export function vwgGrams({ flourGrams, blendPct, targetPct, vwgPct = DEFAULT_VWG_PROTEIN_PCT }) {
-	if (targetPct <= blendPct || vwgPct <= targetPct) return 0;
-	return (flourGrams * (targetPct - blendPct)) / (vwgPct - targetPct);
+// As in the sheet, VWG takes its place inside the total you type. 0 when the blend already meets the target.
+// A target at or above VWG's own protein would need more VWG than the total, so the total caps it.
+export function vwgGrams({ totalGrams, blendPct, targetPct, vwgPct = DEFAULT_VWG_PROTEIN_PCT }) {
+	if (targetPct <= blendPct || vwgPct <= blendPct) return 0;
+	return Math.min(totalGrams, (totalGrams * (targetPct - blendPct)) / (vwgPct - blendPct));
 }
 
 export function cost(lines) {
@@ -68,27 +69,21 @@ export function shortFlourName(flour) {
 	return BASE_FLOURS.find((b) => b.match.test(flour.name))?.label ?? flour.name;
 }
 
-// The blend's flour weights, protein and the VWG that lifts it to the target.
+// The total you type stays fixed. VWG lifts the blend to the target, and each flour shrinks by the same factor
+// to make room for it, so parts[].grams are the weights that go in the bowl.
 export function blendPlan({ parts, targetProteinPct }, flours) {
 	const byId = new Map(flours.map((f) => [f.id, f]));
+	const totalGrams = parts.reduce((t, p) => t + p.grams, 0);
+	const blendPct = totalGrams > 0 ? parts.reduce((t, p) => t + p.grams * byId.get(p.flourId).proteinPct, 0) / totalGrams : 0;
+	const vwgFlour = findVwg(flours);
+	const vwg = vwgGrams({ totalGrams, blendPct, targetPct: targetProteinPct, vwgPct: vwgFlour?.proteinPct });
+	const shrink = totalGrams > 0 ? (totalGrams - vwg) / totalGrams : 0;
 	const lines = parts.map((p) => {
 		const flour = byId.get(p.flourId);
-		return { flourId: p.flourId, name: shortFlourName(flour), grams: p.grams, proteinPct: flour.proteinPct, pricePer100g: flour.pricePer100g };
+		return { flourId: p.flourId, name: shortFlourName(flour), grams: p.grams * shrink, pricePer100g: flour.pricePer100g };
 	});
-	const flourGrams = lines.reduce((t, l) => t + l.grams, 0);
-	const blendPct = flourGrams > 0 ? lines.reduce((t, l) => t + l.grams * l.proteinPct, 0) / flourGrams : 0;
-	const vwgFlour = findVwg(flours);
-	const vwgPct = vwgFlour?.proteinPct ?? DEFAULT_VWG_PROTEIN_PCT;
-	const vwg = vwgGrams({ flourGrams, blendPct, targetPct: targetProteinPct, vwgPct });
 	const totalCost = cost([...lines, { grams: vwg, pricePer100g: vwgFlour?.pricePer100g ?? 0 }]);
-	return {
-		flourGrams,
-		blendPct,
-		vwgGrams: vwg,
-		parts: lines,
-		cost: totalCost,
-		pricePer100g: flourGrams + vwg > 0 ? (totalCost / (flourGrams + vwg)) * 100 : 0,
-	};
+	return { totalGrams, blendPct, vwgGrams: vwg, parts: lines, cost: totalCost, pricePer100g: totalGrams > 0 ? (totalCost / totalGrams) * 100 : 0 };
 }
 
 export const DEFAULT_PROTEIN_PCT = 12;
@@ -99,7 +94,7 @@ export const DEFAULT_PROTEIN_PCT = 12;
 export function startingBlend(recipe, lastBake, flours) {
 	const usable = blendFlours(flours);
 	const known = new Set(usable.map((f) => f.id));
-	const kept = lastBake?.blend?.parts.filter((p) => known.has(p.flourId)) ?? [];
+	const kept = lastBake?.blend?.parts.filter((p) => known.has(p.flourId)).map((p) => ({ ...p })) ?? [];
 	const flourGrams = lastBake?.flourGrams ?? recipeFlourGrams(recipe.ingredients);
 	const base = BASE_FLOURS.map((b) => usable.find((f) => b.match.test(f.name))).filter(Boolean);
 	const fresh = (base.length ? base : usable.slice(0, 1)).map((f, i) => ({ flourId: f.id, grams: i === 0 ? flourGrams : 0 }));
@@ -110,15 +105,17 @@ export function startingBlend(recipe, lastBake, flours) {
 	};
 }
 
-// A bread recipe made with a blend. Its flour lines become one line per blend flour (marked mix), then VWG,
-// at the place of the first flour line. Everything else scales by the blend's flour weight, and the water is set
-// for the target hydration, counting the starter and the VWG. split lists the recipe's own flour lines, scaled,
-// when it has more than one.
+// A bread recipe made with a blend. Its flour lines become one line per blend flour, then VWG, at the place of
+// the first flour line. Each of these mix lines carries runningTotal, the bowl's weight once it is in. Everything
+// else scales by the typed total, and the water is set for the target hydration, counting the starter and the VWG.
+// split lists the recipe's own flour lines, scaled, when it has more than one.
 export function breadDough(recipe, { parts, targetProteinPct, targetHydrationPct }, flours) {
 	const plan = blendPlan({ parts, targetProteinPct }, flours);
-	const scaled = scaleIngredients(recipe.ingredients, plan.flourGrams);
-	const mix = plan.parts.filter((p) => p.grams > 0).map((p) => ({ name: p.name, grams: p.grams, role: "flour", mix: true }));
-	if (round(plan.vwgGrams, 0.1) > 0) mix.push({ name: "Vital wheat gluten", grams: plan.vwgGrams, role: "flour", mix: true });
+	const scaled = scaleIngredients(recipe.ingredients, plan.totalGrams);
+	const mixLines = plan.parts.filter((p) => p.grams > 0).map((p) => ({ name: p.name, grams: p.grams }));
+	if (plan.vwgGrams > 0) mixLines.push({ name: "Vital wheat gluten", grams: plan.vwgGrams });
+	let bowl = 0;
+	const mix = mixLines.map((l) => ({ ...l, role: "flour", mix: true, runningTotal: (bowl += l.grams) }));
 	const at = Math.max(0, scaled.findIndex((i) => i.role === "flour"));
 	const others = scaled.filter((i) => i.role !== "flour");
 	const ingredients = withTargetHydration([...others.slice(0, at), ...mix, ...others.slice(at)], recipe.starterWaterFraction, targetHydrationPct);
@@ -149,10 +146,11 @@ export function noteText(ingredient) {
 	return (ingredient.note ?? "").replace(UNIT_NOTE, "").trim();
 }
 
-// Spoons, ml and counts keep two decimals, so 1/4 tsp stays 0.25. Salt, yeast and VWG in grams to 0.1 g. Other lines to 1 g.
+// Spoons, ml and counts keep two decimals, so 1/4 tsp stays 0.25. So do the blend's flours and VWG, which you weigh
+// into one bowl. Salt and yeast in grams to 0.1 g. Other lines to 1 g.
 export function amountStep(ingredient) {
-	if (amountUnit(ingredient) !== "g") return 0.01;
-	return ingredient.role === "salt" || /yeast|gluten/i.test(ingredient.name) ? 0.1 : 1;
+	if (ingredient.mix || amountUnit(ingredient) !== "g") return 0.01;
+	return ingredient.role === "salt" || /yeast/i.test(ingredient.name) ? 0.1 : 1;
 }
 
 export function roundIngredient(ingredient) {

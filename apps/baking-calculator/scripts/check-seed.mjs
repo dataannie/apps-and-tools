@@ -2,6 +2,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { parseDataFile } from "../src/db.js";
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const failures = [];
@@ -11,7 +13,14 @@ const check = (label, ok, detail = "") => {
 };
 
 const seed = JSON.parse(readFileSync(join(DATA, "seed.json"), "utf8"));
-check("seed.json parses with version 1 and the three collections", seed.version === 1 && ["flours", "recipes", "bakes"].every((k) => Array.isArray(seed[k])));
+check("seed.json parses with version 2 and the three collections", seed.version === 2 && ["flours", "recipes", "bakes"].every((k) => Array.isArray(seed[k])));
+let parsed;
+try {
+	parsed = parseDataFile(structuredClone(seed));
+} catch (err) {
+	parsed = err.message;
+}
+check("the app's own parseDataFile reads seed.json unchanged", isDeepStrictEqual(parsed, seed), typeof parsed === "string" ? parsed : "");
 
 const raw = new Map(
 	readdirSync(join(DATA, "raw"))
@@ -32,6 +41,10 @@ function hydration(recipe) {
 check("12 recipes", seed.recipes.length === 12, `${seed.recipes.length}`);
 const noFlour = seed.recipes.filter((r) => !r.ingredients.some((i) => i.role === "flour")).map((r) => r.id);
 check("every recipe has a flour ingredient", noFlour.length === 0, noFlour.join(", "));
+
+const discard = seed.recipes.filter((r) => r.kind === "discard").map((r) => r.id);
+check("discard recipes are Banana Bread (CC) and Sourdough Pancake", discard.join() === "banana-bread-cc,sourdough-pancake", discard.join(", "));
+check("every other recipe is bread", seed.recipes.every((r) => r.kind === "bread" || discard.includes(r.id)));
 
 const nk = seed.recipes.find((r) => r.id === "no-knead-1");
 const h = hydration(nk);
@@ -69,6 +82,13 @@ check("ids are unique lowercase slugs", dupes(ids).length === 0 && ids.every((id
 
 const recipeIds = new Set(seed.recipes.map((r) => r.id));
 check("bake recipeIds resolve or are null", seed.bakes.every((b) => b.recipeId === null || recipeIds.has(b.recipeId)));
+const titled = seed.bakes.filter((b) => b.title !== undefined);
+check(
+	"a titled bake is a variation: it names its recipe, keeps the recipe's name and has a title of its own",
+	titled.length > 0 && titled.every((b) => b.recipeId !== null && b.recipeName === seed.recipes.find((r) => r.id === b.recipeId).name && b.title !== b.recipeName),
+	`${titled.length} titled`,
+);
+check("bakes have no blend, since the log has no flour weights per flour", seed.bakes.every((b) => !("blend" in b)));
 check("bakes have photoIds [] and no rating", seed.bakes.every((b) => Array.isArray(b.photoIds) && b.photoIds.length === 0 && !("rating" in b)));
 
 const iso = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/;

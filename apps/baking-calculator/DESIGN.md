@@ -100,10 +100,10 @@ The app rounds grams to 1 g. Salt, yeast, VWG, and vitamin C are rounded to 0.1 
 
 ## Screens
 
-1. **Recipes.** A list of recipes and a search box.
-2. **Recipe.** One large flour-weight field. Below it are the scaled ingredients, the true hydration, a target-hydration field, the blend panel, the steps, and buttons for **Start bake** and **Share**.
-3. **Bake log.** A list sorted by date or by rating, with a photo thumbnail for each bake.
-4. **Bake entry.** The fields are filled from the recipe. It has note fields, a rating, photos, and **Bake again**.
+1. **Recipes.** A list of recipes, a search box and a sort: Recently opened (the default), Recently baked, or A to Z. The sort and the opened times are UI state in localStorage. Discard recipes are marked.
+2. **Recipe.** For a bread recipe, one compact card: a row per blend flour with its short name and a gram field, a **+ flour** picker and a remove button, then target protein % and target hydration % on one line. The ingredient list replaces the flour lines with the blend's flours and VWG, each with its running total, and shows a muted Split line when the recipe has more than one flour line. A discard recipe has one flour-weight field instead, and no blend, protein or hydration. Then the steps, **Start bake**, **Share**, and a Bread/Discard toggle that is saved to the recipe.
+3. **Bake log.** A list sorted by date or by rating, with a photo thumbnail for each bake. A bake with a title shows it, with "based on" the recipe in muted text.
+4. **Bake entry.** The fields are filled from the recipe. It has a title, a Based on recipe picker, note fields, a rating, photos, and **Bake again**.
 5. **Flours.** The flour list, with protein % and price for each flour.
 6. **Settings.** Export to the sheet, a JSON backup and restore, and the Apps Script URL that the export uses.
 

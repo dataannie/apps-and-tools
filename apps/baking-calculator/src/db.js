@@ -8,13 +8,28 @@ const KINDS = ["bread", "discard"];
 const V1_DISCARD = new Set(["banana-bread-cc", "sourdough-pancake"]);
 const LOCAL_ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?$/;
 
+// Version 1 recipes become bread, except the sheet's two discard recipes. Version 1 blends (shares, not grams) are dropped.
+const V1_UPGRADES = {
+	recipes: ({ blend, ...r }) => ({ ...r, kind: V1_DISCARD.has(r.id) ? "discard" : "bread" }),
+	bakes: ({ blend, ...b }) => b,
+};
+
 let dbPromise;
 
+// Database version 1 holds data file version 1 records. Version 2 upgrades them in place, as Restore does for a file.
 function open() {
 	dbPromise ??= new Promise((resolve, reject) => {
-		const req = indexedDB.open(DB_NAME, 1);
-		req.onupgradeneeded = () => {
-			for (const name of [...DATA_STORES, "photos"]) req.result.createObjectStore(name, { keyPath: "id" });
+		const req = indexedDB.open(DB_NAME, 2);
+		req.onupgradeneeded = (event) => {
+			if (event.oldVersion < 1) {
+				for (const name of [...DATA_STORES, "photos"]) req.result.createObjectStore(name, { keyPath: "id" });
+			}
+			if (event.oldVersion === 1) {
+				for (const [name, upgrade] of Object.entries(V1_UPGRADES)) {
+					const store = req.transaction.objectStore(name);
+					store.getAll().onsuccess = (e) => e.target.result.forEach((item) => store.put(upgrade(item)));
+				}
+			}
 		};
 		req.onsuccess = () => resolve(req.result);
 		req.onerror = () => reject(req.error);
@@ -187,15 +202,9 @@ function parseBake(b, path) {
 	});
 }
 
-// Version 1 recipes become bread, except the sheet's two discard recipes, and version 1 blends (shares, not grams) are dropped.
 function upgradeV1(data) {
 	const each = (items, fn) => (Array.isArray(items) ? items.map((x) => (x !== null && typeof x === "object" ? fn(x) : x)) : items);
-	return {
-		...data,
-		version: 2,
-		recipes: each(data.recipes, ({ blend, ...r }) => ({ ...r, kind: V1_DISCARD.has(r.id) ? "discard" : "bread" })),
-		bakes: each(data.bakes, ({ blend, ...b }) => b),
-	};
+	return { ...data, version: 2, recipes: each(data.recipes, V1_UPGRADES.recipes), bakes: each(data.bakes, V1_UPGRADES.bakes) };
 }
 
 export function parseDataFile(raw) {

@@ -360,9 +360,20 @@ button:disabled {
 	box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
 }
 
-.search {
+.list-tools {
+	display: flex;
+	gap: 8px;
 	margin: 4px 0 8px;
+}
+
+.search {
+	flex: 1;
+	min-width: 0;
 	font-size: 1.05rem;
+}
+
+.sort {
+	width: auto;
 }
 
 /* Lists */
@@ -472,8 +483,10 @@ button:disabled {
 	border-bottom: none;
 }
 
-.lines li.changed .amount {
-	color: var(--accent);
+.lines li.split {
+	display: block;
+	padding-top: 4px;
+	font-size: 0.9rem;
 }
 
 .line-name small {
@@ -489,60 +502,59 @@ button:disabled {
 	white-space: nowrap;
 }
 
-.stat-row {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	font-size: 1.2rem;
+.amount .running {
+	display: block;
+	color: var(--muted);
+	font-size: 0.8rem;
+	font-weight: 600;
+	text-align: right;
 }
 
-.stat {
-	font-size: 1.8rem;
-	font-weight: 700;
-	font-variant-numeric: tabular-nums;
-}
+/* Blend card: one row per flour, then protein and hydration on one line */
 
-.part {
-	padding: 10px 0;
-	border-top: 1px solid var(--line);
-}
-
-.part-bottom {
+.blend-row {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 8px;
 }
 
-.share {
-	width: 7.5rem;
-}
-
-.part-bottom .amount {
+.blend-name {
 	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.blend-row input {
+	width: 5.5rem;
 	text-align: right;
-}
-
-.part-bottom .amount {
-	font-size: 1.2rem;
-}
-
-.summary {
-	display: grid;
-	grid-template-columns: auto auto;
-	gap: 6px 12px;
-	margin: 14px 0 4px;
-}
-
-.summary dt {
-	color: var(--muted);
-}
-
-.summary dd {
-	margin: 0;
-	font-weight: 700;
 	font-variant-numeric: tabular-nums;
-	text-align: right;
+}
+
+.blend-row .icon {
+	font-size: 1.3rem;
+}
+
+.blend-row + .blend-row {
+	margin-top: 6px;
+}
+
+.add-flour {
+	width: auto;
+	margin-top: 8px;
+	color: var(--accent);
+	font-weight: 600;
+}
+
+.targets {
+	margin-top: 12px;
+	border-top: 1px solid var(--line);
+}
+
+.kind-toggle {
+	max-width: 16rem;
+	margin: 20px auto;
 }
 
 .steps {
