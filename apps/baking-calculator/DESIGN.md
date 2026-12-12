@@ -52,7 +52,7 @@ type Bake = {
 	bakedAt?: string;
 	flourGrams: number; // sum of the typed blend weights, which includes the VWG
 	hydrationPct?: number; // the old log leaves some blank
-	blend?: Blend & { vwgGrams: number }; // snapshot
+	blend?: Blend & { vwgGrams: number }; // snapshot; the app saves vwgGrams unrounded so the weighed grams come back to 0.01 g
 	starterCondition?: string;
 	proofNotes?: string;
 	makingNotes?: string;
@@ -81,7 +81,11 @@ The app starts empty. You load the import's `data/seed.json` once with Restore i
 
 ## Starting values on the Recipe screen
 
-A bread recipe opens with the blend, target protein and target hydration of its most recent bake. With no bake, it opens with white flour at the recipe's flour total, wholemeal and rye at 0 g, 12% protein, and the recipe's own true hydration. White, wholemeal and rye are found by flour name.
+What you type on the Recipe screen is saved as that recipe's draft on every change. For a bread recipe the draft holds the blend rows (which flours and their weights), the target protein and the target hydration. For a discard recipe it holds the flour weight. The draft outlives leaving the screen, switching tabs and closing the app. Starting a bake does not clear it.
+
+A recipe opens with its draft if it has one. Otherwise it opens with the blend, target protein and target hydration of its most recent bake, or a discard recipe with that bake's flour weight. With no bake, a bread recipe opens with white flour at the recipe's flour total, wholemeal and rye at 0 g, 12% protein, and the recipe's own true hydration, and a discard recipe opens at its own flour total. White, wholemeal and rye are found by flour name. One function, `startingValues` in `src/calc.js`, makes this choice.
+
+Drafts are UI state, like the recipe sort. They live in localStorage under `bc.recipeDrafts`, keyed by recipe id, and are not in backups or the export. localStorage suits them because each input writes it at once, with no async write to lose when the app closes, and it needs no IndexedDB version change.
 
 ## Maths
 
@@ -102,8 +106,8 @@ The app rounds grams to 1 g. Salt, yeast, VWG, and vitamin C are rounded to 0.1 
 
 1. **Recipes.** A list of recipes, a search box and a sort: Recently opened (the default), Recently baked, or A to Z. The sort and the opened times are UI state in localStorage. Discard recipes are marked.
 2. **Recipe.** For a bread recipe, one compact card: a row per blend flour with its short name and a gram field, a **+ flour** picker and a remove button, then target protein % and target hydration % on one line. The ingredient list replaces the flour lines with the blend's flours and VWG, each with its running total, and shows a muted Split line when the recipe has more than one flour line. A discard recipe has one flour-weight field instead, and no blend, protein or hydration. Then the steps, **Start bake**, **Share**, and a Bread/Discard toggle that is saved to the recipe.
-3. **Bake log.** A list sorted by date or by rating, with a photo thumbnail for each bake. A bake with a title shows it, with "based on" the recipe in muted text.
-4. **Bake entry.** The fields are filled from the recipe. It has a title, a Based on recipe picker, note fields, a rating, photos, and **Bake again**.
+3. **Bake log.** A list sorted by date or by rating, with a photo thumbnail for each bake. A bake with a title shows it, with "based on" the recipe in muted text. Under the date, a blend bake shows its typed weights, protein and hydration, such as "White 175 · Wholemeal 175 · Rye 50 · 12% protein · 75%", leaving out 0 g flours. A bake with no blend shows "450 g · 75%".
+4. **Bake entry.** A read-only **Dough** card comes first. A blend bake lists each flour as weighed (the shrunk amount, to 0.01 g) with its share of the typed total, then the VWG, then "Protein 12% · Hydration 75%". A bake with no blend shows its flour weight and hydration instead. The rest of the recipe follows, scaled with the same functions as the Recipe screen from the bake's recipe and snapshot, so a flour's protein edited later does not change it. A bake whose recipe is missing has no ingredient list. Then a title, a Based on recipe picker, note fields, a rating, photos, and **Bake again**.
 5. **Flours.** The flour list, with protein % and price for each flour.
 6. **Settings.** Export to the sheet, a JSON backup and restore, and the Apps Script URL that the export uses.
 

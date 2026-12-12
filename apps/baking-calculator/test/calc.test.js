@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
 	amountUnit,
 	blendPlan,
+	bakeIngredients,
+	bakePlan,
 	breadDough,
 	cost,
 	hydration,
@@ -11,7 +13,7 @@ import {
 	roundIngredient,
 	scaleIngredients,
 	shortFlourName,
-	startingBlend,
+	startingValues,
 	vitaminCRange,
 	vwgGrams,
 	waterForHydration,
@@ -210,10 +212,10 @@ test("a discard recipe scales every line by its flour weight", () => {
 	assert.deepEqual(scaleIngredients(pancake, 360).map(roundIngredient), [360, 300, 450, 3]);
 });
 
-const sourdough = { starterWaterFraction: s, ingredients: noKnead1 };
+const sourdough = { kind: "bread", starterWaterFraction: s, ingredients: noKnead1 };
 
 test("with no bake, a blend starts as white flour at the recipe's flour, wholemeal and rye at 0 g, 12% and the recipe's hydration", () => {
-	const start = startingBlend(sourdough, undefined, shopFlours);
+	const start = startingValues(sourdough, {}, shopFlours);
 	assert.deepEqual(start.parts, [
 		{ flourId: "ww-white", grams: 600 },
 		{ flourId: "ww-wholemeal", grams: 0 },
@@ -230,7 +232,7 @@ test("a blend starts from the most recent bake's blend, protein and hydration", 
 		hydrationPct: 78,
 		blend: { targetProteinPct: 13, parts: [{ flourId: "ww-wholemeal", grams: 300 }, { flourId: "oats", grams: 100 }], vwgGrams: 1 },
 	};
-	assert.deepEqual(startingBlend(sourdough, lastBake, shopFlours), {
+	assert.deepEqual(startingValues(sourdough, { lastBake }, shopFlours), {
 		parts: [
 			{ flourId: "ww-wholemeal", grams: 300 },
 			{ flourId: "oats", grams: 100 },
@@ -241,16 +243,86 @@ test("a blend starts from the most recent bake's blend, protein and hydration", 
 });
 
 test("a bake from the old log has no blend, so its flour weight goes to white flour", () => {
-	const start = startingBlend(sourdough, { flourGrams: 800, hydrationPct: 70 }, shopFlours);
+	const start = startingValues(sourdough, { lastBake: { flourGrams: 800, hydrationPct: 70 } }, shopFlours);
 	assert.deepEqual(start.parts.map((p) => p.grams), [800, 0, 0]);
 	assert.equal(start.targetProteinPct, 12);
 	assert.equal(start.targetHydrationPct, 70);
-	assert.equal(round(startingBlend(sourdough, { flourGrams: 800 }, shopFlours).targetHydrationPct, 0.01), 71.55);
+	assert.equal(round(startingValues(sourdough, { lastBake: { flourGrams: 800 } }, shopFlours).targetHydrationPct, 0.01), 71.55);
 });
 
 test("a flour deleted since the last bake drops out of the starting blend", () => {
 	const lastBake = { flourGrams: 400, blend: { targetProteinPct: 12, parts: [{ flourId: "gone", grams: 100 }, { flourId: "ww-white", grams: 300 }], vwgGrams: 0 } };
-	assert.deepEqual(startingBlend(sourdough, lastBake, shopFlours).parts, [{ flourId: "ww-white", grams: 300 }]);
+	assert.deepEqual(startingValues(sourdough, { lastBake }, shopFlours).parts, [{ flourId: "ww-white", grams: 300 }]);
+});
+
+test("starting values: the draft wins over the last bake, which wins over the recipe's defaults", () => {
+	const lastBake = { flourGrams: 400, hydrationPct: 78, blend: { targetProteinPct: 13, parts: [{ flourId: "oats", grams: 400 }], vwgGrams: 1 } };
+	const draft = { parts: [{ flourId: "ww-white", grams: 175 }, { flourId: "bulk-rye", grams: 50 }], targetProteinPct: 12.5, targetHydrationPct: 80 };
+	const defaults = startingValues(sourdough, {}, shopFlours);
+	assert.deepEqual(defaults.parts.map((p) => p.grams), [600, 0, 0]);
+	assert.equal(defaults.targetProteinPct, 12);
+	assert.equal(round(defaults.targetHydrationPct, 0.01), 71.55);
+	assert.deepEqual(startingValues(sourdough, { lastBake }, shopFlours), { parts: [{ flourId: "oats", grams: 400 }], targetProteinPct: 13, targetHydrationPct: 78 });
+	assert.deepEqual(startingValues(sourdough, { draft, lastBake }, shopFlours), draft);
+	assert.deepEqual(startingValues(sourdough, { draft }, shopFlours), draft);
+});
+
+test("a draft's deleted flours drop out, and a draft with none left falls back to the last bake's blend", () => {
+	const lastBake = { flourGrams: 400, blend: { targetProteinPct: 13, parts: [{ flourId: "oats", grams: 400 }], vwgGrams: 1 } };
+	const draft = { parts: [{ flourId: "gone", grams: 100 }], targetProteinPct: 12.5, targetHydrationPct: 80 };
+	assert.deepEqual(startingValues(sourdough, { draft, lastBake }, shopFlours), { parts: [{ flourId: "oats", grams: 400 }], targetProteinPct: 12.5, targetHydrationPct: 80 });
+});
+
+test("a discard recipe starts at its draft's flour weight, else its last bake's, else its own", () => {
+	const pancake = { kind: "discard", starterWaterFraction: s, ingredients: [{ name: "Flour", grams: 240, role: "flour" }] };
+	assert.deepEqual(startingValues(pancake, {}, shopFlours), { flourGrams: 240 });
+	assert.deepEqual(startingValues(pancake, { lastBake: { flourGrams: 300 } }, shopFlours), { flourGrams: 300 });
+	assert.deepEqual(startingValues(pancake, { draft: { flourGrams: 360 }, lastBake: { flourGrams: 300 } }, shopFlours), { flourGrams: 360 });
+	// A bread recipe with no flour to blend scales by flour weight too.
+	assert.deepEqual(startingValues(sourdough, { draft: { flourGrams: 500 } }, []), { flourGrams: 500 });
+});
+
+const sheetBake = {
+	flourGrams: 400,
+	hydrationPct: 75,
+	blend: { ...sheetBlend, vwgGrams: blendPlan(sheetBlend, shopFlours).vwgGrams },
+};
+
+test("a bake's plan gives back the weighed grams and each flour's share from its own snapshot", () => {
+	const plan = bakePlan(sheetBake.blend, shopFlours);
+	assert.deepEqual(
+		plan.parts.map((p) => [p.name, round(p.grams, 0.01), round(p.sharePct, 0.01)]),
+		[
+			["White flour", 173.9, 43.75],
+			["Wholemeal flour", 173.9, 43.75],
+			["Rye flour", 49.68, 12.5],
+		],
+	);
+	assert.equal(round(plan.vwgGrams, 0.01), 2.52);
+	// A flour's protein edited after the bake does not change what the bake used.
+	const edited = shopFlours.map((f) => (f.id === "ww-white" ? { ...f, proteinPct: 13 } : f));
+	assert.deepEqual(bakePlan(sheetBake.blend, edited), plan);
+	assert.deepEqual(bakePlan({ parts: [{ flourId: "gone", grams: 100 }, { flourId: "ww-white", grams: 0 }], vwgGrams: 0 }, shopFlours).parts.map((p) => p.name), ["gone"]);
+});
+
+test("a blend bake's ingredients match the Recipe screen's for the same blend", () => {
+	const onScreen = breadDough(sourdough, { ...sheetBlend, targetHydrationPct: 75 }, shopFlours).ingredients;
+	assert.deepEqual(bakeIngredients(sourdough, sheetBake, shopFlours).map(roundIngredient), onScreen.map(roundIngredient));
+	assert.equal(gramsOf(onScreen, "Water"), 281);
+});
+
+test("a bake with no blend scales by its flour weight and sets the water for its hydration when it has one", () => {
+	assert.deepEqual(
+		bakeIngredients(sourdough, { flourGrams: 400, hydrationPct: 75 }, shopFlours).map((i) => [i.name, roundIngredient(i)]),
+		[
+			["Flour", 400],
+			["Starter", 151],
+			["Water", 281],
+			["Salt", 12],
+			["Honey", 1],
+		],
+	);
+	assert.deepEqual(bakeIngredients(sourdough, { flourGrams: 400 }, shopFlours).map(roundIngredient), scaleIngredients(noKnead1, 400).map(roundIngredient));
 });
 
 test("cost is the sum of grams times price per 100 g", () => {

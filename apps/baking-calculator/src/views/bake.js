@@ -1,6 +1,6 @@
-import { round, shortFlourName } from "../calc.js";
+import { bakeIngredients, bakePlan } from "../calc.js";
 import { deleteBake, get, getAll, getPhoto, put, remove, savePhoto } from "../db.js";
-import { blobImage, debounce, field, fmtDate, fmtGrams, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, setTitle, slug, toast } from "../ui.js";
+import { blobImage, debounce, field, fmtAmount, fmtDate, fmtGrams, fmtPctShort, h, newId, nowLocalIso, setTitle, slug, toast } from "../ui.js";
 
 const NOTES = [
 	["starterCondition", "Starter condition"],
@@ -62,6 +62,7 @@ export default async function bakeView(id) {
 				bake.recipeId = recipe?.id ?? null;
 				setField("recipeName", recipe?.name ?? loggedName);
 				drawName();
+				drawDough();
 			},
 		},
 		loggedName && h("option", { value: "" }, `${loggedName} (no recipe)`),
@@ -93,33 +94,31 @@ export default async function bakeView(id) {
 		h("div", { class: "with-button" }, field("Baked", baked), h("button", { type: "button", onclick: bakedNow }, "Now")),
 	);
 
-	// Dough
-	const flourInput = numberInput({
-		value: String(bake.flourGrams),
-		oninput: () => parseNumber(flourInput.value) != null && setField("flourGrams", parseNumber(flourInput.value)),
-	});
-	const hydrationInput = numberInput({
-		value: bake.hydrationPct == null ? "" : String(round(bake.hydrationPct, 0.01)),
-		oninput: () => setField("hydrationPct", parseNumber(hydrationInput.value)),
-	});
-	const flourName = (flourId) => {
-		const flour = flours.find((f) => f.id === flourId);
-		return flour ? shortFlourName(flour) : flourId;
-	};
-	// The weights as typed. The VWG is inside their total, as in the sheet.
-	const blendText =
-		bake.blend &&
-		`${bake.blend.parts
-			.filter((p) => p.grams > 0)
-			.map((p) => `${fmtGrams(p.grams)} ${flourName(p.flourId)}`)
-			.join(", ")}, for ${fmtPct(bake.blend.targetProteinPct)} protein with ${fmtGrams(bake.blend.vwgGrams, 0.01)} vital wheat gluten`;
-	const doughCard = h(
-		"section",
-		{ class: "card" },
-		h("h2", {}, "Dough"),
-		h("div", { class: "two" }, field("Flour", flourInput, "g"), field("Hydration", hydrationInput, "%")),
-		blendText && h("p", { class: "hint" }, `Blend: ${blendText}.`),
-	);
+	// Dough, read-only: what went in the bowl. A blend bake lists each flour as weighed, with its share of the blend,
+	// then the VWG and a muted protein and hydration line. The rest of the recipe follows, scaled as the Recipe screen
+	// scaled it.
+	const doughLines = h("ul", { class: "lines" });
+	function drawDough() {
+		const line = (name, grams, share) =>
+			h("li", {}, h("span", { class: "line-name" }, name, share != null && [" ", h("span", { class: "hint" }, fmtPctShort(share))]), h("span", { class: "amount" }, fmtGrams(grams, 0.01)));
+		const plan = bake.blend && bakePlan(bake.blend, flours);
+		const summary = [
+			plan ? `Protein ${fmtPctShort(bake.blend.targetProteinPct)}` : `Flour ${fmtGrams(bake.flourGrams)}`,
+			bake.hydrationPct != null && `Hydration ${fmtPctShort(bake.hydrationPct)}`,
+		]
+			.filter(Boolean)
+			.join(" · ");
+		const recipe = recipes.find((r) => r.id === bake.recipeId);
+		const rest = recipe ? bakeIngredients(recipe, bake, flours).filter((i) => !i.mix) : [];
+		doughLines.replaceChildren(
+			...(plan ? plan.parts.map((p) => line(p.name, p.grams, p.sharePct)) : []),
+			plan && plan.vwgGrams > 0 && line("Vital wheat gluten", plan.vwgGrams),
+			h("li", { class: "split hint" }, summary),
+			...rest.map((i) => h("li", {}, h("span", { class: "line-name" }, i.name), h("span", { class: "amount" }, fmtAmount(i)))),
+		);
+	}
+	const doughCard = h("section", { class: "card" }, h("h2", {}, "Dough"), doughLines);
+	drawDough();
 
 	// Rating
 	const starButtons = [1, 2, 3, 4, 5].map((n) =>
@@ -217,9 +216,9 @@ export default async function bakeView(id) {
 			"div",
 			{},
 			subtitle,
+			doughCard,
 			whenCard,
 			h("section", { class: "card" }, h("h2", {}, "Rating"), h("div", { class: "stars-input", role: "group", "aria-label": "Rating" }, starButtons)),
-			doughCard,
 			notesCard,
 			h("section", { class: "card" }, h("h2", {}, "Photos"), photoGrid, fileInput, h("label", { for: "photo-input", class: "button" }, "Add photos")),
 			h(
