@@ -38,7 +38,8 @@ export default async function bakesView() {
 				h(
 					"span",
 					{ class: "row-main" },
-					h("span", { class: "row-title" }, bake.recipeName),
+					h("span", { class: "row-title" }, bake.title ?? bake.recipeName),
+					bake.title && h("span", { class: "row-meta" }, `based on ${bake.recipeName}`),
 					h("span", { class: "row-meta" }, fmtDate(bake.startedAt)),
 					h("span", { class: "row-meta" }, bake.rating && h("span", { class: "stars", "aria-label": `${bake.rating} of 5` }, stars(bake.rating)), " ", meta),
 				),

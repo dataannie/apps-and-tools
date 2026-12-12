@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import {
 	amountUnit,
 	blendPlan,
+	breadDough,
 	cost,
 	hydration,
 	noteText,
 	round,
 	roundIngredient,
 	scaleIngredients,
+	shortFlourName,
+	startingBlend,
 	vitaminCRange,
 	vwgGrams,
 	waterForHydration,
@@ -30,6 +33,13 @@ const flours = [
 	{ id: "vital-wheat-gluten", name: "Vital wheat gluten", proteinPct: 75, pricePer100g: 2 },
 ];
 
+const shopFlours = [
+	{ id: "ww-white", name: "Strong White Bread Flour", proteinPct: 10.1, pricePer100g: 0.14 },
+	{ id: "ww-wholemeal", name: "Stoneground Wholemeal", proteinPct: 12.7, pricePer100g: 0.225 },
+	{ id: "bulk-rye", name: "Dark Rye", proteinPct: 13, pricePer100g: 0.9 },
+	{ id: "oats", name: "Oats", proteinPct: 13.1, pricePer100g: 0.21 },
+	{ id: "vital-wheat-gluten", name: "Vital Wheat Gluten", proteinPct: 75, pricePer100g: 1.5 },
+];
 const gramsOf = (ingredients, name) => roundIngredient(ingredients.find((i) => i.name === name));
 
 test("true hydration of No Knead 1 matches the sheet", () => {
@@ -109,32 +119,138 @@ test("hydration with no starter is water over flour", () => {
 	assert.equal(hydration(yeasted, 0).pct, 65);
 });
 
-test("VWG for 400 g at 11.6% to reach 12% is 2.52 g", () => {
+test("VWG for 400 g at 11.6% to reach 12% is 2.52 g, inside the 400 g", () => {
 	const vwg = vwgGrams({ totalGrams: 400, blendPct: 11.6, targetPct: 12, vwgPct: 75 });
 	assert.equal(round(vwg, 0.01), 2.52);
+	assert.equal(round(((400 - vwg) * 11.6 + vwg * 75) / 400, 0.001), 12, "the 400 g, VWG included, is 12% protein");
 });
 
 test("no VWG is added when the blend already meets the target", () => {
 	assert.equal(vwgGrams({ totalGrams: 400, blendPct: 12.5, targetPct: 12, vwgPct: 75 }), 0);
+	assert.equal(vwgGrams({ totalGrams: 400, blendPct: 12, targetPct: 12, vwgPct: 75 }), 0);
 });
 
-test("a 50/50 blend of 10.5% and 12.7% flour is 11.6% protein and needs 2.52 g VWG for 12%", () => {
-	const blend = {
-		targetProteinPct: 12,
-		parts: [
-			{ flourId: "plain-flour", share: 0.5 },
-			{ flourId: "bread-flour", share: 0.5 },
-		],
-	};
-	const plan = blendPlan(blend, flours, 400);
+// The sheet's check: 175 g white at 10.1%, 175 g wholemeal at 12.7% and 50 g rye at 13% is 400 g at 11.6%.
+const sheetBlend = {
+	targetProteinPct: 12,
+	parts: [
+		{ flourId: "ww-white", grams: 175 },
+		{ flourId: "ww-wholemeal", grams: 175 },
+		{ flourId: "bulk-rye", grams: 50 },
+	],
+};
+
+test("the sheet's blend at 12% keeps its 400 g: 173.90 g, 173.90 g and 49.68 g of flour and 2.52 g of VWG", () => {
+	const plan = blendPlan(sheetBlend, shopFlours);
+	assert.equal(plan.totalGrams, 400);
 	assert.equal(round(plan.blendPct, 0.01), 11.6);
+	assert.deepEqual(plan.parts.map((p) => round(p.grams, 0.01)), [173.9, 173.9, 49.68]);
 	assert.equal(round(plan.vwgGrams, 0.01), 2.52);
-	const flourGrams = plan.parts.map((p) => p.grams);
-	assert.equal(round(flourGrams[0], 0.01), 198.74);
-	assert.equal(round(flourGrams[0] + flourGrams[1] + plan.vwgGrams, 0.001), 400);
-	const expectedCost = (198.738 * 0.2 + 198.738 * 0.3 + 2.5237 * 2) / 100;
-	assert.equal(round(plan.cost, 0.001), round(expectedCost, 0.001));
-	assert.equal(round(plan.pricePer100g, 0.001), round((expectedCost / 400) * 100, 0.001));
+	assert.equal(round(plan.parts.reduce((t, p) => t + p.grams, 0) + plan.vwgGrams, 0.001), 400);
+	// (173.90 × 0.14 + 173.90 × 0.225 + 49.68 × 0.9 + 2.52 × 1.5) / 100
+	assert.equal(round(plan.cost, 0.01), 1.12);
+	assert.equal(round(plan.pricePer100g, 0.01), 0.28);
+});
+
+const levainRecipe = {
+	starterWaterFraction: 0.5,
+	ingredients: [
+		{ name: "Flour (levain)", grams: 100, role: "flour" },
+		{ name: "Starter", grams: 50, role: "starter" },
+		{ name: "Flour", grams: 400, role: "flour" },
+		{ name: "Water", grams: 350, role: "water" },
+		{ name: "Salt", grams: 10, role: "salt" },
+	],
+};
+
+test("a blend replaces every flour line with its flours and VWG, each with the bowl's running total", () => {
+	const d = breadDough(levainRecipe, { ...sheetBlend, targetHydrationPct: 75 }, shopFlours);
+	assert.deepEqual(
+		d.ingredients.map((i) => [i.name, roundIngredient(i)]),
+		[
+			["White flour", 173.9],
+			["Wholemeal flour", 173.9],
+			["Rye flour", 49.68],
+			["Vital wheat gluten", 2.52],
+			["Starter", 40],
+			["Water", 295],
+			["Salt", 8],
+		],
+	);
+	assert.deepEqual(d.ingredients.filter((i) => i.mix).map((i) => round(i.runningTotal, 0.01)), [173.9, 347.79, 397.48, 400]);
+	// The typed 400 g scales the recipe by 0.8. Water: (400 g flour and VWG + 20 g flour in the starter) × 75%, less the starter's 20 g water.
+	assert.equal(round(hydration(d.ingredients, 0.5).pct, 0.01), 75);
+	assert.deepEqual(
+		d.split.map((i) => [i.name, i.grams]),
+		[
+			["Flour (levain)", 80],
+			["Flour", 320],
+		],
+	);
+});
+
+test("a blend leaves out 0 g flours, adds no VWG line when it meets the target, and has no split for one flour line", () => {
+	const parts = [
+		{ flourId: "bread-flour", grams: 600 },
+		{ flourId: "plain-flour", grams: 0 },
+	];
+	const d = breadDough({ starterWaterFraction: s, ingredients: noKnead1 }, { parts, targetProteinPct: 12, targetHydrationPct: 71.55 }, flours);
+	assert.deepEqual(d.ingredients.map((i) => i.name), ["Bread flour", "Starter", "Water", "Salt", "Honey"]);
+	assert.equal(gramsOf(d.ingredients, "Water"), 397);
+	assert.deepEqual(d.split, []);
+});
+
+test("a discard recipe scales every line by its flour weight", () => {
+	const pancake = [
+		{ name: "Flour", grams: 240, role: "flour" },
+		{ name: "Starter", grams: 200, role: "starter" },
+		{ name: "Buttermilk", grams: 300, role: "other" },
+		{ name: "Eggs", grams: 2, role: "other", note: "amount is a count" },
+	];
+	assert.deepEqual(scaleIngredients(pancake, 360).map(roundIngredient), [360, 300, 450, 3]);
+});
+
+const sourdough = { starterWaterFraction: s, ingredients: noKnead1 };
+
+test("with no bake, a blend starts as white flour at the recipe's flour, wholemeal and rye at 0 g, 12% and the recipe's hydration", () => {
+	const start = startingBlend(sourdough, undefined, shopFlours);
+	assert.deepEqual(start.parts, [
+		{ flourId: "ww-white", grams: 600 },
+		{ flourId: "ww-wholemeal", grams: 0 },
+		{ flourId: "bulk-rye", grams: 0 },
+	]);
+	assert.equal(start.targetProteinPct, 12);
+	assert.equal(round(start.targetHydrationPct, 0.01), 71.55);
+	assert.deepEqual(shopFlours.map(shortFlourName), ["White flour", "Wholemeal flour", "Rye flour", "Oats", "Vital Wheat Gluten"]);
+});
+
+test("a blend starts from the most recent bake's blend, protein and hydration", () => {
+	const lastBake = {
+		flourGrams: 400,
+		hydrationPct: 78,
+		blend: { targetProteinPct: 13, parts: [{ flourId: "ww-wholemeal", grams: 300 }, { flourId: "oats", grams: 100 }], vwgGrams: 1 },
+	};
+	assert.deepEqual(startingBlend(sourdough, lastBake, shopFlours), {
+		parts: [
+			{ flourId: "ww-wholemeal", grams: 300 },
+			{ flourId: "oats", grams: 100 },
+		],
+		targetProteinPct: 13,
+		targetHydrationPct: 78,
+	});
+});
+
+test("a bake from the old log has no blend, so its flour weight goes to white flour", () => {
+	const start = startingBlend(sourdough, { flourGrams: 800, hydrationPct: 70 }, shopFlours);
+	assert.deepEqual(start.parts.map((p) => p.grams), [800, 0, 0]);
+	assert.equal(start.targetProteinPct, 12);
+	assert.equal(start.targetHydrationPct, 70);
+	assert.equal(round(startingBlend(sourdough, { flourGrams: 800 }, shopFlours).targetHydrationPct, 0.01), 71.55);
+});
+
+test("a flour deleted since the last bake drops out of the starting blend", () => {
+	const lastBake = { flourGrams: 400, blend: { targetProteinPct: 12, parts: [{ flourId: "gone", grams: 100 }, { flourId: "ww-white", grams: 300 }], vwgGrams: 0 } };
+	assert.deepEqual(startingBlend(sourdough, lastBake, shopFlours).parts, [{ flourId: "ww-white", grams: 300 }]);
 });
 
 test("cost is the sum of grams times price per 100 g", () => {

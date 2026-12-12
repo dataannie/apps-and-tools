@@ -2,8 +2,8 @@
 
 This Google Apps Script lets the baking calculator app copy its data into your "Baking Calculator" Google Sheet. You tap **Export** in the app and the script rewrites three tabs:
 
-- `App Recipes` has one row for each ingredient of each recipe.
-- `App Log` has one row for each bake, in the same columns as your Baking Log, plus a Rating column.
+- `App Recipes` has one row for each ingredient of each recipe. The Kind column says `bread` or `discard`.
+- `App Log` has one row for each bake, in the same columns as your Baking Log, plus a Title column after Recipe and a Rating column. Variations lists the blend: the grams you typed for each flour, the target protein and the grams of vital wheat gluten inside that total.
 - `App Flours` has one row for each flour.
 
 The script creates these tabs if they are missing. It clears them and writes them fresh on every export, so exporting twice gives the same result. It never changes any other tab. Photos are not exported.
@@ -46,7 +46,7 @@ When `Code.gs` changes in this repo, paste the new code into the editor and save
 The app sends a `POST` request with `Content-Type: text/plain`. The body is the app's data file without photos:
 
 ```json
-{ "version": 1, "flours": [], "recipes": [], "bakes": [] }
+{ "version": 2, "flours": [], "recipes": [], "bakes": [] }
 ```
 
 The script replies with JSON:
@@ -55,7 +55,7 @@ The script replies with JSON:
 { "ok": true, "counts": { "flours": 4, "recipes": 12, "bakes": 30 } }
 ```
 
-If something is wrong it replies `{ "ok": false, "error": "..." }` and writes nothing. That happens when the version is not 1, an array is missing, a field has the wrong type, or another export is still running.
+If something is wrong it replies `{ "ok": false, "error": "..." }` and writes nothing. That happens when the version is not 2, an array is missing, a field has the wrong type, or another export is still running. A version 1 body comes from an old copy of the app, and the error says to open the app again so it updates, then export again.
 
 Start and bake times are written as real sheet dates. Hydration and protein are written as percent numbers, so `0.7155` shows as `71.55%`.
 

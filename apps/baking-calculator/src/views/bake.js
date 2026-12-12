@@ -1,6 +1,6 @@
-import { round } from "../calc.js";
+import { round, shortFlourName } from "../calc.js";
 import { deleteBake, get, getAll, getPhoto, put, remove, savePhoto } from "../db.js";
-import { blobImage, debounce, field, fmtDate, fmtGrams, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, slug, toast } from "../ui.js";
+import { blobImage, debounce, field, fmtDate, fmtGrams, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, setTitle, slug, toast } from "../ui.js";
 
 const NOTES = [
 	["starterCondition", "Starter condition"],
@@ -16,9 +16,9 @@ const OUTCOME_FIELDS = ["bakedAt", "rating", "starterCondition", "resultNotes"];
 const toInputValue = (iso) => (iso.length === 10 ? `${iso}T00:00` : iso.slice(0, 16));
 
 export default async function bakeView(id) {
-	const [bake, flours] = await Promise.all([get("bakes", id), getAll("flours")]);
+	const [bake, flours, recipes] = await Promise.all([get("bakes", id), getAll("flours"), getAll("recipes")]);
 	if (!bake) throw new Error("That bake is not here any more.");
-	const recipe = bake.recipeId ? await get("recipes", bake.recipeId) : null;
+	recipes.sort((a, b) => a.name.localeCompare(b.name));
 
 	const status = h("span", { class: "status", role: "status" });
 	async function save() {
@@ -32,6 +32,41 @@ export default async function bakeView(id) {
 		status.textContent = "Saving…";
 		saveSoon();
 	}
+
+	// Title and the recipe it is based on
+	const subtitle = h("p", { class: "subtitle" });
+	const recipeLink = h("span", { class: "hint" });
+	function drawName() {
+		const recipe = recipes.find((r) => r.id === bake.recipeId);
+		recipeLink.replaceChildren(recipe ? h("a", { href: `#/recipe/${encodeURIComponent(recipe.id)}` }, `Open ${recipe.name}`) : "No saved recipe");
+		subtitle.replaceChildren(...(bake.title ? [`based on ${bake.recipeName}`, h("br")] : []), fmtDate(bake.startedAt));
+		titleInput.placeholder = bake.recipeName;
+		setTitle(bake.title ?? bake.recipeName);
+	}
+	const titleInput = h("input", {
+		type: "text",
+		value: bake.title ?? "",
+		autocomplete: "off",
+		oninput: () => {
+			setField("title", titleInput.value.trim());
+			drawName();
+		},
+	});
+	// A bake from the old log can name a recipe that has no tab. It keeps that name as its own option.
+	const loggedName = bake.recipeId ? null : bake.recipeName;
+	const basedOn = h(
+		"select",
+		{
+			onchange: () => {
+				const recipe = recipes.find((r) => r.id === basedOn.value);
+				bake.recipeId = recipe?.id ?? null;
+				setField("recipeName", recipe?.name ?? loggedName);
+				drawName();
+			},
+		},
+		loggedName && h("option", { value: "" }, `${loggedName} (no recipe)`),
+		recipes.map((r) => h("option", { value: r.id, selected: r.id === bake.recipeId }, r.name)),
+	);
 
 	// When
 	const started = h("input", {
@@ -51,12 +86,9 @@ export default async function bakeView(id) {
 	const whenCard = h(
 		"section",
 		{ class: "card" },
-		h(
-			"div",
-			{ class: "card-head" },
-			recipe ? h("a", { href: `#/recipe/${encodeURIComponent(recipe.id)}` }, `Open ${recipe.name}`) : h("span", { class: "hint" }, "No saved recipe"),
-			status,
-		),
+		h("div", { class: "card-head" }, recipeLink, status),
+		field("Title", titleInput),
+		field("Based on", basedOn),
 		field("Started", started),
 		h("div", { class: "with-button" }, field("Baked", baked), h("button", { type: "button", onclick: bakedNow }, "Now")),
 	);
@@ -70,14 +102,17 @@ export default async function bakeView(id) {
 		value: bake.hydrationPct == null ? "" : String(round(bake.hydrationPct, 0.01)),
 		oninput: () => setField("hydrationPct", parseNumber(hydrationInput.value)),
 	});
-	const flourName = (flourId) => flours.find((f) => f.id === flourId)?.name ?? flourId;
+	const flourName = (flourId) => {
+		const flour = flours.find((f) => f.id === flourId);
+		return flour ? shortFlourName(flour) : flourId;
+	};
+	// The weights as typed. The VWG is inside their total, as in the sheet.
 	const blendText =
 		bake.blend &&
-		[
-			...bake.blend.parts.map((p) => `${round(p.share * 100)}% ${flourName(p.flourId)}`),
-			`${fmtGrams(bake.blend.vwgGrams, 0.1)} vital wheat gluten`,
-			`for ${fmtPct(bake.blend.targetProteinPct)} protein`,
-		].join(", ");
+		`${bake.blend.parts
+			.filter((p) => p.grams > 0)
+			.map((p) => `${fmtGrams(p.grams)} ${flourName(p.flourId)}`)
+			.join(", ")}, for ${fmtPct(bake.blend.targetProteinPct)} protein with ${fmtGrams(bake.blend.vwgGrams, 0.01)} vital wheat gluten`;
 	const doughCard = h(
 		"section",
 		{ class: "card" },
@@ -175,12 +210,13 @@ export default async function bakeView(id) {
 		location.hash = "#/bakes";
 	}
 
+	drawName();
 	return {
-		title: bake.recipeName,
+		title: bake.title ?? bake.recipeName,
 		body: h(
 			"div",
 			{},
-			h("p", { class: "subtitle" }, fmtDate(bake.startedAt)),
+			subtitle,
 			whenCard,
 			h("section", { class: "card" }, h("h2", {}, "Rating"), h("div", { class: "stars-input", role: "group", "aria-label": "Rating" }, starButtons)),
 			doughCard,

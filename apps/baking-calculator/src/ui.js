@@ -18,6 +18,12 @@ export function numberInput(props) {
 	return h("input", { type: "text", inputmode: "decimal", autocomplete: "off", enterkeyhint: "done", ...props });
 }
 
+// The screen title in the top bar and the browser tab.
+export function setTitle(text) {
+	document.title = `${text} · Baking`;
+	document.getElementById("title").textContent = text;
+}
+
 export function field(label, input, unit) {
 	return h(
 		"label",
@@ -32,7 +38,7 @@ export function parseNumber(text) {
 	return Number.isFinite(n) ? n : null;
 }
 
-export const fmtGrams = (grams, step = 1) => `${round(grams, step).toFixed(step < 1 ? 1 : 0)} g`;
+export const fmtGrams = (grams, step = 1) => `${round(grams, step).toFixed(Math.max(0, -Math.floor(Math.log10(step))))} g`;
 // Grams keep their precision ("12.0 g"). Spoons, ml and counts drop a trailing ".0" ("2 eggs", "1.5 tsp").
 export function fmtAmount(ingredient) {
 	const unit = amountUnit(ingredient);

@@ -7,13 +7,13 @@ import { fileURLToPath } from "node:url";
 const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
 const RAW = join(DATA, "raw");
 
-// Every per-tab fix lives here. Recipes are emitted in this order.
+// Every per-tab fix lives here. Recipes are emitted in this order. A recipe tab is a bread recipe unless it says discard.
 const TABS = [
 	{ title: "No Knead 1" },
 	{ title: "Pain de Campagne" },
 	{ title: "Espresso Chocolate", roles: { Coffee: "water" } },
 	{ title: "Cranberry Walnut" },
-	{ title: "Banana Bread (CC) ", name: "Banana Bread (CC)" },
+	{ title: "Banana Bread (CC) ", name: "Banana Bread (CC)", kind: "discard" },
 	{ title: "Detriot Style Dough", name: "Detroit Style Dough" },
 	{ title: "Easy Everyday" },
 	{ title: "10 minute sourdough" },
@@ -25,9 +25,9 @@ const TABS = [
 	},
 	{ title: "Vermont Sourdough", groupLabels: { 1: "levain" } },
 	{ title: "Sandwich Ben Starr", groupLabels: { 1: "paste" } },
-	{ title: "Sourdough Pancake" },
-	{ title: "Baking Log", kind: "log" },
-	{ title: "Add Protein Calculator", kind: "flours" },
+	{ title: "Sourdough Pancake", kind: "discard" },
+	{ title: "Baking Log", type: "log" },
+	{ title: "Add Protein Calculator", type: "flours" },
 ];
 
 // Baking Log hand fixes, keyed by sheet row number.
@@ -44,13 +44,15 @@ const LOG_FIXES = {
 	52: { startedAt: "2026-02-05T00:00" },
 };
 
-// Log recipe names that are not an exact (case and space insensitive) recipe name.
+// Log recipe names that are not an exact (case and space insensitive) recipe name. A variation of a recipe gets a
+// title: true keeps the log's name as the title, and a string replaces it.
 const RECIPE_ALIASES = {
 	"no knead": { id: "no-knead-1" },
 	"pain de campagn": { id: "pain-de-campagne" },
 	"pain de campange": { id: "pain-de-campagne" },
 	"king arthur sandwich bread": { id: "king-arthur-sandwich" },
-	"cranberry walnut and blue cheese walnut": { id: "cranberry-walnut", keepLogName: true },
+	"cranberry walnut and blue cheese walnut": { id: "cranberry-walnut", title: true },
+	"jalapeno cheese": { id: "cranberry-walnut", title: "Jalapeno cheddar" },
 };
 
 const ROLE_RULES = [
@@ -149,6 +151,7 @@ function parseRecipe(tab, rows) {
 		starterWaterFraction: hasStarter ? (num(starterRow?.[2]) ?? 0.5) : 0,
 		ingredients,
 		steps,
+		kind: tab.kind ?? "bread",
 	};
 }
 
@@ -169,7 +172,7 @@ function matchRecipe(logName, recipes) {
 	const alias = RECIPE_ALIASES[key];
 	if (!alias) return { recipeId: null, recipeName: logName };
 	const recipe = recipes.find((r) => r.id === alias.id);
-	return { recipeId: recipe.id, recipeName: alias.keepLogName ? logName : recipe.name };
+	return { recipeId: recipe.id, recipeName: recipe.name, title: alias.title === true ? logName : alias.title };
 }
 
 function parseLog(rows, recipes) {
@@ -182,7 +185,7 @@ function parseLog(rows, recipes) {
 		const fix = LOG_FIXES[sheetRow] ?? {};
 		const startedAt = fix.startedAt ?? (num(cells.startedAt) !== undefined ? serialToIso(num(cells.startedAt)) : undefined);
 		const bakedAt = fix.bakedAt ?? (num(cells.bakedAt) !== undefined ? serialToIso(num(cells.bakedAt)) : undefined);
-		const { recipeId, recipeName } = matchRecipe(text(cells.recipe), recipes);
+		const { recipeId, recipeName, title } = matchRecipe(text(cells.recipe), recipes);
 		const loggedHydration = num(cells.hydration);
 		const hydrationPct = loggedHydration === undefined ? undefined : round(loggedHydration * 100, 2);
 		const variations = text(cells.variations);
@@ -196,6 +199,7 @@ function parseLog(rows, recipes) {
 			id: n === 1 ? base : `${base}-${n}`,
 			recipeId,
 			recipeName,
+			title,
 			startedAt,
 			bakedAt,
 			flourGrams: num(cells.flourGrams),
@@ -226,11 +230,13 @@ function report(bakes) {
 
 function main() {
 	const tabs = readTabs();
-	const recipes = TABS.filter((t) => !t.kind).map((t) => parseRecipe(t, tabs.get(t.title)));
+	const recipes = TABS.filter((t) => !t.type).map((t) => parseRecipe(t, tabs.get(t.title)));
 	const flours = parseFlours(tabs.get("Add Protein Calculator"));
 	const bakes = parseLog(tabs.get("Baking Log"), recipes);
 	report(bakes);
-	const seed = { version: 1, flours, recipes, bakes: bakes.map(({ _sheetRow, ...b }) => b) };
+	const titled = bakes.filter((b) => b.title).map((b) => `${b._sheetRow} "${b.title}" based on ${b.recipeId}`);
+	console.log(`log rows with a title: ${titled.join(", ") || "none"}`);
+	const seed = { version: 2, flours, recipes, bakes: bakes.map(({ _sheetRow, ...b }) => b) };
 	const out = join(DATA, "seed.json");
 	writeFileSync(`${out}.tmp`, `${JSON.stringify(seed, null, "\t")}\n`);
 	renameSync(`${out}.tmp`, out);

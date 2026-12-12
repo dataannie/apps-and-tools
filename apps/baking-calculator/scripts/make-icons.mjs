@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
 const OUT = new URL("../icons/", import.meta.url);
-const BG = [164, 86, 28];
+const BG = [168, 50, 90];
 const LOAF = [250, 236, 210];
 const SCORE = [196, 128, 70];
 const SAMPLES = 4;

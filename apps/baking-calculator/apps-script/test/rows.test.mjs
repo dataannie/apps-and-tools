@@ -66,7 +66,7 @@ function fakeSheet(tab) {
 }
 
 const sample = {
-	version: 1,
+	version: 2,
 	flours: [
 		{ id: "bread", name: "Bread Flour", proteinPct: 11.6, pricePer100g: 0.32 },
 		{ id: "vwg", name: "Vital Wheat Gluten", proteinPct: 75, pricePer100g: 2.1 },
@@ -84,19 +84,21 @@ const sample = {
 				{ name: "Salt", grams: 12, role: "salt" },
 			],
 			steps: [{ text: "Mix", minutes: 10 }],
+			kind: "bread",
 		},
-		{ id: "empty", name: "Empty Draft", starterWaterFraction: 0, ingredients: [], steps: [] },
+		{ id: "empty", name: "Empty Draft", starterWaterFraction: 0, ingredients: [], steps: [], kind: "discard" },
 	],
 	bakes: [
 		{
 			id: "b1",
 			recipeId: "no-knead-1",
 			recipeName: "No Knead 1",
+			title: "Seeded",
 			startedAt: "2024-11-22T08:45",
 			bakedAt: "2024-11-23T07:30",
 			flourGrams: 400,
 			hydrationPct: 71.55,
-			blend: { targetProteinPct: 12, parts: [{ flourId: "bread", share: 1 }], vwgGrams: 2.52 },
+			blend: { targetProteinPct: 12, parts: [{ flourId: "bread", grams: 400 }], vwgGrams: 2.52 },
 			starterCondition: "Peaked",
 			proofNotes: "Overnight fridge",
 			makingNotes: "Slap and fold",
@@ -126,28 +128,28 @@ test("writes the three app tabs with one row per ingredient, bake and flour", ()
 	assert.deepEqual(res, { ok: true, counts: { flours: 2, recipes: 2, bakes: 2 } });
 
 	assert.deepEqual(tabs["App Recipes"].values, [
-		["Recipe ID", "Recipe", "Source URL", "Ingredient", "Grams", "Role", "Note"],
-		["no-knead-1", "No Knead 1", "https://example.com/no-knead", "Bread flour", 600, "flour", ""],
-		["no-knead-1", "No Knead 1", "https://example.com/no-knead", "Water", 397, "water", "warm"],
-		["no-knead-1", "No Knead 1", "https://example.com/no-knead", "Starter", 227, "starter", ""],
-		["no-knead-1", "No Knead 1", "https://example.com/no-knead", "Salt", 12, "salt", ""],
-		["empty", "Empty Draft", "", "", "", "", ""],
+		["Recipe ID", "Recipe", "Kind", "Source URL", "Ingredient", "Grams", "Role", "Note"],
+		["no-knead-1", "No Knead 1", "bread", "https://example.com/no-knead", "Bread flour", 600, "flour", ""],
+		["no-knead-1", "No Knead 1", "bread", "https://example.com/no-knead", "Water", 397, "water", "warm"],
+		["no-knead-1", "No Knead 1", "bread", "https://example.com/no-knead", "Starter", 227, "starter", ""],
+		["no-knead-1", "No Knead 1", "bread", "https://example.com/no-knead", "Salt", 12, "salt", ""],
+		["empty", "Empty Draft", "discard", "", "", "", "", ""],
 	]);
 
 	const log = tabs["App Log"].values;
 	assert.deepEqual(log[0], [
-		"Start", "Bake", "Recipe", "Flour Weight", "Starter Condition", "Hydration %",
+		"Start", "Bake", "Recipe", "Title", "Flour Weight", "Starter Condition", "Hydration %",
 		"Variations", "Proof Notes", "Making Notes", "Baking", "Result Notes", "Rating",
 	]);
 	const [start, bake, ...rest] = log[1];
 	assert.ok(Math.abs(start - serial(45618, 8, 45)) < 1e-9, `start serial ${start}`);
 	assert.ok(Math.abs(bake - serial(45619, 7, 30)) < 1e-9, `bake serial ${bake}`);
 	assert.deepEqual(rest, [
-		"No Knead 1", 400, "Peaked", 0.7155,
-		"100% Bread Flour; target 12% protein; VWG 2.5 g",
+		"No Knead 1", "Seeded", 400, "Peaked", 0.7155,
+		"400 g Bread Flour; target 12% protein; VWG 2.52 g",
 		"Overnight fridge", "Slap and fold", "250C lid on", "Open crumb", 4,
 	]);
-	assert.deepEqual(log[2], [serial(45627), "", "Mystery Loaf", 500, "", 0.65, "", "", "", "", "", ""]);
+	assert.deepEqual(log[2], [serial(45627), "", "Mystery Loaf", "", 500, "", 0.65, "", "", "", "", "", ""]);
 
 	assert.deepEqual(tabs["App Flours"].values, [
 		["Flour ID", "Flour", "Protein %", "Price per 100 g"],
@@ -162,21 +164,31 @@ test("dates and percents get sheet number formats", () => {
 	const log = tabs["App Log"].formats;
 	assert.equal(log["2,1"], "yyyy-mm-dd hh:mm");
 	assert.equal(log["3,2"], "yyyy-mm-dd hh:mm");
-	assert.equal(log["2,6"], "0.0#%");
+	assert.equal(log["2,7"], "0.0#%");
 	assert.equal(tabs["App Flours"].formats["2,3"], "0.0#%");
 	assert.equal(tabs["App Log"].formats["1,1"], undefined, "header keeps its format");
 });
 
-test("blend summary names flours by share and falls back to the id", () => {
+test("blend summary lists grams per flour, skips 0 g flours and falls back to the id", () => {
 	const { tabs, post } = loadScript();
 	const body = structuredClone(sample);
 	body.bakes[0].blend = {
 		targetProteinPct: 12.5,
-		parts: [{ flourId: "bread", share: 2 / 3 }, { flourId: "gone", share: 1 / 3 }],
+		parts: [{ flourId: "bread", grams: 266.66 }, { flourId: "rye", grams: 0 }, { flourId: "gone", grams: 133.3 }],
 		vwgGrams: 0,
 	};
 	post(body);
-	assert.equal(tabs["App Log"].values[1][6], "66.7% Bread Flour + 33.3% gone; target 12.5% protein");
+	const log = tabs["App Log"].values;
+	assert.equal(log[1][log[0].indexOf("Variations")], "266.7 g Bread Flour + 133.3 g gone; target 12.5% protein");
+});
+
+test("a version 1 body is rejected with an error that says to update the app", () => {
+	const { tabs, post } = loadScript();
+	const res = post({ ...sample, version: 1 });
+	assert.equal(res.ok, false);
+	assert.match(res.error, /version 1/);
+	assert.match(res.error, /export again/);
+	assert.deepEqual(tabs, {});
 });
 
 test("leaves other tabs alone and gives the same sheet when run twice", () => {
@@ -196,7 +208,7 @@ test("leaves other tabs alone and gives the same sheet when run twice", () => {
 
 test("an empty export writes header rows only", () => {
 	const { tabs, post } = loadScript();
-	const res = post({ version: 1, flours: [], recipes: [], bakes: [] });
+	const res = post({ version: 2, flours: [], recipes: [], bakes: [] });
 	assert.deepEqual(res, { ok: true, counts: { flours: 0, recipes: 0, bakes: 0 } });
 	assert.equal(tabs["App Log"].values.length, 1);
 	assert.equal(tabs["App Recipes"].values.length, 1);
@@ -206,11 +218,15 @@ test("an empty export writes header rows only", () => {
 const bad = [
 	["not JSON", "{oops"],
 	["not an object", "[]"],
-	["wrong version", { ...sample, version: 2 }],
+	["wrong version", { ...sample, version: 3 }],
 	["missing version", { flours: [], recipes: [], bakes: [] }],
-	["missing flours", { version: 1, recipes: [], bakes: [] }],
-	["missing recipes", { version: 1, flours: [], bakes: [] }],
-	["bakes not an array", { version: 1, flours: [], recipes: [], bakes: {} }],
+	["missing flours", { version: 2, recipes: [], bakes: [] }],
+	["missing recipes", { version: 2, flours: [], bakes: [] }],
+	["bakes not an array", { version: 2, flours: [], recipes: [], bakes: {} }],
+	["missing kind", { ...sample, recipes: [{ ...sample.recipes[1], kind: undefined }] }],
+	["unknown kind", { ...sample, recipes: [{ ...sample.recipes[1], kind: "cake" }] }],
+	["title not text", { ...sample, bakes: [{ ...sample.bakes[1], title: 7 }] }],
+	["blend part with a share", { ...sample, bakes: [{ ...sample.bakes[0], blend: { targetProteinPct: 12, parts: [{ flourId: "bread", share: 1 }], vwgGrams: 0 } }] }],
 	["bad start date", { ...sample, bakes: [{ ...sample.bakes[1], startedAt: "Nov 22" }] }],
 	["rating out of range", { ...sample, bakes: [{ ...sample.bakes[1], rating: 6 }] }],
 	["unknown role", { ...sample, recipes: [{ ...sample.recipes[1], ingredients: [{ name: "x", grams: 1, role: "yeast" }] }] }],
@@ -254,7 +270,7 @@ test("releases the lock after a write fails", () => {
 test("a bake with no hydration exports with a blank Hydration % cell", () => {
 	const { tabs, post } = loadScript();
 	const bake = { id: "b1", recipeId: null, recipeName: "No Knead", startedAt: "2024-11-19T00:00", flourGrams: 200, photoIds: [] };
-	const reply = post({ version: 1, flours: [], recipes: [], bakes: [bake] });
+	const reply = post({ version: 2, flours: [], recipes: [], bakes: [bake] });
 	assert.equal(reply.ok, true);
 	const header = tabs["App Log"].values[0];
 	assert.equal(tabs["App Log"].values[1][header.indexOf("Hydration %")], "");

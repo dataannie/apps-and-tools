@@ -1,168 +1,147 @@
 import {
-	blendPlan,
-	findVwg,
-	noteText,
+	blendFlours,
+	breadDough,
 	hydration,
+	noteText,
 	recipeFlourGrams,
 	round,
 	scaleIngredients,
+	shortFlourName,
+	startingBlend,
 	vitaminCRange,
-	withTargetHydration,
 } from "../calc.js";
 import { get, getAll, put } from "../db.js";
-import { debounce, field, fmtAmount, fmtGrams, fmtMinutes, fmtMoney, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, toast } from "../ui.js";
+import { field, fmtAmount, fmtGrams, fmtMinutes, fmtMoney, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, toast } from "../ui.js";
+import { markOpened } from "./recipes.js";
+
+const KINDS = [
+	["bread", "Bread"],
+	["discard", "Discard"],
+];
 
 export default async function recipeView(id) {
-	const [recipe, flours] = await Promise.all([get("recipes", id), getAll("flours")]);
+	const [recipe, flours, bakes] = await Promise.all([get("recipes", id), getAll("flours"), getAll("bakes")]);
 	if (!recipe) throw new Error("That recipe is not here any more.");
+	markOpened(recipe.id);
 	const s = recipe.starterWaterFraction;
 	const baseFlour = recipeFlourGrams(recipe.ingredients);
 	const hasWater = recipe.ingredients.some((i) => i.role === "water");
-	const blendFlours = flours.filter((f) => f !== findVwg(flours));
-	const scaleKey = `bc.scale.${recipe.id}`;
-	const saved = JSON.parse(localStorage.getItem(scaleKey) ?? "{}");
-	const state = { flour: saved.flour ?? baseFlour, target: saved.target ?? null, blend: recipe.blend ?? null };
-	const saveBlend = debounce(() => put("recipes", { ...recipe, blend: state.blend ?? undefined }), 300);
+	const lastBake = bakes.filter((b) => b.recipeId === recipe.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+	const usable = blendFlours(flours);
+	// A bread recipe needs a flour to blend. With none, it scales by flour weight like a discard recipe.
+	const bread = recipe.kind === "bread" && usable.length > 0;
+	// Bread: { parts, targetProteinPct, targetHydrationPct }. Discard: { flourGrams }.
+	const state = bread ? startingBlend(recipe, lastBake, flours) : { flourGrams: lastBake?.flourGrams ?? baseFlour };
 
 	function dough() {
-		const scaled = scaleIngredients(recipe.ingredients, state.flour);
-		const ingredients = state.target ? withTargetHydration(scaled, s, state.target) : scaled;
-		const flourGrams = recipeFlourGrams(ingredients);
-		const plan = state.blend ? blendPlan(state.blend, flours, flourGrams) : null;
-		return { ingredients, flourGrams, hydration: hydration(ingredients, s), plan };
+		if (!bread) return { ingredients: scaleIngredients(recipe.ingredients, state.flourGrams), flourGrams: state.flourGrams, split: [] };
+		const d = breadDough(recipe, state, flours);
+		return { ...d, flourGrams: d.plan.totalGrams, hydrationPct: hydration(d.ingredients, s).pct };
 	}
 
-	// Scale
+	// Blend: one row per flour, then target protein and hydration
+	const flourById = new Map(flours.map((f) => [f.id, f]));
+	const blendRows = h("div", { class: "blend-rows" });
+	const blendStats = h("p", { class: "hint" });
+	const addFlour = h("select", {
+		class: "add-flour",
+		"aria-label": "Add a flour",
+		onchange: () => {
+			state.parts = [...state.parts, { flourId: addFlour.value, grams: 0 }];
+			drawBlendRows();
+			update();
+			blendRows.querySelector(".blend-row:last-child input").focus();
+		},
+	});
+	function drawBlendRows() {
+		blendRows.replaceChildren(
+			...state.parts.map((part, i) => {
+				const name = shortFlourName(flourById.get(part.flourId));
+				const grams = numberInput({
+					class: "grams",
+					"aria-label": `${name} grams`,
+					value: String(round(part.grams, 0.1)),
+					oninput: () => {
+						part.grams = parseNumber(grams.value) ?? 0;
+						update();
+					},
+				});
+				const remove = () => {
+					state.parts = state.parts.filter((_, j) => j !== i);
+					drawBlendRows();
+					update();
+				};
+				return h(
+					"div",
+					{ class: "blend-row" },
+					h("span", { class: "blend-name" }, name),
+					grams,
+					h("span", { class: "unit" }, "g"),
+					h("button", { type: "button", class: "icon quiet", "aria-label": `Remove ${name}`, hidden: state.parts.length === 1, onclick: remove }, "×"),
+				);
+			}),
+		);
+		const unused = usable.filter((f) => !state.parts.some((p) => p.flourId === f.id));
+		addFlour.replaceChildren(h("option", { value: "", selected: true, disabled: true }, "+ flour"), ...unused.map((f) => h("option", { value: f.id }, shortFlourName(f))));
+		addFlour.hidden = unused.length === 0;
+	}
+	const target = (key, label) => {
+		const input = numberInput({
+			"aria-label": `Target ${label.toLowerCase()}`,
+			value: String(round(state[key], 0.1)),
+			oninput: () => {
+				state[key] = parseNumber(input.value) ?? 0;
+				update();
+			},
+		});
+		return field(label, input, "%");
+	};
+	const blendCard =
+		bread &&
+		h(
+			"section",
+			{ class: "card" },
+			h("h2", {}, "Flour"),
+			blendRows,
+			addFlour,
+			h("div", { class: "two targets" }, target("targetProteinPct", "Protein"), hasWater && target("targetHydrationPct", "Hydration")),
+			blendStats,
+		);
+
+	// Scale a discard recipe by flour weight
 	const flourInput = numberInput({
 		id: "flour",
 		class: "big-number",
-		value: String(round(state.flour, 0.1)),
+		value: String(round(state.flourGrams ?? 0, 0.1)),
 		oninput: () => {
-			state.flour = parseNumber(flourInput.value) ?? baseFlour;
+			state.flourGrams = parseNumber(flourInput.value) ?? baseFlour;
 			update();
 		},
 	});
 	const factorText = h("span", { class: "hint" });
 	const resetButton = h("button", { type: "button", class: "small", onclick: () => setFlour(baseFlour) }, `Use ${fmtGrams(baseFlour)}`);
 	function setFlour(grams) {
-		state.flour = grams;
+		state.flourGrams = grams;
 		flourInput.value = String(round(grams, 0.1));
 		update();
 	}
 	const scaleCard =
-		baseFlour > 0
+		!bread &&
+		(baseFlour > 0
 			? h(
 					"section",
 					{ class: "card" },
 					h("label", { for: "flour", class: "card-title" }, "Flour weight"),
 					h("div", { class: "big-field" }, flourInput, h("span", { class: "unit" }, "g")),
 					h("div", { class: "scale-row" }, factorText, resetButton),
+					recipe.kind === "bread" && h("p", { class: "hint" }, "Add flours on the Flours tab to plan a blend."),
 				)
-			: h("p", { class: "hint card" }, "This recipe has no flour line, so it does not scale.");
+			: h("p", { class: "hint card" }, "This recipe has no flour line, so it does not scale."));
 
 	// Ingredients
 	const lines = h("ul", { class: "lines" });
 	const vitaminC = h("p", { class: "hint" });
-	const ingredientsCard = h("section", { class: "card" }, h("h2", {}, "Ingredients"), lines, baseFlour > 0 && vitaminC);
-
-	// Hydration
-	const hydValue = h("output", { class: "stat" });
-	const hydTotals = h("p", { class: "hint" });
-	const targetHint = h("p", { class: "hint" });
-	const targetInput = numberInput({
-		placeholder: "Recipe",
-		value: state.target ?? "",
-		oninput: () => {
-			state.target = parseNumber(targetInput.value);
-			update();
-		},
-	});
-	const hydrationCard = h(
-		"section",
-		{ class: "card" },
-		h("h2", {}, "Hydration"),
-		h("div", { class: "stat-row" }, h("span", {}, "True hydration"), hydValue),
-		hydTotals,
-		hasWater && field("Target hydration", targetInput, "%"),
-		hasWater && targetHint,
-	);
-
-	// Protein blend
-	const blendCard = h("section", { class: "card" });
-	let partOutputs = [];
-	const blendSummary = h("dl", { class: "summary" });
-	const blendWarning = h("p", { class: "warn" });
-
-	function setBlend(blend, redraw) {
-		state.blend = blend;
-		saveBlend();
-		if (redraw) renderBlend();
-		update();
-	}
-	const setPart = (i, change, redraw) =>
-		setBlend({ ...state.blend, parts: state.blend.parts.map((p, j) => (j === i ? { ...p, ...change } : p)) }, redraw);
-
-	function partRow(part, i) {
-		const select = h(
-			"select",
-			{ "aria-label": `Flour ${i + 1}`, onchange: () => setPart(i, { flourId: select.value }) },
-			blendFlours.map((f) => h("option", { value: f.id, selected: f.id === part.flourId }, `${f.name} (${fmtPct(f.proteinPct)})`)),
-		);
-		const share = numberInput({
-			"aria-label": `Share of flour ${i + 1}`,
-			value: String(round(part.share * 100, 0.1)),
-			oninput: () => setPart(i, { share: (parseNumber(share.value) ?? 0) / 100 }),
-		});
-		const remove = () => {
-			const parts = state.blend.parts.filter((_, j) => j !== i);
-			setBlend(parts.length ? { ...state.blend, parts } : null, true);
-		};
-		return h(
-			"div",
-			{ class: "part" },
-			select,
-			h(
-				"div",
-				{ class: "part-bottom" },
-				h("span", { class: "field-control share" }, share, h("span", { class: "unit" }, "%")),
-				partOutputs[i],
-				h("button", { type: "button", class: "icon quiet", "aria-label": "Remove flour", onclick: remove }, "×"),
-			),
-		);
-	}
-
-	function renderBlend() {
-		const title = h("h2", {}, "Protein blend");
-		if (!blendFlours.length) {
-			blendCard.replaceChildren(title, h("p", { class: "hint" }, "Add flours on the Flours tab to plan a blend."));
-			return;
-		}
-		if (!state.blend) {
-			const first = blendFlours[0];
-			const add = () => setBlend({ targetProteinPct: first.proteinPct, parts: [{ flourId: first.id, share: 1 }] }, true);
-			blendCard.replaceChildren(
-				title,
-				h("p", { class: "hint" }, "Mix flours and top up with vital wheat gluten to hit a target protein."),
-				h("button", { type: "button", onclick: add }, "Add a protein blend"),
-			);
-			return;
-		}
-		partOutputs = state.blend.parts.map(() => h("output", { class: "amount" }));
-		const target = numberInput({
-			value: String(state.blend.targetProteinPct),
-			oninput: () => setBlend({ ...state.blend, targetProteinPct: parseNumber(target.value) ?? 0 }),
-		});
-		const addPart = () => setBlend({ ...state.blend, parts: [...state.blend.parts, { flourId: blendFlours[0].id, share: 0 }] }, true);
-		blendCard.replaceChildren(
-			title,
-			field("Target protein", target, "%"),
-			...state.blend.parts.map(partRow),
-			blendWarning,
-			h("button", { type: "button", onclick: addPart }, "Add a flour"),
-			blendSummary,
-			h("button", { type: "button", class: "small quiet", onclick: () => setBlend(null, true) }, "Remove blend"),
-		);
-	}
+	const ingredientsCard = h("section", { class: "card" }, h("h2", {}, "Ingredients"), lines, bread && vitaminC);
 
 	// Method
 	const totalMinutes = recipe.steps.reduce((t, st) => t + (st.minutes ?? 0), 0);
@@ -182,39 +161,27 @@ export default async function recipeView(id) {
 
 	function update() {
 		const d = dough();
-		factorText.textContent = `×${round(state.flour / baseFlour, 0.01).toFixed(2)} of the ${fmtGrams(baseFlour)} recipe`;
-		resetButton.hidden = round(state.flour, 0.1) === round(baseFlour, 0.1);
+		const lastMix = d.ingredients.findLastIndex((i) => i.mix);
+		const split = d.split.length > 0 && h("li", { class: "split hint" }, splitText(d.split));
 		lines.replaceChildren(
-			...d.ingredients.map((ing) =>
+			...d.ingredients.flatMap((ing, i) => [
 				h(
 					"li",
-					{ class: state.target && ing.role === "water" ? "changed" : null },
+					{},
 					h("span", { class: "line-name" }, ing.name, noteText(ing) && h("small", {}, noteText(ing))),
-					h("span", { class: "amount" }, fmtAmount(ing)),
+					h("span", { class: "amount" }, fmtAmount(ing), ing.mix && h("small", { class: "running", "aria-label": "Bowl total" }, `Σ ${round(ing.runningTotal, 0.01).toFixed(2)}`)),
 				),
-			),
+				i === lastMix && split,
+			]).filter(Boolean),
 		);
-		const vc = vitaminCRange(d.flourGrams);
-		vitaminC.textContent = `Vitamin C, if you use it: ${round(vc.minGrams * 1000)} to ${round(vc.maxGrams * 1000)} mg.`;
-		hydValue.textContent = fmtPct(d.hydration.pct);
-		hydTotals.textContent = `${fmtGrams(d.hydration.totalFlour)} flour and ${fmtGrams(d.hydration.totalWater)} water in all, counting the starter.`;
-		targetHint.textContent = state.target
-			? `Water is set for ${fmtPct(state.target)}.`
-			: "Leave blank to keep the recipe's water.";
-		if (d.plan) {
-			d.plan.parts.forEach((p, i) => (partOutputs[i].textContent = fmtGrams(p.grams)));
-			blendSummary.replaceChildren(
-				...[
-					["Blend protein", fmtPct(d.plan.blendPct)],
-					["Vital wheat gluten", fmtGrams(d.plan.vwgGrams, 0.1)],
-					["Flour cost", fmtMoney(d.plan.cost)],
-					["Cost per 100 g", fmtMoney(d.plan.pricePer100g)],
-				].flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]),
-			);
-			const sharesPct = round(d.plan.sharesTotal * 100, 0.1);
-			blendWarning.textContent = sharesPct === 100 ? "" : `The shares add up to ${sharesPct}%. The flours are split as if they added up to 100%.`;
+		if (bread) {
+			const vc = vitaminCRange(d.flourGrams);
+			vitaminC.textContent = `Vitamin C, if you use it: ${round(vc.minGrams * 1000)} to ${round(vc.maxGrams * 1000)} mg.`;
+			blendStats.textContent = `${fmtGrams(d.flourGrams)} · mix ${fmtPct(d.plan.blendPct)} · ${fmtMoney(d.plan.cost)} · ${fmtMoney(d.plan.pricePer100g)}/100 g`;
+		} else if (baseFlour > 0) {
+			factorText.textContent = `×${round(state.flourGrams / baseFlour, 0.01).toFixed(2)} of the ${fmtGrams(baseFlour)} recipe`;
+			resetButton.hidden = round(state.flourGrams, 0.1) === round(baseFlour, 0.1);
 		}
-		localStorage.setItem(scaleKey, JSON.stringify({ flour: state.flour, target: state.target }));
 	}
 
 	// Actions
@@ -225,11 +192,13 @@ export default async function recipeView(id) {
 			recipeId: recipe.id,
 			recipeName: recipe.name,
 			startedAt: nowLocalIso(),
-			flourGrams: round(state.flour, 0.1),
-			hydrationPct: round(d.hydration.pct, 0.01),
+			flourGrams: round(d.flourGrams, 0.1),
 			photoIds: [],
 		};
-		if (d.plan) bake.blend = { ...structuredClone(state.blend), vwgGrams: round(d.plan.vwgGrams, 0.01) };
+		if (bread) {
+			bake.hydrationPct = round(d.hydrationPct, 0.01);
+			bake.blend = { targetProteinPct: state.targetProteinPct, parts: structuredClone(state.parts), vwgGrams: round(d.plan.vwgGrams, 0.01) };
+		}
 		await put("bakes", bake);
 		location.hash = `#/bake/${encodeURIComponent(bake.id)}`;
 	}
@@ -237,11 +206,8 @@ export default async function recipeView(id) {
 	function shareText(d) {
 		const out = [`${recipe.name}, ${fmtGrams(d.flourGrams)} flour`, ""];
 		out.push(...d.ingredients.map((i) => `${i.name}: ${fmtAmount(i)}`));
-		out.push("", `Hydration ${fmtPct(d.hydration.pct)}`);
-		if (d.plan) {
-			const parts = d.plan.parts.map((p) => `${p.name} ${fmtGrams(p.grams)}`).join(", ");
-			out.push(`Flour: ${parts}, vital wheat gluten ${fmtGrams(d.plan.vwgGrams, 0.1)} (${fmtPct(state.blend.targetProteinPct)} protein)`);
-		}
+		if (d.split.length) out.push(splitText(d.split));
+		if (bread) out.push("", `Hydration ${fmtPct(d.hydrationPct)}, protein ${fmtPct(state.targetProteinPct)}`);
 		if (recipe.steps.length) {
 			out.push("", ...recipe.steps.map((st, i) => `${i + 1}. ${st.text}${st.minutes ? ` (${fmtMinutes(st.minutes)})` : ""}`));
 		}
@@ -277,7 +243,18 @@ export default async function recipeView(id) {
 		});
 	}
 
-	renderBlend();
+	async function setKind(kind) {
+		if (kind === recipe.kind) return;
+		await put("recipes", { ...recipe, kind });
+		dispatchEvent(new HashChangeEvent("hashchange"));
+	}
+	const kindToggle = h(
+		"div",
+		{ class: "segmented kind-toggle", role: "group", "aria-label": "Recipe kind" },
+		KINDS.map(([kind, label]) => h("button", { type: "button", "aria-pressed": String(recipe.kind === kind), onclick: () => setKind(kind) }, label)),
+	);
+
+	if (bread) drawBlendRows();
 	update();
 
 	return {
@@ -285,10 +262,9 @@ export default async function recipeView(id) {
 		body: h(
 			"div",
 			{},
+			blendCard,
 			scaleCard,
 			ingredientsCard,
-			hydrationCard,
-			blendCard,
 			stepsCard,
 			h(
 				"div",
@@ -297,9 +273,13 @@ export default async function recipeView(id) {
 				h("div", { class: "pair" }, h("button", { type: "button", onclick: shareAsText }, "Share text"), h("button", { type: "button", onclick: shareAsCard }, "Share card")),
 			),
 			recipe.sourceUrl && h("p", { class: "hint source" }, h("a", { href: recipe.sourceUrl, target: "_blank", rel: "noopener" }, "Original recipe")),
+			kindToggle,
 		),
 	};
 }
+
+// How the recipe's own flour lines divide the flour, such as the levain and the main dough.
+const splitText = (split) => `Split: ${split.map((i) => `${i.name} ${fmtGrams(i.grams)}`).join(" · ")}`;
 
 // A recipe card PNG for sharing as an image.
 function drawCard(name, d) {
@@ -307,27 +287,24 @@ function drawCard(name, d) {
 	const pad = 80;
 	const rowH = 76;
 	const rows = d.ingredients.map((i) => [i.name, fmtAmount(i)]);
-	if (d.plan) {
-		rows.push(["", ""], ...d.plan.parts.map((p) => [p.name, fmtGrams(p.grams)]), ["Vital wheat gluten", fmtGrams(d.plan.vwgGrams, 0.1)]);
-	}
 	const height = pad * 2 + 200 + rows.length * rowH + 60;
 	const canvas = h("canvas", { width, height });
 	const ctx = canvas.getContext("2d");
 	const font = (size, weight = 400) => `${weight} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-	ctx.fillStyle = "#faf6ef";
+	ctx.fillStyle = "#fbf6f4";
 	ctx.fillRect(0, 0, width, height);
-	ctx.fillStyle = "#a4561c";
+	ctx.fillStyle = "#a8325a";
 	ctx.fillRect(0, 0, width, 16);
 
 	let size = 72;
 	ctx.font = font(size, 700);
 	while (ctx.measureText(name).width > width - pad * 2 && size > 36) ctx.font = font((size -= 4), 700);
-	ctx.fillStyle = "#2a1d13";
+	ctx.fillStyle = "#2e2226";
 	ctx.textBaseline = "alphabetic";
 	ctx.fillText(name, pad, pad + 70);
 	ctx.font = font(40);
-	ctx.fillStyle = "#7a6a5c";
-	ctx.fillText(`${fmtGrams(d.flourGrams)} flour · ${fmtPct(d.hydration.pct)} hydration`, pad, pad + 140);
+	ctx.fillStyle = "#6d5b61";
+	ctx.fillText([`${fmtGrams(d.flourGrams)} flour`, d.plan && `${fmtPct(d.hydrationPct)} hydration`].filter(Boolean).join(" · "), pad, pad + 140);
 
 	let y = pad + 200;
 	for (const [label, amount] of rows) {
@@ -335,14 +312,14 @@ function drawCard(name, d) {
 			ctx.font = font(46, 700);
 			const room = width - pad * 2 - ctx.measureText(amount).width - 32;
 			ctx.textAlign = "right";
-			ctx.fillStyle = "#2a1d13";
+			ctx.fillStyle = "#2e2226";
 			ctx.fillText(amount, width - pad, y + 52);
 			let labelSize = 46;
 			ctx.font = font(labelSize);
 			while (ctx.measureText(label).width > room && labelSize > 28) ctx.font = font((labelSize -= 2));
 			ctx.textAlign = "left";
 			ctx.fillText(label, pad, y + 52);
-			ctx.fillStyle = "#e6dccd";
+			ctx.fillStyle = "#f0e4e3";
 			ctx.fillRect(pad, y + rowH - 2, width - pad * 2, 2);
 		}
 		y += rowH;

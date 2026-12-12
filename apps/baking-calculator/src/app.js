@@ -1,4 +1,4 @@
-import { h } from "./ui.js";
+import { h, setTitle } from "./ui.js";
 import recipesView from "./views/recipes.js";
 import recipeView from "./views/recipe.js";
 import bakesView from "./views/bakes.js";
@@ -17,7 +17,6 @@ const routes = [
 ];
 
 const main = document.getElementById("main");
-const title = document.getElementById("title");
 const back = document.getElementById("back");
 
 let wakeLock = null;
@@ -54,8 +53,7 @@ async function render() {
 		screen = { title: "Not found", body: h("p", { class: "empty" }, err.message) };
 	}
 	if (current !== renderCount) return;
-	document.title = `${screen.title} · Baking`;
-	title.textContent = screen.title;
+	setTitle(screen.title);
 	back.hidden = !route.back;
 	back.href = route.back ?? "#/";
 	for (const tab of document.querySelectorAll(".tabs a")) {
