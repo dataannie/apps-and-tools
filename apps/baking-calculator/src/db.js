@@ -3,6 +3,9 @@
 const DB_NAME = "baking-calculator";
 const DATA_STORES = ["flours", "recipes", "bakes"];
 const ROLES = ["flour", "water", "starter", "salt", "other"];
+const KINDS = ["bread", "discard"];
+// Version 1 files have no kind. These two recipes from the sheet are discard recipes.
+const V1_DISCARD = new Set(["banana-bread-cc", "sourdough-pancake"]);
 const LOCAL_ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?$/;
 
 let dbPromise;
@@ -66,7 +69,7 @@ export function deleteBake(bake) {
 
 export async function exportData() {
 	const [flours, recipes, bakes] = await Promise.all(DATA_STORES.map(getAll));
-	return { version: 1, flours, recipes, bakes };
+	return { version: 2, flours, recipes, bakes };
 }
 
 // Replaces flours, recipes and bakes with the file's contents. Photos are left alone.
@@ -137,9 +140,6 @@ const parseFlour = (f, path) => ({
 	pricePer100g: number(f, "pricePer100g", path),
 });
 
-const parseParts = (parts, path) =>
-	list(parts, path, (p, pp) => ({ flourId: text(p, "flourId", pp), share: number(p, "share", pp) }));
-
 function parseRecipe(r, path) {
 	return compact({
 		id: text(r, "id", path),
@@ -157,13 +157,7 @@ function parseRecipe(r, path) {
 		steps: list(r.steps ?? [], `${path}.steps`, (st, sp) =>
 			compact({ text: text(st, "text", sp), minutes: optNumber(st, "minutes", sp) }),
 		),
-		blend:
-			r.blend == null
-				? undefined
-				: {
-						targetProteinPct: number(r.blend, "targetProteinPct", `${path}.blend`),
-						parts: parseParts(r.blend.parts, `${path}.blend.parts`),
-					},
+		kind: KINDS.includes(r.kind) ? r.kind : fail(`${path}.kind`, `must be one of ${KINDS.join(", ")}`),
 	});
 }
 
@@ -174,6 +168,7 @@ function parseBake(b, path) {
 		id: text(b, "id", path),
 		recipeId: b.recipeId == null || b.recipeId === "" ? null : text(b, "recipeId", path),
 		recipeName: text(b, "recipeName", path),
+		title: optText(b, "title", path),
 		startedAt: localIso(b, "startedAt", path),
 		bakedAt: optIso(b, "bakedAt", path),
 		flourGrams: number(b, "flourGrams", path),
@@ -183,13 +178,24 @@ function parseBake(b, path) {
 				? undefined
 				: {
 						targetProteinPct: number(b.blend, "targetProteinPct", `${path}.blend`),
-						parts: parseParts(b.blend.parts, `${path}.blend.parts`),
+						parts: list(b.blend.parts, `${path}.blend.parts`, (p, pp) => ({ flourId: text(p, "flourId", pp), grams: number(p, "grams", pp) })),
 						vwgGrams: number(b.blend, "vwgGrams", `${path}.blend`),
 					},
 		...Object.fromEntries(notes.map((k) => [k, optText(b, k, path)])),
 		rating,
 		photoIds: textList(b.photoIds, `${path}.photoIds`),
 	});
+}
+
+// Version 1 recipes become bread, except the sheet's two discard recipes, and version 1 blends (shares, not grams) are dropped.
+function upgradeV1(data) {
+	const each = (items, fn) => (Array.isArray(items) ? items.map((x) => (x !== null && typeof x === "object" ? fn(x) : x)) : items);
+	return {
+		...data,
+		version: 2,
+		recipes: each(data.recipes, ({ blend, ...r }) => ({ ...r, kind: V1_DISCARD.has(r.id) ? "discard" : "bread" })),
+		bakes: each(data.bakes, ({ blend, ...b }) => b),
+	};
 }
 
 export function parseDataFile(raw) {
@@ -200,18 +206,13 @@ export function parseDataFile(raw) {
 		throw new DataFileError("The file is not valid JSON.");
 	}
 	if (data === null || typeof data !== "object") fail("The file", "must be a JSON object");
-	if (data.version !== 1) fail("version", "must be 1");
+	if (data.version === 1) data = upgradeV1(data);
+	if (data.version !== 2) fail("version", "must be 1 or 2");
 	const flours = list(data.flours, "flours", parseFlour);
 	const recipes = list(data.recipes, "recipes", parseRecipe);
 	const bakes = list(data.bakes, "bakes", parseBake);
 	uniqueIds(flours, "flours");
 	uniqueIds(recipes, "recipes");
 	uniqueIds(bakes, "bakes");
-	const flourIds = new Set(flours.map((f) => f.id));
-	recipes.forEach((r, i) =>
-		r.blend?.parts.forEach((p, j) => {
-			if (!flourIds.has(p.flourId)) fail(`recipes[${i}].blend.parts[${j}].flourId`, `names "${p.flourId}", which is not in flours`);
-		}),
-	);
-	return { version: 1, flours, recipes, bakes };
+	return { version: 2, flours, recipes, bakes };
 }

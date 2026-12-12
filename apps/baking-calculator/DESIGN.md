@@ -50,7 +50,7 @@ type Bake = {
 	title?: string; // your own name for a variation, such as "Jalapeno cheddar"
 	startedAt: string;
 	bakedAt?: string;
-	flourGrams: number; // sum of the blend parts, without VWG
+	flourGrams: number; // sum of the typed blend weights, which includes the VWG
 	hydrationPct?: number; // the old log leaves some blank
 	blend?: Blend & { vwgGrams: number }; // snapshot
 	starterCondition?: string;
@@ -87,11 +87,12 @@ A bread recipe opens with the blend, target protein and target hydration of its 
 
 These formulas are copied from the sheet. The numbers in the checks come from the `No Knead 1` and `Add Protein Calculator` tabs and become the first tests.
 
-- **Scale.** `factor = blendFlour / recipeFlour`, where `blendFlour` is the sum of the blend weights and `recipeFlour` is the sum of the recipe's flour lines. Every ingredient is multiplied by `factor`.
+- **Scale.** `factor = blendFlour / recipeFlour`, where `blendFlour` is the sum of the typed blend weights (this already includes the VWG) and `recipeFlour` is the sum of the recipe's flour lines. Every ingredient is multiplied by `factor`.
 - **True hydration.** `totalFlour = flour + starter × (1 − s)` and `totalWater = water + starter × s`, where `s` is `starterWaterFraction`. Check: 600 g flour, 227 g starter, and 397 g water give 713.5 g, 510.5 g, and 71.55%.
 - **Water for a target hydration.** `water = totalFlour × target − starter × s`. Check: 75% gives 421.6 g.
 - **Blend protein.** The protein % of the flour mix is the weighted average of each flour's protein %.
-- **Vital wheat gluten.** VWG is added on top of the flour weights you type, so those weights never change. `vwg = flour × (target − blendPct) / (vwgPct − target)`, or 0 when the blend already meets the target. Check: 400 g at 11.6% with a target of 12% and VWG at 75% gives 2.54 g of VWG. VWG counts as flour in the hydration maths.
+- **Vital wheat gluten.** This works like the sheet. The total of the weights you type stays fixed. Each flour shrinks by the same factor to make room for VWG. `vwg = total × (target − blendPct) / (vwgPct − blendPct)`, or 0 when the blend already meets the target. Each flour becomes `typed × (total − vwg) / total`. Check: 175 g white at 10.1%, 175 g wholemeal at 12.7% and 50 g rye at 13% (400 g at 11.6%), with a target of 12% and VWG at 75%, give 173.90 g, 173.90 g, 49.68 g and 2.52 g of VWG. VWG counts as flour in the hydration maths.
+- **Running total.** Each blend line also shows the running total of the lines above it plus itself, in blend order with VWG last, so you can add flour to one bowl without taring the scale. Check: 173.90, 347.79, 397.48, 400.00.
 - **Cost.** The sum of `grams × pricePer100g / 100`. The app also shows the price per 100 g.
 - **Vitamin C range.** 0.02 g to 0.2 g for each kilogram of flour, as in the sheet.
 
