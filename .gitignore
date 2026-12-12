@@ -20,3 +20,6 @@ build/
 
 # Dependencies
 node_modules/
+
+# Personal app data (load it with the app's Restore)
+apps/baking-calculator/data/
