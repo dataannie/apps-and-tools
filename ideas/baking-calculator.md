@@ -45,7 +45,7 @@ type Blend = {
 
 type Bake = {
 	id: string;
-	recipeId: string;
+	recipeId: string | null; // null when the log names a recipe that has no tab
 	recipeName: string; // snapshot
 	startedAt: string;
 	bakedAt?: string;
@@ -62,7 +62,19 @@ type Bake = {
 };
 ```
 
+Every field that ends in `Pct` holds a percent number, so `65` means 65%. `share` is a fraction from 0 to 1. Ids are lowercase slugs, such as `no-knead-1`. Times are local ISO strings with no zone, such as `2024-11-22T08:45`.
+
 Each ingredient has a `role` so that the hydration maths does not depend on ingredient names. A bake copies the recipe values it used. If you edit a recipe later, old log entries stay correct. "Bake again" clones a `Bake` into a new entry.
+
+## Data file format
+
+The seed file, the JSON backup, and the sheet export all use one format:
+
+```json
+{ "version": 1, "flours": [], "recipes": [], "bakes": [] }
+```
+
+On first run the app loads `data/seed.json` into IndexedDB. The backup and the export leave out photos.
 
 ## Maths
 
