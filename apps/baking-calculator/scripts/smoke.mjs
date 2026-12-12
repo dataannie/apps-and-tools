@@ -208,6 +208,19 @@ try {
 	await page.reload();
 	await page.locator(".blend-row").first().waitFor();
 	check(await keptDraft(), "and keeps them after a reload");
+
+	// The reset icon inside the hydration box puts back the recipe's own hydration
+	const resetButton = page.locator("button.input-reset");
+	const recipePct = (await resetButton.getAttribute("aria-label")).match(/([\d.]+)%/)[1];
+	check(await resetButton.isVisible(), `the hydration box shows a reset icon while it differs from the recipe's ${recipePct}%`);
+	await resetButton.click();
+	check(
+		(await targetInput("hydration").inputValue()) === recipePct && !(await resetButton.isVisible()),
+		`tapping reset sets hydration back to ${recipePct}% and hides the icon`,
+	);
+	await page.reload();
+	await page.locator(".blend-row").first().waitFor();
+	check((await targetInput("hydration").inputValue()) === recipePct, "the reset hydration is kept after a reload");
 	await page.click('button[aria-label="Remove Oats"]');
 	await targetInput("protein").fill("12");
 	await targetInput("hydration").fill("75");
