@@ -291,19 +291,19 @@ function drawCard(name, d) {
 	const canvas = h("canvas", { width, height });
 	const ctx = canvas.getContext("2d");
 	const font = (size, weight = 400) => `${weight} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-	ctx.fillStyle = "#faf6ef";
+	ctx.fillStyle = "#fbf6f4";
 	ctx.fillRect(0, 0, width, height);
-	ctx.fillStyle = "#a4561c";
+	ctx.fillStyle = "#a8325a";
 	ctx.fillRect(0, 0, width, 16);
 
 	let size = 72;
 	ctx.font = font(size, 700);
 	while (ctx.measureText(name).width > width - pad * 2 && size > 36) ctx.font = font((size -= 4), 700);
-	ctx.fillStyle = "#2a1d13";
+	ctx.fillStyle = "#2e2226";
 	ctx.textBaseline = "alphabetic";
 	ctx.fillText(name, pad, pad + 70);
 	ctx.font = font(40);
-	ctx.fillStyle = "#7a6a5c";
+	ctx.fillStyle = "#6d5b61";
 	ctx.fillText([`${fmtGrams(d.flourGrams)} flour`, d.plan && `${fmtPct(d.hydrationPct)} hydration`].filter(Boolean).join(" · "), pad, pad + 140);
 
 	let y = pad + 200;
@@ -312,14 +312,14 @@ function drawCard(name, d) {
 			ctx.font = font(46, 700);
 			const room = width - pad * 2 - ctx.measureText(amount).width - 32;
 			ctx.textAlign = "right";
-			ctx.fillStyle = "#2a1d13";
+			ctx.fillStyle = "#2e2226";
 			ctx.fillText(amount, width - pad, y + 52);
 			let labelSize = 46;
 			ctx.font = font(labelSize);
 			while (ctx.measureText(label).width > room && labelSize > 28) ctx.font = font((labelSize -= 2));
 			ctx.textAlign = "left";
 			ctx.fillText(label, pad, y + 52);
-			ctx.fillStyle = "#e6dccd";
+			ctx.fillStyle = "#f0e4e3";
 			ctx.fillRect(pad, y + rowH - 2, width - pad * 2, 2);
 		}
 		y += rowH;

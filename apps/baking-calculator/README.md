@@ -93,7 +93,7 @@ It starts its own server with `apps/` as the web root and opens `/baking-calcula
 
 ## Notes
 
-- **Updating the app.** The service worker serves the cached copy first. Bump `CACHE` in `sw.js` on each deploy (for example `baking-calculator-v3` to `baking-calculator-v4`). If you don't, phones keep the old version.
+- **Updating the app.** The service worker serves the cached copy first. Bump `CACHE` in `sw.js` on each deploy (for example `baking-calculator-v4` to `baking-calculator-v5`). If you don't, phones keep the old version.
 - **Data format.** The import's `data/seed.json`, the backup and the sheet export all use `{ "version": 2, "flours", "recipes", "bakes" }`. `src/db.js` checks a file before it loads it. Restore still reads a version 1 backup: its recipes become bread, except `banana-bread-cc` and `sourdough-pancake`, which become discard, and its blends are dropped. Backups and exports leave out photos.
 - **UI state.** The recipe sort and when you last opened each recipe stay in the browser's localStorage. They are not in backups.
 - **Amounts that are not grams.** An ingredient whose note says "amount in tsp", "amount in ml" or "amount is a count" shows that unit instead of grams.
