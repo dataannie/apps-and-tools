@@ -1,2 +1,44 @@
 # apps-and-tools
-random vibe coded apps
+
+A personal collection of custom, random productivity apps and tools. Some are tiny
+scripts, some are full apps. They don't all fit into neat categories, so each
+lives in its own folder under `apps/` and is described with **tags** rather than
+sorted into category folders.
+
+## Repository layout
+
+```
+apps-and-tools/
+├── apps/                  # One folder per app/tool, each self-contained
+│   └── <app-name>/
+│       └── README.md      # What it is, how to run it, status, tags
+├── shared/                # Code or assets reused across more than one app
+├── templates/
+│   └── app-template/      # Starter README to copy for a new app
+├── ideas/
+│   └── IDEAS.md           # Backlog of ideas not built yet
+├── CLAUDE.md              # Instructions for Claude when working in this repo
+└── README.md              # This file: the index of everything
+```
+
+## Apps
+
+| App | Description | Status | Tags | Stack |
+|-----|-------------|--------|------|-------|
+| _None yet_ | | | | |
+
+**Status key:** 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived
+
+## Ideas backlog
+
+Ideas waiting to be built live in [`ideas/IDEAS.md`](ideas/IDEAS.md).
+
+## Adding a new app
+
+1. Pick a short, lowercase, hyphenated name (e.g. `meeting-timer`).
+2. Copy the template: `cp -r templates/app-template apps/<app-name>`
+3. Fill in `apps/<app-name>/README.md` and build the app inside that folder.
+4. Add a row to the **Apps** table above (keep it alphabetical).
+5. If the app came from the ideas backlog, remove it from `ideas/IDEAS.md`.
+
+Or just ask Claude to do it. `CLAUDE.md` tells it to follow these steps.
