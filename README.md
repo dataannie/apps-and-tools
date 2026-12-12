@@ -18,6 +18,8 @@ apps-and-tools/
 ├── ideas/
 │   └── IDEAS.md           # Backlog of ideas not built yet
 ├── .claude/settings.json  # Claude Code plugins enabled for this repo (pstack)
+├── .github/workflows/     # pages.yml publishes apps/ to GitHub Pages
+├── LICENSE                # MIT
 ├── CLAUDE.md              # Instructions for Claude when working in this repo
 └── README.md              # This file: the index of everything
 ```
@@ -26,9 +28,14 @@ apps-and-tools/
 
 | App | Description | Status | Tags | Stack |
 |-----|-------------|--------|------|-------|
-| _None yet_ | | | | |
+| [baking-calculator](apps/baking-calculator/) | Offline phone PWA for scaling bread recipes, blending flour protein and logging bakes | 🚧 in progress | `web` `cooking` | HTML, JS modules, IndexedDB, service worker |
 
 **Status key:** 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived
+
+## Live apps
+
+Pushing to `main` publishes the `apps/` folder to GitHub Pages. Each app is at
+`https://dataannie.github.io/apps-and-tools/<app-name>/`.
 
 ## Ideas backlog
 
@@ -50,3 +57,7 @@ Run `/pstack:setup-pstack` once per machine to choose models.
 5. If the app came from the ideas backlog, remove it from `ideas/IDEAS.md`.
 
 Or just ask Claude to do it. `CLAUDE.md` tells it to follow these steps.
+
+## Licence
+
+MIT. See [`LICENSE`](LICENSE).

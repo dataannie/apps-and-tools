@@ -1,0 +1,107 @@
+{
+	"version": 1,
+	"flours": [
+		{ "id": "white-flour", "name": "White Flour", "proteinPct": 10.1, "pricePer100g": 0.14 },
+		{ "id": "wholemeal-flour", "name": "Wholemeal Flour", "proteinPct": 12.7, "pricePer100g": 0.225 },
+		{ "id": "rye-flour", "name": "Rye Flour", "proteinPct": 13, "pricePer100g": 0.9 },
+		{ "id": "oats", "name": "Oats", "proteinPct": 13.1, "pricePer100g": 0.21 },
+		{ "id": "vital-wheat-gluten", "name": "Vital Wheat Gluten", "proteinPct": 75, "pricePer100g": 1.528 }
+	],
+	"recipes": [
+		{
+			"id": "sample-sourdough",
+			"name": "Sample Sourdough",
+			"starterWaterFraction": 0.5,
+			"ingredients": [
+				{ "name": "Flour", "grams": 600, "role": "flour" },
+				{ "name": "Starter", "grams": 227, "role": "starter", "note": "Active and bubbly" },
+				{ "name": "Water", "grams": 397, "role": "water" },
+				{ "name": "Salt", "grams": 18, "role": "salt" },
+				{ "name": "Honey", "grams": 2, "role": "other" }
+			],
+			"steps": [
+				{ "text": "Mix everything until no dry flour is left", "minutes": 10 },
+				{ "text": "Rest, then stretch and fold", "minutes": 120 },
+				{ "text": "Shape and proof in the fridge overnight", "minutes": 720 },
+				{ "text": "Bake in a covered pot", "minutes": 45 }
+			]
+		},
+		{
+			"id": "sample-banana-bread",
+			"name": "Sample Banana Bread",
+			"starterWaterFraction": 0,
+			"ingredients": [
+				{ "name": "Flour", "grams": 250, "role": "flour" },
+				{ "name": "Ripe bananas", "grams": 350, "role": "other" },
+				{ "name": "Sugar", "grams": 100, "role": "other" },
+				{ "name": "Butter", "grams": 80, "role": "other", "note": "Melted" },
+				{ "name": "Eggs", "grams": 2, "role": "other", "note": "amount is a count" },
+				{ "name": "Baking Soda (tsp)", "grams": 1, "role": "other", "note": "amount in tsp" },
+				{ "name": "Salt (tsp)", "grams": 0.25, "role": "salt", "note": "amount in tsp" },
+				{ "name": "Vanilla (tsp)", "grams": 1, "role": "other", "note": "Optional; amount in tsp" }
+			],
+			"steps": [
+				{ "text": "Mash the bananas and mix in the wet ingredients" },
+				{ "text": "Fold in the dry ingredients" },
+				{ "text": "Bake in a lined loaf tin", "minutes": 60 }
+			]
+		},
+		{
+			"id": "sample-rye-loaf",
+			"name": "Sample Rye Loaf",
+			"starterWaterFraction": 0.5,
+			"ingredients": [
+				{ "name": "White flour", "grams": 400, "role": "flour" },
+				{ "name": "Rye flour", "grams": 100, "role": "flour" },
+				{ "name": "Starter", "grams": 100, "role": "starter" },
+				{ "name": "Water", "grams": 350, "role": "water" },
+				{ "name": "Salt", "grams": 10, "role": "salt" }
+			],
+			"steps": [
+				{ "text": "Mix and rest", "minutes": 60 },
+				{ "text": "Shape and proof", "minutes": 180 },
+				{ "text": "Bake", "minutes": 40 }
+			],
+			"blend": {
+				"targetProteinPct": 12,
+				"parts": [
+					{ "flourId": "white-flour", "share": 0.8 },
+					{ "flourId": "rye-flour", "share": 0.2 }
+				]
+			}
+		}
+	],
+	"bakes": [
+		{
+			"id": "bake-sample-1",
+			"recipeId": "sample-sourdough",
+			"recipeName": "Sample Sourdough",
+			"startedAt": "2025-01-10T08:30",
+			"bakedAt": "2025-01-11T09:00",
+			"flourGrams": 600,
+			"hydrationPct": 71.55,
+			"proofNotes": "Overnight in the fridge",
+			"resultNotes": "Good crust and an open crumb",
+			"photoIds": []
+		},
+		{
+			"id": "bake-sample-2",
+			"recipeId": "sample-rye-loaf",
+			"recipeName": "Sample Rye Loaf",
+			"startedAt": "2025-02-02",
+			"flourGrams": 500,
+			"makingNotes": "Dough was sticky",
+			"photoIds": []
+		},
+		{
+			"id": "bake-sample-3",
+			"recipeId": null,
+			"recipeName": "Plain Bagels",
+			"startedAt": "2025-03-15T10:00",
+			"flourGrams": 500,
+			"hydrationPct": 58,
+			"bakingNotes": "Boiled before baking",
+			"photoIds": []
+		}
+	]
+}
