@@ -50,7 +50,7 @@ type Bake = {
 	startedAt: string;
 	bakedAt?: string;
 	flourGrams: number;
-	hydrationPct: number;
+	hydrationPct?: number; // the old log leaves some blank
 	blend?: Blend & { vwgGrams: number }; // snapshot
 	starterCondition?: string;
 	proofNotes?: string;
