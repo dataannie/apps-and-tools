@@ -87,7 +87,7 @@ A bread recipe opens with the blend, target protein and target hydration of its 
 
 These formulas are copied from the sheet. The numbers in the checks come from the `No Knead 1` and `Add Protein Calculator` tabs and become the first tests.
 
-- **Scale.** `factor = blendFlour / recipeFlour`, where `blendFlour` is the sum of the blend weights and `recipeFlour` is the sum of the recipe's flour lines. Every ingredient is multiplied by `factor`. Like the sheet, `recipeFlour` is the flour line only.
+- **Scale.** `factor = blendFlour / recipeFlour`, where `blendFlour` is the sum of the blend weights and `recipeFlour` is the sum of the recipe's flour lines. Every ingredient is multiplied by `factor`.
 - **True hydration.** `totalFlour = flour + starter × (1 − s)` and `totalWater = water + starter × s`, where `s` is `starterWaterFraction`. Check: 600 g flour, 227 g starter, and 397 g water give 713.5 g, 510.5 g, and 71.55%.
 - **Water for a target hydration.** `water = totalFlour × target − starter × s`. Check: 75% gives 421.6 g.
 - **Blend protein.** The protein % of the flour mix is the weighted average of each flour's protein %.
