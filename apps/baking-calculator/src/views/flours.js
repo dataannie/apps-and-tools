@@ -42,7 +42,7 @@ export default async function floursView() {
 	}
 
 	function draw() {
-		list.replaceChildren(...(flours.length ? flours.map(card) : [h("p", { class: "empty" }, "No flours yet.")]));
+		list.replaceChildren(...(flours.length ? flours.map(card) : [h("p", { class: "empty" }, "No flours yet. Add one below, or restore your data in Settings.")]));
 	}
 
 	const newName = h("input", { type: "text", placeholder: "Name, e.g. Rye flour", "aria-label": "New flour name" });

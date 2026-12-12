@@ -167,6 +167,12 @@ p {
 	list-style: none;
 }
 
+.empty-state {
+	padding: 24px 8px;
+	color: var(--muted);
+	text-align: center;
+}
+
 /* Controls */
 
 input,

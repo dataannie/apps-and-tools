@@ -64,15 +64,6 @@ export function deleteBake(bake) {
 	});
 }
 
-export async function ensureSeeded(url = "data/seed.json") {
-	const counts = await Promise.all(DATA_STORES.map(count));
-	if (counts.some((c) => c > 0)) return false;
-	const res = await fetch(url);
-	if (!res.ok) throw new Error(`Could not load ${url} (${res.status}).`);
-	await importData(await res.text());
-	return true;
-}
-
 export async function exportData() {
 	const [flours, recipes, bakes] = await Promise.all(DATA_STORES.map(getAll));
 	return { version: 1, flours, recipes, bakes };

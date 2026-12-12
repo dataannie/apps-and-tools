@@ -1,5 +1,5 @@
 // Cache-first app shell. Bump CACHE whenever a file below changes, or phones keep the old copy.
-const CACHE = "baking-calculator-v1";
+const CACHE = "baking-calculator-v2";
 const SHELL = [
 	"./",
 	"index.html",
@@ -19,7 +19,6 @@ const SHELL = [
 	"icons/icon-192.png",
 	"icons/icon-512.png",
 	"icons/icon-maskable-512.png",
-	"data/seed.json",
 ];
 
 self.addEventListener("install", (event) => {

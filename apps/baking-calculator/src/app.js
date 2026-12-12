@@ -1,4 +1,3 @@
-import { ensureSeeded } from "./db.js";
 import { h } from "./ui.js";
 import recipesView from "./views/recipes.js";
 import recipeView from "./views/recipe.js";
@@ -71,10 +70,4 @@ async function render() {
 navigator.serviceWorker?.register("sw.js");
 navigator.storage?.persist?.();
 window.addEventListener("hashchange", render);
-
-try {
-	await ensureSeeded();
-} catch (err) {
-	main.replaceChildren(h("p", { class: "empty" }, `Could not load the starting recipes. ${err.message}`));
-}
 render();

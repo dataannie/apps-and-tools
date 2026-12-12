@@ -1,4 +1,5 @@
-// End-to-end smoke test in headless Chromium with iPhone emulation.
+// End-to-end smoke test in headless Chromium with iPhone emulation. It serves apps/ as the web root and opens
+// /baking-calculator/, as GitHub Pages does, and starts from an empty app with the data in test/fixtures/sample.json.
 // Run: node scripts/smoke.mjs            (add --shots <dir> to save a screenshot of each screen)
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -9,11 +10,14 @@ import { blendPlan, round } from "../src/calc.js";
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 
 const appDir = fileURLToPath(new URL("../", import.meta.url));
-const seed = JSON.parse(readFileSync(new URL("data/seed.json", `file://${appDir}`), "utf8"));
+const webRoot = fileURLToPath(new URL("../../", import.meta.url));
+const fixturePath = fileURLToPath(new URL("../test/fixtures/sample.json", import.meta.url));
+const sample = JSON.parse(readFileSync(fixturePath, "utf8"));
 const shotsAt = process.argv.indexOf("--shots");
 const shotsDir = shotsAt > 0 ? process.argv[shotsAt + 1] : null;
 const port = 8100 + Math.floor(Math.random() * 800);
-const base = `http://127.0.0.1:${port}/`;
+const origin = `http://127.0.0.1:${port}`;
+const base = `${origin}/baking-calculator/`;
 
 function check(ok, what) {
 	if (!ok) throw new Error(`FAIL ${what}`);
@@ -46,7 +50,7 @@ async function waitForServer() {
 	throw new Error("The http server did not start.");
 }
 
-const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", appDir], { stdio: "ignore" });
+const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", webRoot], { stdio: "ignore" });
 const browser = await chromium.launch();
 const errors = [];
 
@@ -56,23 +60,59 @@ try {
 	const context = await browser.newContext({ ...devices["iPhone 13"], deviceScaleFactor: 2, locale: "en-AU", timezoneId: "Australia/Sydney" });
 	const page = await context.newPage();
 	page.on("pageerror", (err) => errors.push(err.message));
+	// Pages serves only the app folder, so every request must stay under it, and data/ is never deployed.
+	const strayRequests = [];
+	context.on("request", (req) => {
+		const url = req.url();
+		if (url.startsWith(origin) && (!url.startsWith(base) || url.startsWith(`${base}data/`))) strayRequests.push(url);
+	});
 
-	// Recipes, loaded from the seed on first run
+	// An empty app on first run
 	await page.goto(base);
-	await page.locator(".row-title", { hasText: "No Knead 1" }).waitFor();
-	check((await page.locator(".list .row").count()) === seed.recipes.length, `recipe list shows all ${seed.recipes.length} seed recipes`);
-	await page.fill(".search", "sour");
-	const matches = seed.recipes.filter((r) => r.name.toLowerCase().includes("sour")).length;
-	check((await page.locator(".list .row").count()) === matches, `search "sour" shows ${matches} recipes`);
+	await page.locator(".empty-state").waitFor();
+	check((await page.locator(".empty-state p").textContent()).startsWith("No recipes yet."), "an empty app says it has no recipes");
+	check((await page.locator(".empty-state a").count()) === 1, "the empty state has one button");
+	await shot(page, "0-empty-recipes");
+	await page.click(".tabs a[data-tab=bakes]");
+	await page.locator(".empty", { hasText: "No bakes yet." }).waitFor();
+	check((await page.locator(".segmented").count()) === 0, "an empty bake log says so and shows no sort buttons");
+	await page.click(".tabs a[data-tab=flours]");
+	await page.locator(".empty", { hasText: "No flours yet." }).waitFor();
+	check((await page.locator("form.card").count()) === 1, "an empty flour list says so and still offers Add a flour");
+
+	// Restore the fixture through the Settings file input, as the phone does with data/seed.json
+	await page.click(".tabs a[data-tab=recipes]");
+	await page.click(".empty-state a");
+	await page.waitForURL(/#\/settings$/);
+	check(true, "the empty state button opens Settings");
+	await page.setInputFiles("#restore-input", fixturePath);
+	const counts = `${sample.recipes.length} recipes, ${sample.bakes.length} bakes and ${sample.flours.length} flours`;
+	await page.locator("p[role=status]", { hasText: `Restored ${counts}.` }).waitFor();
+	check(true, `restore on an empty app loads ${counts} without asking to replace anything`);
+	check(
+		(await page.locator(".card", { hasText: "On this phone" }).textContent()).includes(`${sample.recipes.length} recipes, ${sample.bakes.length} bakes`),
+		"the phone counts update after the restore",
+	);
+
+	// Recipes
+	await page.click(".tabs a[data-tab=recipes]");
+	await page.locator(".row-title", { hasText: "Sample Sourdough" }).waitFor();
+	check((await page.locator(".list .row").count()) === sample.recipes.length, `recipe list shows all ${sample.recipes.length} restored recipes`);
+	const rye = page.locator(".list .row", { hasText: "Sample Rye Loaf" }).locator(".row-meta");
+	check((await rye.textContent()).startsWith("500 g flour"), "a recipe with two flour lines lists their sum, 500 g");
+	await page.fill(".search", "rye");
+	check((await page.locator(".list .row").count()) === 1, `search "rye" shows 1 recipe`);
+	await page.fill(".search", "zzz");
+	check((await page.locator(".list .empty").textContent()) === "No recipe matches that search.", "a search with no match says so");
 	await page.fill(".search", "");
 	await shot(page, "1-recipes");
 
-	// Scale No Knead 1 to 400 g
-	await page.click("text=No Knead 1");
+	// Scale Sample Sourdough to 400 g
+	await page.click("text=Sample Sourdough");
 	await page.locator("#flour").waitFor();
 	await page.fill("#flour", "400");
 	const amount = (name) => page.locator(".lines li", { has: page.locator(".line-name", { hasText: new RegExp(`^${name}`) }) }).locator(".amount").textContent();
-	check((await amount("Starter")) === "151 g", "No Knead 1 at 400 g needs 151 g starter");
+	check((await amount("Starter")) === "151 g", "Sample Sourdough at 400 g needs 151 g starter");
 	check((await amount("Salt")) === "12.0 g", "salt is shown to 0.1 g");
 	check((await page.locator("output.stat").textContent()) === "71.5%", "true hydration reads 71.5%");
 
@@ -86,7 +126,7 @@ try {
 	await page.click("text=Add a protein blend");
 	await page.click("text=Add a flour");
 	const parts = page.locator(".part");
-	const [a, b] = seed.flours.filter((f) => f.id !== "vital-wheat-gluten");
+	const [a, b] = sample.flours.filter((f) => f.id !== "vital-wheat-gluten");
 	await parts.nth(0).locator("select").selectOption(a.id);
 	await parts.nth(1).locator("select").selectOption(b.id);
 	await parts.nth(0).locator("input").fill("50");
@@ -94,7 +134,7 @@ try {
 	await page.locator(".field", { hasText: "Target protein" }).locator("input").fill("12");
 	const plan = blendPlan(
 		{ targetProteinPct: 12, parts: [{ flourId: a.id, share: 0.5 }, { flourId: b.id, share: 0.5 }] },
-		seed.flours,
+		sample.flours,
 		400,
 	);
 	const vwgShown = await page.locator(".summary dt", { hasText: "Vital wheat gluten" }).locator("xpath=following-sibling::dd[1]").textContent();
@@ -106,27 +146,39 @@ try {
 	await page.click("text=Share text");
 	await page.locator("#toast", { hasText: "copied" }).waitFor();
 	const shared = await page.evaluate(() => navigator.clipboard.readText());
-	check(shared.startsWith("No Knead 1, 400 g flour") && shared.includes("Starter: 151 g"), "Share text copies the scaled recipe");
+	check(shared.startsWith("Sample Sourdough, 400 g flour") && shared.includes("Starter: 151 g"), "Share text copies the scaled recipe");
 	const [download] = await Promise.all([page.waitForEvent("download"), page.click("text=Share card")]);
 	const card = readFileSync(await download.path());
 	check(card.subarray(1, 4).toString() === "PNG" && card.length > 10_000, `Share card draws a PNG (${card.length} bytes)`);
 	if (shotsDir) await download.saveAs(`${shotsDir}/7-share-card.png`);
 
 	// A recipe with spoons, ml and counts, and two flour lines
-	await page.goto(`${base}#/recipe/banana-bread-cc`);
+	await page.goto(`${base}#/recipe/sample-banana-bread`);
 	await page.locator("#flour").waitFor();
-	const eggs = seed.recipes.find((r) => r.id === "banana-bread-cc").ingredients.find((i) => i.name === "Eggs");
+	const eggs = sample.recipes.find((r) => r.id === "sample-banana-bread").ingredients.find((i) => i.name === "Eggs");
 	check((await amount("Eggs")) === String(eggs.grams), `Banana Bread shows ${eggs.grams} eggs as a count, not grams`);
 	check(/^[\d.]+ tsp$/.test(await amount("Baking Soda")), "teaspoon amounts keep their unit");
-	check((await amount("Sea Salt")) === "0.25 tsp", "a quarter teaspoon shows as 0.25 tsp");
+	check((await amount("Salt")) === "0.25 tsp", "a quarter teaspoon shows as 0.25 tsp");
 	check(await page.locator(".scale-row button").isHidden(), "the reset button is hidden at the recipe's own weight");
 	await shot(page, "2b-banana-bread");
-	await page.goto(`${base}#/recipe/no-knead-1`);
+	await page.goto(`${base}#/recipe/sample-sourdough`);
 	await page.locator("#flour").waitFor();
 
-	// Service worker
-	const swActive = await page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).active));
-	check(swActive, "service worker registers and activates");
+	// Service worker and manifest under the /baking-calculator/ subpath
+	const sw = await page.evaluate(async () => {
+		const reg = await navigator.serviceWorker.ready;
+		return { active: Boolean(reg.active), scope: reg.scope };
+	});
+	check(sw.active, "service worker registers and activates");
+	check(sw.scope === base, `service worker scope is ${sw.scope}`);
+	const manifest = await page.evaluate(async () => {
+		const href = document.querySelector("link[rel=manifest]").href;
+		const m = await (await fetch(href)).json();
+		const icons = await Promise.all(m.icons.map(async (i) => (await fetch(new URL(i.src, href))).ok));
+		return { start: new URL(m.start_url, href).href, scope: new URL(m.scope, href).href, icons };
+	});
+	check(manifest.start === base && manifest.scope === base, `manifest start_url and scope resolve to ${base}`);
+	check(manifest.icons.every(Boolean), `all ${manifest.icons.length} manifest icons load`);
 
 	// Start a bake, rate it, add a photo
 	await page.click("text=Start bake");
@@ -151,12 +203,12 @@ try {
 	// Bake log
 	await page.goto(`${base}#/bakes`);
 	await page.locator(".list .row").first().waitFor();
-	check((await page.locator(".list .row").count()) === seed.bakes.length + 1, `bake log lists ${seed.bakes.length + 1} bakes`);
-	check((await page.locator(".list .row .row-title").first().textContent()) === "No Knead 1", "newest bake is first");
+	check((await page.locator(".list .row").count()) === sample.bakes.length + 1, `bake log lists ${sample.bakes.length + 1} bakes`);
+	check((await page.locator(".list .row .row-title").first().textContent()) === "Sample Sourdough", "newest bake is first");
 	check((await page.locator(".list .row img.thumb").count()) === 1, "the new bake shows its photo thumbnail");
 	await shot(page, "4-bake-log");
 	await page.click("text=Best rated");
-	check((await page.locator(".list .row .row-title").first().textContent()) === "No Knead 1", "sorting by rating puts the rated bake first");
+	check((await page.locator(".list .row .row-title").first().textContent()) === "Sample Sourdough", "sorting by rating puts the rated bake first");
 	await page.click("text=Newest");
 
 	// Flours
@@ -166,7 +218,7 @@ try {
 
 	// Settings: export to a stand-in for the Apps Script web app
 	let request;
-	let reply = { ok: true, counts: { flours: seed.flours.length, recipes: seed.recipes.length, bakes: seed.bakes.length + 1 } };
+	let reply = { ok: true, counts: { flours: sample.flours.length, recipes: sample.recipes.length, bakes: sample.bakes.length + 1 } };
 	await page.route("https://script.google.com/**", (route) => {
 		request = route.request();
 		route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(reply) });
@@ -177,7 +229,7 @@ try {
 	await page.locator("p[role=status]", { hasText: "Exported" }).waitFor();
 	const sent = JSON.parse(request.postData());
 	check(request.headers()["content-type"].startsWith("text/plain"), "export posts as text/plain, so there is no CORS preflight");
-	check(sent.version === 1 && sent.bakes.length === seed.bakes.length + 1 && sent.recipes.length === seed.recipes.length, "export body is the data file format");
+	check(sent.version === 1 && sent.bakes.length === sample.bakes.length + 1 && sent.recipes.length === sample.recipes.length, "export body is the data file format");
 	reply = { ok: false, error: "Another export is still running." };
 	await page.click("text=Export to sheet");
 	await page.locator("p[role=status]", { hasText: "Export failed. Another export is still running." }).waitFor();
@@ -189,11 +241,12 @@ try {
 	server.kill();
 	await context.setOffline(true);
 	await page.goto(base);
-	await page.locator(".row-title", { hasText: "No Knead 1" }).waitFor();
-	check(true, "app loads with the network off and the server stopped");
+	await page.locator(".row-title", { hasText: "Sample Sourdough" }).waitFor();
+	check(true, "app loads from /baking-calculator/ with the network off and the server stopped");
 	await page.goto(`${base}#/bakes`);
 	await page.locator(".list .row").first().waitFor();
-	check((await page.locator(".list .row").count()) === seed.bakes.length + 1, "bake log works offline");
+	check((await page.locator(".list .row").count()) === sample.bakes.length + 1, "bake log works offline");
+	check(strayRequests.length === 0, `no request leaves ${base} or touches data/${strayRequests.length ? `: ${strayRequests.join(", ")}` : ""}`);
 
 	check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
 	console.log("smoke passed");

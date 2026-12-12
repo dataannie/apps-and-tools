@@ -18,3 +18,7 @@ test("every module and icon is in the service worker cache list", () => {
 		.concat(readdirSync(new URL("icons/", root)).map((f) => `icons/${f}`));
 	assert.deepEqual(files.filter((f) => !shell.includes(f)), []);
 });
+
+test("the service worker caches nothing from data/, which is never deployed", () => {
+	assert.deepEqual(shell.filter((f) => f.startsWith("data/")), []);
+});

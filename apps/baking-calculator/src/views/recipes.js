@@ -4,6 +4,17 @@ import { fmtGrams, fmtPct, h } from "../ui.js";
 
 export default async function recipesView() {
 	const recipes = (await getAll("recipes")).sort((a, b) => a.name.localeCompare(b.name));
+	if (!recipes.length) {
+		return {
+			title: "Recipes",
+			body: h(
+				"div",
+				{ class: "empty-state" },
+				h("p", {}, "No recipes yet. Load your data file with Restore in Settings."),
+				h("a", { class: "button primary wide", href: "#/settings" }, "Restore data"),
+			),
+		};
+	}
 	const list = h("ul", { class: "list" });
 	const search = h("input", {
 		type: "search",
@@ -31,7 +42,7 @@ export default async function recipesView() {
 
 	function draw(query) {
 		const shown = recipes.filter((r) => r.name.toLowerCase().includes(query));
-		list.replaceChildren(...(shown.length ? shown.map(row) : [h("li", { class: "empty" }, query ? "No recipe matches that search." : "No recipes yet.")]));
+		list.replaceChildren(...(shown.length ? shown.map(row) : [h("li", { class: "empty" }, "No recipe matches that search.")]));
 	}
 
 	draw("");

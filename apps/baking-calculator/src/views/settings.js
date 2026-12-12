@@ -27,6 +27,9 @@ async function exportToSheet(url) {
 
 export default async function settingsView() {
 	const [recipes, bakes, flours, photos] = await Promise.all(["recipes", "bakes", "flours", "photos"].map(count));
+	let hasData = recipes + bakes + flours > 0;
+	const onPhone = (c) => `${c.recipes} recipes, ${c.bakes} bakes, ${c.flours} flours, ${photos} photos.`;
+	const onPhoneText = h("p", {}, onPhone({ recipes, bakes, flours }));
 
 	// Export
 	const urlInput = h("input", {
@@ -83,9 +86,12 @@ export default async function settingsView() {
 	async function restore() {
 		const [file] = restoreInput.files;
 		restoreInput.value = "";
-		if (!file || !confirm("Replace all recipes, bakes and flours with this backup? Photos stay.")) return;
+		if (!file || (hasData && !confirm("Replace all recipes, bakes and flours with this backup? Photos stay."))) return;
 		try {
-			restoreStatus.textContent = `Restored ${countsText(await importData(await file.text()))}.`;
+			const restored = await importData(await file.text());
+			hasData = restored.recipes + restored.bakes + restored.flours > 0;
+			onPhoneText.textContent = onPhone(restored);
+			restoreStatus.textContent = `Restored ${countsText(restored)}.`;
 			restoreStatus.className = "hint";
 		} catch (err) {
 			restoreStatus.textContent = `Restore failed. ${err.message}`;
@@ -115,7 +121,7 @@ export default async function settingsView() {
 			h(
 				"section",
 				{ class: "card" },
-				h("h2", {}, "Backup"),
+				h("h2", {}, "Backup and restore"),
 				h("p", { class: "hint" }, "A JSON file of your recipes, bakes and flours. Photos are not included."),
 				h("div", { class: "pair" }, h("button", { type: "button", onclick: backup }, "Save backup"), h("label", { for: "restore-input", class: "button" }, "Restore")),
 				restoreInput,
@@ -125,7 +131,7 @@ export default async function settingsView() {
 				"section",
 				{ class: "card" },
 				h("h2", {}, "On this phone"),
-				h("p", {}, `${recipes} recipes, ${bakes} bakes, ${flours} flours, ${photos} photos.`),
+				onPhoneText,
 				h("p", { class: persisted ? "hint" : "warn" }, persisted ? "Storage is persistent." : "Storage is not marked persistent yet."),
 				!installed &&
 					h(

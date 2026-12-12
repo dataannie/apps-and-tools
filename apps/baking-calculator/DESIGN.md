@@ -68,13 +68,13 @@ Each ingredient has a `role` so that the hydration maths does not depend on ingr
 
 ## Data file format
 
-The seed file, the JSON backup, and the sheet export all use one format:
+The import's data file, the JSON backup, and the sheet export all use one format:
 
 ```json
 { "version": 1, "flours": [], "recipes": [], "bakes": [] }
 ```
 
-On first run the app loads `data/seed.json` into IndexedDB. The backup and the export leave out photos.
+The app starts empty. You load the import's `data/seed.json` once with Restore in Settings. `data/` is gitignored and is never deployed. The backup and the export leave out photos.
 
 ## Maths
 

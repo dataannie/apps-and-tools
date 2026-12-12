@@ -22,10 +22,11 @@ const bake = {
 };
 const file = (over = {}) => ({ version: 1, flours: [flour], recipes: [recipe], bakes: [bake], ...over });
 
-test("the seed file in data/ is a valid data file", () => {
-	const raw = readFileSync(new URL("../data/seed.json", import.meta.url), "utf8");
-	const data = parseDataFile(raw);
-	assert.ok(data.recipes.length > 0, "seed has at least one recipe");
+test("the sample fixture is a valid data file that parses unchanged", () => {
+	const sample = JSON.parse(readFileSync(new URL("fixtures/sample.json", import.meta.url), "utf8"));
+	assert.deepEqual(parseDataFile(sample), sample);
+	assert.ok(sample.bakes.some((b) => b.hydrationPct === undefined), "a bake with no hydration");
+	assert.ok(sample.bakes.some((b) => b.recipeId === null), "a bake with no recipe");
 });
 
 test("a valid file round-trips unchanged", () => {

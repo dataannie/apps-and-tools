@@ -9,6 +9,7 @@ const SORT_KEY = "bc.bakeSort";
 
 export default async function bakesView() {
 	const bakes = await getAll("bakes");
+	if (!bakes.length) return { title: "Bake log", body: h("p", { class: "empty" }, "No bakes yet. Open a recipe and tap Start bake.") };
 	const thumbs = new Map(
 		await Promise.all(bakes.filter((b) => b.photoIds.length).map(async (b) => [b.id, (await getPhoto(b.photoIds[0]))?.thumb])),
 	);
@@ -49,7 +50,7 @@ export default async function bakesView() {
 	function draw() {
 		for (const b of sortButtons) b.setAttribute("aria-pressed", String(b.dataset.sort === sort));
 		const sorted = [...bakes].sort(SORTS[sort]);
-		list.replaceChildren(...(sorted.length ? sorted.map(row) : [h("li", { class: "empty" }, "No bakes yet. Open a recipe and tap Start bake.")]));
+		list.replaceChildren(...sorted.map(row));
 	}
 
 	draw();
