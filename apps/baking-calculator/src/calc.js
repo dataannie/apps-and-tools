@@ -88,20 +88,29 @@ export function blendPlan({ parts, targetProteinPct }, flours) {
 
 export const DEFAULT_PROTEIN_PCT = 12;
 
-// What a bread recipe's blend card opens with: the most recent bake's blend, protein and hydration. With no bake,
-// white flour at the recipe's flour total, wholemeal and rye at 0 g, 12% protein and the recipe's own hydration.
-// A bake from the old log has no blend, so its flour weight goes to white flour.
-export function startingBlend(recipe, lastBake, flours) {
+// A bread recipe is planned as a blend when there is a flour to blend. Otherwise it scales by flour weight, as a
+// discard recipe does.
+export function usesBlend(recipe, flours) {
+	return recipe.kind === "bread" && blendFlours(flours).length > 0;
+}
+
+// What the Recipe screen opens with. Each value comes from the recipe's draft (what you last typed on this phone),
+// else its most recent bake, else the recipe's defaults: white flour at the recipe's flour total, wholemeal and rye
+// at 0 g, 12% protein and the recipe's own hydration. A bake from the old log has no blend, so its flour weight goes
+// to white flour. Bread gives { parts, targetProteinPct, targetHydrationPct }, discard gives { flourGrams }.
+export function startingValues(recipe, { draft, lastBake } = {}, flours) {
+	const bakeFlour = lastBake?.flourGrams ?? recipeFlourGrams(recipe.ingredients);
+	if (!usesBlend(recipe, flours)) return { flourGrams: draft?.flourGrams ?? bakeFlour };
 	const usable = blendFlours(flours);
 	const known = new Set(usable.map((f) => f.id));
-	const kept = lastBake?.blend?.parts.filter((p) => known.has(p.flourId)).map((p) => ({ ...p })) ?? [];
-	const flourGrams = lastBake?.flourGrams ?? recipeFlourGrams(recipe.ingredients);
+	const keep = (parts) => parts?.filter((p) => known.has(p.flourId)).map((p) => ({ ...p })) ?? [];
 	const base = BASE_FLOURS.map((b) => usable.find((f) => b.match.test(f.name))).filter(Boolean);
-	const fresh = (base.length ? base : usable.slice(0, 1)).map((f, i) => ({ flourId: f.id, grams: i === 0 ? flourGrams : 0 }));
+	const fresh = (base.length ? base : usable.slice(0, 1)).map((f, i) => ({ flourId: f.id, grams: i === 0 ? bakeFlour : 0 }));
+	const parts = [keep(draft?.parts), keep(lastBake?.blend?.parts)].find((p) => p.length) ?? fresh;
 	return {
-		parts: kept.length ? kept : fresh,
-		targetProteinPct: lastBake?.blend?.targetProteinPct ?? DEFAULT_PROTEIN_PCT,
-		targetHydrationPct: lastBake?.hydrationPct ?? hydration(recipe.ingredients, recipe.starterWaterFraction).pct,
+		parts,
+		targetProteinPct: draft?.targetProteinPct ?? lastBake?.blend?.targetProteinPct ?? DEFAULT_PROTEIN_PCT,
+		targetHydrationPct: draft?.targetHydrationPct ?? lastBake?.hydrationPct ?? hydration(recipe.ingredients, recipe.starterWaterFraction).pct,
 	};
 }
 
@@ -111,16 +120,48 @@ export function startingBlend(recipe, lastBake, flours) {
 // split lists the recipe's own flour lines, scaled, when it has more than one.
 export function breadDough(recipe, { parts, targetProteinPct, targetHydrationPct }, flours) {
 	const plan = blendPlan({ parts, targetProteinPct }, flours);
-	const scaled = scaleIngredients(recipe.ingredients, plan.totalGrams);
-	const mixLines = plan.parts.filter((p) => p.grams > 0).map((p) => ({ name: p.name, grams: p.grams }));
-	if (plan.vwgGrams > 0) mixLines.push({ name: "Vital wheat gluten", grams: plan.vwgGrams });
+	return { plan, ...mixDough(recipe, plan, targetHydrationPct) };
+}
+
+function mixDough(recipe, { totalGrams, parts, vwgGrams }, targetHydrationPct) {
+	const scaled = scaleIngredients(recipe.ingredients, totalGrams);
+	const mixLines = parts.filter((p) => p.grams > 0).map((p) => ({ name: p.name, grams: p.grams }));
+	if (vwgGrams > 0) mixLines.push({ name: "Vital wheat gluten", grams: vwgGrams });
 	let bowl = 0;
 	const mix = mixLines.map((l) => ({ ...l, role: "flour", mix: true, runningTotal: (bowl += l.grams) }));
 	const at = Math.max(0, scaled.findIndex((i) => i.role === "flour"));
 	const others = scaled.filter((i) => i.role !== "flour");
-	const ingredients = withTargetHydration([...others.slice(0, at), ...mix, ...others.slice(at)], recipe.starterWaterFraction, targetHydrationPct);
+	const ingredients = [...others.slice(0, at), ...mix, ...others.slice(at)];
 	const flourLines = scaled.filter((i) => i.role === "flour");
-	return { plan, ingredients, split: flourLines.length > 1 ? flourLines : [] };
+	return {
+		ingredients: targetHydrationPct == null ? ingredients : withTargetHydration(ingredients, recipe.starterWaterFraction, targetHydrationPct),
+		split: flourLines.length > 1 ? flourLines : [],
+	};
+}
+
+// A bake's blend as it went in the bowl, from the bake's own snapshot: each typed weight shrinks by the VWG the bake
+// saved, so a flour's protein edited later does not change it. sharePct is the flour's part of the typed total.
+// Zero-gram flours are left out.
+export function bakePlan({ parts, vwgGrams }, flours) {
+	const byId = new Map(flours.map((f) => [f.id, f]));
+	const totalGrams = parts.reduce((t, p) => t + p.grams, 0);
+	const shrink = totalGrams > 0 ? (totalGrams - vwgGrams) / totalGrams : 0;
+	const lines = parts
+		.filter((p) => p.grams > 0)
+		.map((p) => {
+			const flour = byId.get(p.flourId);
+			return { name: flour ? shortFlourName(flour) : p.flourId, grams: p.grams * shrink, sharePct: (p.grams / totalGrams) * 100 };
+		});
+	return { totalGrams, vwgGrams, parts: lines };
+}
+
+// A bake's scaled ingredients, from its recipe and its snapshot. A blend bake puts its flours and VWG in place of the
+// flour lines, as the Recipe screen does. A bake with no blend scales by its flour weight. Both set the water for the
+// bake's hydration when it has one.
+export function bakeIngredients(recipe, bake, flours) {
+	if (bake.blend) return mixDough(recipe, bakePlan(bake.blend, flours), bake.hydrationPct).ingredients;
+	const scaled = scaleIngredients(recipe.ingredients, bake.flourGrams);
+	return bake.hydrationPct == null ? scaled : withTargetHydration(scaled, recipe.starterWaterFraction, bake.hydrationPct);
 }
 
 export function vitaminCRange(flourGrams) {

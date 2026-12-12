@@ -7,12 +7,20 @@ import {
 	round,
 	scaleIngredients,
 	shortFlourName,
-	startingBlend,
+	startingValues,
+	usesBlend,
 	vitaminCRange,
 } from "../calc.js";
 import { get, getAll, put } from "../db.js";
 import { field, fmtAmount, fmtGrams, fmtMinutes, fmtMoney, fmtPct, h, newId, nowLocalIso, numberInput, parseNumber, toast } from "../ui.js";
 import { markOpened } from "./recipes.js";
+
+// What you last typed for each recipe, so the Recipe screen opens with it after you leave or close the app. UI state
+// like the recipe sort: it stays on this phone and is not in backups. Bread: { parts, targetProteinPct,
+// targetHydrationPct }. Discard: { flourGrams }.
+const DRAFTS_KEY = "bc.recipeDrafts";
+const drafts = () => JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? "{}");
+const saveDraft = (recipeId, values) => localStorage.setItem(DRAFTS_KEY, JSON.stringify({ ...drafts(), [recipeId]: values }));
 
 const KINDS = [
 	["bread", "Bread"],
@@ -28,10 +36,13 @@ export default async function recipeView(id) {
 	const hasWater = recipe.ingredients.some((i) => i.role === "water");
 	const lastBake = bakes.filter((b) => b.recipeId === recipe.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 	const usable = blendFlours(flours);
-	// A bread recipe needs a flour to blend. With none, it scales by flour weight like a discard recipe.
-	const bread = recipe.kind === "bread" && usable.length > 0;
-	// Bread: { parts, targetProteinPct, targetHydrationPct }. Discard: { flourGrams }.
-	const state = bread ? startingBlend(recipe, lastBake, flours) : { flourGrams: lastBake?.flourGrams ?? baseFlour };
+	const bread = usesBlend(recipe, flours);
+	const state = startingValues(recipe, { draft: drafts()[recipe.id], lastBake }, flours);
+	// Every edit saves the draft before it redraws.
+	function edited() {
+		saveDraft(recipe.id, state);
+		update();
+	}
 
 	function dough() {
 		if (!bread) return { ingredients: scaleIngredients(recipe.ingredients, state.flourGrams), flourGrams: state.flourGrams, split: [] };
@@ -49,7 +60,7 @@ export default async function recipeView(id) {
 		onchange: () => {
 			state.parts = [...state.parts, { flourId: addFlour.value, grams: 0 }];
 			drawBlendRows();
-			update();
+			edited();
 			blendRows.querySelector(".blend-row:last-child input").focus();
 		},
 	});
@@ -63,13 +74,13 @@ export default async function recipeView(id) {
 					value: String(round(part.grams, 0.1)),
 					oninput: () => {
 						part.grams = parseNumber(grams.value) ?? 0;
-						update();
+						edited();
 					},
 				});
 				const remove = () => {
 					state.parts = state.parts.filter((_, j) => j !== i);
 					drawBlendRows();
-					update();
+					edited();
 				};
 				return h(
 					"div",
@@ -91,7 +102,7 @@ export default async function recipeView(id) {
 			value: String(round(state[key], 0.1)),
 			oninput: () => {
 				state[key] = parseNumber(input.value) ?? 0;
-				update();
+				edited();
 			},
 		});
 		return field(label, input, "%");
@@ -115,7 +126,7 @@ export default async function recipeView(id) {
 		value: String(round(state.flourGrams ?? 0, 0.1)),
 		oninput: () => {
 			state.flourGrams = parseNumber(flourInput.value) ?? baseFlour;
-			update();
+			edited();
 		},
 	});
 	const factorText = h("span", { class: "hint" });
@@ -123,7 +134,7 @@ export default async function recipeView(id) {
 	function setFlour(grams) {
 		state.flourGrams = grams;
 		flourInput.value = String(round(grams, 0.1));
-		update();
+		edited();
 	}
 	const scaleCard =
 		!bread &&
@@ -197,7 +208,8 @@ export default async function recipeView(id) {
 		};
 		if (bread) {
 			bake.hydrationPct = round(d.hydrationPct, 0.01);
-			bake.blend = { targetProteinPct: state.targetProteinPct, parts: structuredClone(state.parts), vwgGrams: round(d.plan.vwgGrams, 0.01) };
+			// The VWG keeps its full precision, so the bake entry can give back the weighed grams to 0.01 g.
+			bake.blend = { targetProteinPct: state.targetProteinPct, parts: structuredClone(state.parts), vwgGrams: d.plan.vwgGrams };
 		}
 		await put("bakes", bake);
 		location.hash = `#/bake/${encodeURIComponent(bake.id)}`;

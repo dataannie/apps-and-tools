@@ -1,5 +1,6 @@
+import { round, shortFlourName } from "../calc.js";
 import { getAll, getPhoto } from "../db.js";
-import { blobImage, fmtDate, fmtGrams, fmtPct, h, stars } from "../ui.js";
+import { blobImage, fmtDate, fmtGrams, fmtPctShort, h, stars } from "../ui.js";
 
 const SORTS = {
 	date: (a, b) => b.startedAt.localeCompare(a.startedAt),
@@ -8,7 +9,7 @@ const SORTS = {
 const SORT_KEY = "bc.bakeSort";
 
 export default async function bakesView() {
-	const bakes = await getAll("bakes");
+	const [bakes, flours] = await Promise.all([getAll("bakes"), getAll("flours")]);
 	if (!bakes.length) return { title: "Bake log", body: h("p", { class: "empty" }, "No bakes yet. Open a recipe and tap Start bake.") };
 	const thumbs = new Map(
 		await Promise.all(bakes.filter((b) => b.photoIds.length).map(async (b) => [b.id, (await getPhoto(b.photoIds[0]))?.thumb])),
@@ -27,7 +28,6 @@ export default async function bakesView() {
 
 	function row(bake) {
 		const thumb = thumbs.get(bake.id);
-		const meta = [fmtGrams(bake.flourGrams), bake.hydrationPct != null && fmtPct(bake.hydrationPct)].filter(Boolean).join(" · ");
 		return h(
 			"li",
 			{},
@@ -41,7 +41,8 @@ export default async function bakesView() {
 					h("span", { class: "row-title" }, bake.title ?? bake.recipeName),
 					bake.title && h("span", { class: "row-meta" }, `based on ${bake.recipeName}`),
 					h("span", { class: "row-meta" }, fmtDate(bake.startedAt)),
-					h("span", { class: "row-meta" }, bake.rating && h("span", { class: "stars", "aria-label": `${bake.rating} of 5` }, stars(bake.rating)), " ", meta),
+					h("span", { class: "row-meta" }, doughLine(bake, flours)),
+					bake.rating && h("span", { class: "row-meta stars", "aria-label": `${bake.rating} of 5` }, stars(bake.rating)),
 				),
 				h("span", { class: "chevron", "aria-hidden": "true" }, "›"),
 			),
@@ -56,4 +57,17 @@ export default async function bakesView() {
 
 	draw();
 	return { title: "Bake log", body: h("div", {}, h("div", { class: "segmented", role: "group", "aria-label": "Sort" }, sortButtons), list) };
+}
+
+// "White 175 · Wholemeal 175 · Rye 50 · 12% protein · 75%": the typed weights, leaving out 0 g flours. A bake with
+// no blend shows its flour weight instead: "450 g · 75%".
+function doughLine(bake, flours) {
+	const flourWord = (flourId) => {
+		const flour = flours.find((f) => f.id === flourId);
+		return flour ? shortFlourName(flour).replace(/ flour$/i, "") : flourId;
+	};
+	const mix = bake.blend
+		? [...bake.blend.parts.filter((p) => p.grams > 0).map((p) => `${flourWord(p.flourId)} ${round(p.grams, 0.1)}`), `${fmtPctShort(bake.blend.targetProteinPct)} protein`]
+		: [fmtGrams(bake.flourGrams)];
+	return [...mix, bake.hydrationPct != null && fmtPctShort(bake.hydrationPct)].filter(Boolean).join(" · ");
 }

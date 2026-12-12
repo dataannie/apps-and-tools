@@ -46,6 +46,8 @@ export function fmtAmount(ingredient) {
 	return `${roundIngredient(ingredient)}${unit ? ` ${unit}` : ""}`;
 }
 export const fmtPct = (pct) => `${round(pct, 0.1).toFixed(1)}%`;
+// For compact lines: "75%", "43.8%".
+export const fmtPctShort = (pct) => `${round(pct, 0.1)}%`;
 export const fmtMoney = (amount) => `$${amount.toFixed(2)}`;
 
 export function fmtMinutes(minutes) {
