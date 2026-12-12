@@ -19,7 +19,7 @@
 
 The Recipe screen keeps the phone screen on. **Share** sends the scaled recipe as text or as a PNG card.
 
-The design is in [`ideas/baking-calculator.md`](../../ideas/baking-calculator.md).
+The design is in [`DESIGN.md`](DESIGN.md).
 
 ## Install it on your phone first
 

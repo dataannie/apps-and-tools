@@ -1,6 +1,6 @@
 # Baking calculator PWA design
 
-Status: 💡 idea, designed 2026-12-12 from an interview. Nothing is built yet.
+Designed 2026-12-12 from an interview. v1 is built in this folder.
 
 The goal is to replace the "Baking Calculator" Google Sheet with a phone app that you use in the kitchen. The app keeps the sheet's maths and drops the spreadsheet friction. It installs from GitHub Pages and works offline.
 

@@ -16,8 +16,7 @@ apps-and-tools/
 ├── templates/
 │   └── app-template/      # Starter README to copy for a new app
 ├── ideas/
-│   ├── IDEAS.md           # Backlog of ideas not built yet
-│   └── <idea>.md          # Design notes for an idea, when it has them
+│   └── IDEAS.md           # Backlog of ideas not built yet
 ├── .claude/settings.json  # Claude Code plugins enabled for this repo (pstack)
 ├── CLAUDE.md              # Instructions for Claude when working in this repo
 └── README.md              # This file: the index of everything
@@ -27,7 +26,7 @@ apps-and-tools/
 
 | App | Description | Status | Tags | Stack |
 |-----|-------------|--------|------|-------|
-| _None yet_ | | | | |
+| [baking-calculator](apps/baking-calculator/) | Offline phone PWA for scaling bread recipes, blending flour protein and logging bakes | 🚧 in progress | `web` `cooking` | HTML, JS modules, IndexedDB, service worker |
 
 **Status key:** 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived
 
