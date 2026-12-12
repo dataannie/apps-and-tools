@@ -17,6 +17,7 @@ apps-and-tools/
 │   └── app-template/      # Starter README to copy for a new app
 ├── ideas/
 │   └── IDEAS.md           # Backlog of ideas not built yet
+├── .claude/settings.json  # Claude Code plugins enabled for this repo (pstack)
 ├── CLAUDE.md              # Instructions for Claude when working in this repo
 └── README.md              # This file: the index of everything
 ```
@@ -32,6 +33,13 @@ apps-and-tools/
 ## Ideas backlog
 
 Ideas waiting to be built live in [`ideas/IDEAS.md`](ideas/IDEAS.md).
+
+## Claude Code plugins
+
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) is enabled for this repo via
+`.claude/settings.json`, so any Claude Code session opened here offers to install it.
+Its commands are prefixed, e.g. `/pstack:poteto-mode`, `/pstack:how`, `/pstack:unslop`.
+Run `/pstack:setup-pstack` once per machine to choose models.
 
 ## Adding a new app
 
