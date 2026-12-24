@@ -29,6 +29,20 @@ export async function send(path, body) {
 	}
 }
 
+/* Someone coming back to the page sees what changed while they were away. Open forms are left alone. */
+document.addEventListener('visibilitychange', async () => {
+	if (document.hidden || busy || !app.S?.me || joining() || document.querySelector('dialog[open]')) return;
+	busy = true;
+	try {
+		app.S = await api(app.tab === 'group' ? 'group' : 'me');
+		app.render();
+	} catch {
+		// The next tap says what is wrong
+	} finally {
+		busy = false;
+	}
+});
+
 async function refresh() {
 	try {
 		app.S = await api('me');

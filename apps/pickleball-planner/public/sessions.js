@@ -1,5 +1,5 @@
-import { btn, esc, pill } from './ui.js';
-import { app, organiser } from './state.js';
+import { btn, esc, pill, toast } from './ui.js';
+import { app, organiser, send } from './state.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { voteCard, votePage } from './votes.js';
@@ -10,12 +10,30 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const when = s => `${showDay(s.start)}, <span class="nowrap">${showRange(s)}</span>`;
 const size = s => `${plural(s.hours, 'hr')}, ${plural(s.courts, 'court')}`;
 
-const names = (title, list) => `<div class="card"><h2>${title} (${list.length})</h2>
-	${list.length ? `<ol>${list.map(p => `<li><span>${esc(p.name)}</span></li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}</div>`;
-const mine = s => (s.players.some(p => p.id === app.S.me.id) ? pill("You're in", 'yes') : s.pending.some(p => p.id === app.S.me.id) ? pill('Pending') : '');
+/* This person's own answer: in, pending, out or nothing yet */
+const mine = s => ['players', 'pending', 'out'].find(k => s[k].some(p => p.id === app.S.me.id)) ?? '';
+const LABELS = { players: ["You're in", 'yes'], pending: ['Pending'], out: ["You're out"], '': ['RSVP', 'ask'] };
+const label = s => (!isPast(s) || ['players', 'pending'].includes(mine(s)) ? pill(...LABELS[mine(s)]) : '');
+
+const left = s => s.limit - s.players.length;
+const spots = s => (left(s) > 0 ? `${plural(left(s), 'spot')} left` : left(s) < 0 ? `${-left(s)} over the limit` : 'Full') + (s.pending.length ? `, ${s.pending.length} pending` : '');
+
+/* A numbered list of players. more adds a button to each one. */
+const names = (title, list, more = () => '') => `<div class="card"><h2>${title} (${list.length})</h2>
+	${list.length ? `<ol>${list.map((p, i) => `<li><span class="grow">${esc(p.name)}</span>${more(p, i)}</li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}</div>`;
+const approveButton = (p, i) => btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${p.name}`);
+
+function rsvpCard(s) {
+	const at = mine(s), going = at === 'players' || at === 'pending';
+	const title = { players: "You're in", pending: "You're pending", out: "You're out", '': 'Are you playing?' }[at];
+	return `<div class="card"><h2>${title}</h2><div class="row">
+		<button type="button" data-a="rsvp" data-i="in" class="grow ${going ? 'on' : 'go'}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
+		<button type="button" data-a="rsvp" data-i="out" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
+		<p class="soft">RSVP by ${showDay(s.by)}</p></div>`;
+}
 
 const card = s => `<button type="button" class="card session" data-a="open" data-i="${s.id}"><b>${when(s)}</b><span>${esc(s.venue.name)}</span>
-	<span class="last"><span class="soft">${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}</span>${mine(s)}</span></button>`;
+	<span class="last"><span class="soft">${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}</span>${label(s)}</span></button>`;
 
 export function sessionsScreen() {
 	const s = session(app.open);
@@ -35,9 +53,11 @@ function page(s) {
 	return `<div><h1>${when(s)}</h1><p>${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${edit ? btn('session', 'Edit', '', s.id) : ''}
-		<div class="card"><p>${s.players.length} of ${plural(s.limit, 'player')}<br>RSVP by ${showDay(s.by)}</p>
+		<div class="card"><h2>${s.players.length} of ${plural(s.limit, 'player')}</h2><p class="${left(s) < 0 ? 'hot' : 'soft'}">${spots(s)}</p>
 		${organiser() ? `<p class="soft">${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)} = ${money(total)}</p>` : ''}</div>
-		${names('Players', s.players)}${s.pending.length ? names('Pending', s.pending) : ''}`;
+		${s.finalised || isPast(s) ? '' : rsvpCard(s)}
+		${names('Players', s.players)}${s.pending.length ? names('Pending', s.pending, edit && left(s) > 0 ? approveButton : undefined) : ''}
+		${s.out.length ? `<div class="card"><h2>Out</h2><p>${s.out.map(p => esc(p.name)).join(', ')}</p></div>` : ''}`;
 }
 
 const go = id => {
@@ -48,5 +68,17 @@ const go = id => {
 export const actions = {
 	open: go,
 	back: () => go(''),
+	rsvp: async answer => {
+		const before = mine(session(app.open));
+		if (!(await send('rsvp', { session: app.open, answer }))) return;
+		app.render();
+		const now = mine(session(app.open));
+		if (now !== before) toast({ players: "You're in", pending: "You're pending", out: "You're out" }[now]);
+	},
+	approve: async rsvp => {
+		if (!(await send('players/approve', { rsvp }))) return;
+		app.render();
+		toast(`${session(app.open).players.find(p => p.rsvp === rsvp).name} is in`);
+	},
 	session: id => openSession(session(id)),
 };

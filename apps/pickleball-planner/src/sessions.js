@@ -7,13 +7,13 @@ export async function sessions(db) {
 		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
 	).all();
 	const { results: rsvps } = await db.prepare(
-		'SELECT r.session_id, r.status, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id WHERE r.guest = 0 ORDER BY r.seq',
+		'SELECT r.id AS rsvp, r.session_id, r.status, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id WHERE r.guest = 0 ORDER BY r.seq',
 	).all();
-	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ id, name }) => ({ id, name }));
+	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ rsvp, id, name }) => ({ rsvp, id, name }));
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
 		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
-		players: list(s, 'in'), pending: list(s, 'pending'),
+		players: list(s, 'in'), pending: list(s, 'pending'), out: list(s, 'out'),
 	}));
 }
 
