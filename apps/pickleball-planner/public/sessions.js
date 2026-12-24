@@ -3,7 +3,7 @@ import { app, organiser, send } from './state.js';
 import { removeButton, secondTap } from './form.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
-import { closed, owes, payers, quote, total, unpaid } from './costs.js';
+import { closed, current, owes, payers, quote, total, unpaid } from './costs.js';
 import { cents, left, plural, spots } from './words.js';
 import { googleLink } from './event.js';
 import { linkTo } from './links.js';
@@ -81,9 +81,9 @@ export function openPage() {
 const WHY = { '': 'Owes a share', filled: 'Spot filled', court: 'Court cancelled', waived: 'Waived' };
 
 function costCard(s) {
-	const past = isPast(s) || s.cancelled, fixed = closed(s) || s.finalised;
-	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : `${s.players.length} of ${plural(s.limit, 'player')}`}</h2><b>${cents(quote(s))} each${fixed ? '' : ' if full'}</b></div>
-		<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${s.cancelled ? '' : past ? attended(s) : spots(s)}</span>${s.finalised ? payLabel(s) : fixed ? '<span>Estimate</span>' : ''}</div>
+	const past = isPast(s) || s.cancelled, fixed = closed(s) || s.finalised, soFar = current(s), full = `${cents(quote(s))} each${fixed ? '' : ' if full'}`;
+	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : `${s.players.length} of ${plural(s.limit, 'player')}`}</h2><b>${soFar ? `${cents(soFar)} each now` : full}</b></div>
+		<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${s.cancelled ? '' : past ? attended(s) : spots(s)}</span>${s.finalised ? payLabel(s) : fixed ? '<span>Estimate</span>' : soFar ? `<span>${full}</span>` : ''}</div>
 		${organiser() ? `<p class="soft">${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)} = ${cents(total(s))}</p>
 			${fixed ? btn('finalise', s.finalised ? 'Reopen cost' : 'Finalise cost', s.finalised ? '' : 'go') : ''}` : ''}</div>`;
 }

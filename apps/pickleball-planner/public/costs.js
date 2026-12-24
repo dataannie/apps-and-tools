@@ -12,6 +12,9 @@ export const share = s => split(s, owers(s).length);
 /* Until RSVPs close, the price with every spot taken */
 export const quote = s => (s.finalised || closed(s) ? share(s) : split(s, Math.max(s.limit, owers(s).length)));
 
+/* Until RSVPs close, the price with the players so far. Nothing if nobody is in, or it's the same as the full price. */
+export const current = s => (!s.finalised && !closed(s) && share(s) !== quote(s) ? share(s) : 0);
+
 /* Everyone who pays, with how many shares they pay for. A guest's share goes to their host. */
 export function payers(s) {
 	const list = new Map();

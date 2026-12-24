@@ -107,7 +107,7 @@ The end of the RSVP-by date is the cutoff.
 - A host pays for their guests.
 - Example: 2 courts × 2 hours × $25 an hour = $100. Split between 12 players, that is $8.35 each.
 - Waiving a charge spreads that share across everyone else. The organiser sees the new amount straight away and can undo it.
-- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full". After that it shows the real split as an estimate until the organiser finalises it.
+- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". After that it shows the real split as an estimate until the organiser finalises it.
 
 ## Screens
 

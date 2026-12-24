@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { session } from './session.js';
-import { payers, quote, share, total, unpaid } from '../public/costs.js';
+import { current, payers, quote, share, total, unpaid } from '../public/costs.js';
 
 const player = (id, more) => ({ rsvp: id + Math.random(), id, name: id.toUpperCase(), guest: false, ...more });
 const example = more => ({ courts: 2, hours: 2, rate: 25, limit: 12, by: '2020-01-01', finalised: true, paid: [], players: [], late: [], ...more });
@@ -20,6 +20,14 @@ test('the price is for a full session until RSVPs close, then the real split', (
 	assert.equal(quote(example(open)), 835);
 	assert.equal(quote(example({ ...open, limit: 2 })), 2500);
 	assert.equal(quote(example({ ...open, by: '2020-01-01' })), 2500);
+});
+
+test('until RSVPs close, there is a price with the players so far too', () => {
+	const open = { by: '2999-01-01', finalised: false };
+	assert.equal(current(example({ ...open, players: crowd(4) })), 2500);
+	assert.equal(current(example({ ...open, players: crowd(12) })), 0);
+	assert.equal(current(example(open)), 0);
+	assert.equal(current(example({ ...open, by: '2020-01-01', players: crowd(4) })), 0);
 });
 
 test('hosts pay for guests, and only late dropouts who still owe pay', () => {
