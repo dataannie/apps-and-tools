@@ -154,6 +154,10 @@ The calendar button adds an entry called "Pickleball @ Venue name", with the ses
 
 A calendar entry does not update itself after it is added. If the time or venue changes, the app offers a change message to paste, and members add the session again.
 
+### Player list
+
+On an upcoming session, organisers can copy the player list. It has one name per line, with guests after their host. Pending players are left out.
+
 ### Session links
 
 - Each session and vote has its own link. Anyone in the group can copy it.

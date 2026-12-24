@@ -33,6 +33,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and cancelled ones are hidden at first. The phone's back button closes whatever is on top, one step at a time.
 - **Session links.** Each session and vote has its own link. Someone new enters the code and picks a name first, then lands on the session.
 - **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
+- **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.
 - **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
 - **Old sessions.** A session is deleted 6 months after it is played.
