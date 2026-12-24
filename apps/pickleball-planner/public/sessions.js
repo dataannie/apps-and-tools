@@ -1,9 +1,9 @@
 import { btn, esc, pill, toast } from './ui.js';
 import { app, organiser, send } from './state.js';
-import { removeButton, secondTap } from './form.js';
+import { openForm, removeButton, saveForm, secondTap } from './form.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
-import { closed, current, owes, payers, quote, total, unpaid } from './costs.js';
+import { closed, current, owes, payers, quote, share, total, unpaid } from './costs.js';
 import { cents, left, plural, spots } from './words.js';
 import { googleLink } from './event.js';
 import { linkTo } from './links.js';
@@ -121,7 +121,10 @@ export const actions = {
 	open: go,
 	back: () => go(''),
 	rsvp: async answer => {
-		const before = mine(session(app.open));
+		const s = session(app.open), before = mine(s), own = s.players.filter(p => p.id === app.S.me.id).length;
+		if (answer === 'out' && own && closed(s)) {
+			return openForm('dropOut', 'Drop out?', `<p>The RSVP date has passed. You'll owe a share, about ${cents(share(s) * own)}${own > 1 ? ' with your guests' : ''}, unless your spot is filled.</p>`, 'Drop out', { keep: 'Stay in', look: 'hot' });
+		}
 		if (!(await send('rsvp', { session: app.open, answer }))) return;
 		app.render();
 		const now = mine(session(app.open));
@@ -157,6 +160,9 @@ export const actions = {
 		app.render();
 	},
 	session: id => openSession(session(id)),
+};
+export const forms = {
+	dropOut: () => saveForm('rsvp', { session: app.open, answer: 'out' }, "You're out"),
 };
 
 document.addEventListener('change', async e => {
