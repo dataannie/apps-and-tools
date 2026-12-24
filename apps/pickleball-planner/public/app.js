@@ -119,3 +119,4 @@ async function load() {
 	}
 }
 load();
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
