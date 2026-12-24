@@ -1,21 +1,14 @@
 import { $, btn, esc, toast } from './ui.js';
 import { app, send } from './state.js';
+import { box, openForm, removeButton, saveForm, secondTap, values } from './form.js';
 
 const byName = (a, b) => a.name.localeCompare(b.name);
 const member = id => app.S.group.members.find(m => m.id === id);
 
-/* Remove buttons need a second tap within a few seconds */
-let armed = '', timer;
-function disarm() {
-	clearTimeout(timer);
-	armed = '';
-}
-
 export function groupScreen() {
 	const { codes, members } = app.S.group;
 	const code = (which, label) => `<li><span>${label}: <b>${esc(codes[which])}</b></span>${btn('code', 'Change', 'link', which, `Change ${label.toLowerCase()} code`)}</li>`;
-	const remove = m => m.id === app.S.me.id ? '<span class="x"></span>'
-		: armed === m.id ? btn('remove', 'Remove?', 'x armed', m.id, `Tap again to remove ${m.name}`) : btn('remove', '&#10005;', 'x', m.id, `Remove ${m.name}`);
+	const remove = m => (m.id === app.S.me.id ? '<span class="x"></span>' : removeButton('remove', m.id, m.name));
 	return `<div class="card"><h2>Codes</h2><ul>${code('member', 'Member')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
 		<div class="card"><h2>Members (${members.length})</h2>${btn('member', 'Add a member', 'go')}
 		<ul>${[...members].sort(byName).map(m => `<li>${btn('member', esc(m.name), 'rename', m.id, `Rename ${m.name}`)}
@@ -24,20 +17,6 @@ export function groupScreen() {
 
 /* ---------- forms ---------- */
 let editing = {};
-function open(form, title, label, value, save, limit) {
-	$('form').innerHTML = `<form data-f="${form}"><h2>${title}</h2><label>${label}<input id="value" autocomplete="off" maxlength="${limit}" value="${esc(value)}"></label>
-		<div class="row">${btn('shut', 'Cancel', 'grow')}<button class="go grow">${save}</button></div></form>`;
-	$('form').showModal();
-	// Leave the keyboard closed until the box is tapped
-	$('form').focus();
-}
-
-async function save(path, body, done) {
-	if (!(await send(path, body))) return;
-	$('form').close();
-	app.render();
-	toast(done);
-}
 
 async function copy(text, done) {
 	try {
@@ -55,24 +34,15 @@ export const actions = {
 	invite: () => copy(`Join our pickleball group: ${location.origin}\nCode: ${app.S.group.codes.member}`, 'Invite copied'),
 	member: id => {
 		editing = { id };
-		open('member', id ? 'Rename member' : 'Add a member', 'First name or nickname', id ? member(id).name : '', 'Save', 24);
+		openForm('member', id ? 'Rename member' : 'Add a member', box('name', 'First name or nickname', id ? member(id).name : '', 'autocomplete="off" maxlength="24"'));
 	},
 	code: which => {
 		editing = { which };
-		open('newcode', `Change ${which} code`, 'Code', app.S.group.codes[which], 'Change code', 40);
+		openForm('newcode', `Change ${which} code`, box('code', 'Code', app.S.group.codes[which], 'autocomplete="off" autocapitalize="none" maxlength="40"'), 'Change code');
 	},
 	remove: async id => {
-		if (armed !== id) {
-			disarm();
-			armed = id;
-			timer = setTimeout(() => {
-				disarm();
-				if (app.tab === 'group' && app.S.group) app.render();
-			}, 3500);
-			return app.render();
-		}
+		if (!secondTap(id)) return;
 		const { name } = member(id);
-		disarm();
 		if (await send('members/remove', { id })) toast(`${name} removed`);
 		app.render();
 	},
@@ -80,11 +50,11 @@ export const actions = {
 
 export const forms = {
 	member: () => {
-		const { id } = editing, name = $('value').value;
+		const { id } = editing, { name } = values();
 		if (!name.trim()) return toast('Add a name');
-		return save(id ? 'members/rename' : 'members/add', { id, name }, id ? 'Saved' : `${name.trim()} added`);
+		return saveForm(id ? 'members/rename' : 'members/add', { id, name }, id ? 'Saved' : `${name.trim()} added`);
 	},
-	newcode: () => save('codes', { which: editing.which, code: $('value').value }, 'Code changed'),
+	newcode: () => saveForm('codes', { which: editing.which, ...values() }, 'Code changed'),
 };
 
 document.addEventListener('change', async e => {
