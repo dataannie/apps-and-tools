@@ -1,0 +1,57 @@
+# Gated release profile: a push to release/* deploys to pre-production, and a
+# push to main (a release or hotfix merge) deploys to production (issue #67).
+# Each deploy waits for the people required by the pre-production or
+# production environment (Settings > Environments). In the trunk profile this
+# does nothing; deploy.yml handles main.
+name: Framework gated deploy
+
+on:
+  push:
+    branches: ["release/**", main]
+
+concurrency:
+  group: gated-deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    outputs:
+      gated: ${{ steps.p.outputs.gated }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          if [ "$(python3 tools/framework.py config release_profile trunk)" = "gated" ]; then
+            echo "gated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "gated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: profile
+    if: needs.profile.outputs.gated == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'pre-production' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test
+        run: |
+          pip install pytest
+          pytest
+      - name: Build package
+        run: |
+          pip install build
+          python -m build --wheel
+      # Replace this step with your real deployment.
+      - name: Publish build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref_name == 'main' && 'production' || 'pre-production' }}-${{ github.sha }}
+          path: dist/*.whl

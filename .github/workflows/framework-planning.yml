@@ -1,0 +1,88 @@
+# Sprint planning (ceremony): posts the planning prep (velocity, candidate
+# stories and what each still needs) to the long-running "Sprint planning"
+# Discussion, ready for the product owner and /sprint-planning. It has no
+# schedule of its own:
+# - on demand: run it from the Actions tab, or let /sprint-planning do the prep
+# - scheduled: the project's planning.yml, which /setup writes from
+#   docs/framework/templates/planning.yml, calls it before each sprint
+# Does nothing when ceremony_planning is off in .framework.yml. Velocity and
+# estimates need project_number in .framework.yml and a FRAMEWORK_TOKEN secret
+# that can read the project. See docs/framework/ceremonies.md.
+name: Framework planning
+
+on:
+  workflow_call:
+    secrets:
+      FRAMEWORK_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  discussions: write
+
+concurrency:
+  group: framework-planning
+  cancel-in-progress: false
+
+jobs:
+  planning:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        run: |
+          if python3 tools/framework.py ceremony planning >/dev/null; then post=true; else post=false; fi
+          echo "post=$post" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.post == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOARD_TOKEN: ${{ secrets.FRAMEWORK_TOKEN }}
+        run: |
+          args=("$GITHUB_REPOSITORY")
+          project=$(python3 tools/framework.py config project_number)
+          if [ -n "$project" ] && [ -n "$BOARD_TOKEN" ]; then
+            if GH_TOKEN="$BOARD_TOKEN" gh project item-list "$project" --owner "$GITHUB_REPOSITORY_OWNER" --limit 500 --format json > "$RUNNER_TEMP/board.json"; then
+              args+=(--project-items "$RUNNER_TEMP/board.json")
+            else
+              echo "::warning::Couldn't read project $project, so the prep has no velocity or estimates."
+            fi
+          fi
+          python3 tools/framework.py planning "${args[@]}" > "$RUNNER_TEMP/planning.md"
+          printf '\nRun `/sprint-planning` in Claude Code for a proposed sprint goal and stories.\n' >> "$RUNNER_TEMP/planning.md"
+      - if: steps.gate.outputs.post == 'true'
+        uses: actions/github-script@v7
+        env:
+          SUMMARY_FILE: ${{ runner.temp }}/planning.md
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const TITLE = 'Sprint planning';
+            const body = require('fs').readFileSync(process.env.SUMMARY_FILE, 'utf8');
+            const { repository } = await github.graphql(
+              `query($owner: String!, $repo: String!) {
+                 repository(owner: $owner, name: $repo) {
+                   id
+                   discussions(first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id title } }
+                   discussionCategories(first: 25) { nodes { id name } }
+                 }
+               }`, { owner, repo });
+            const existing = repository.discussions.nodes.find(d => d.title === TITLE);
+            if (existing) {
+              await github.graphql(
+                `mutation($id: ID!, $body: String!) { addDiscussionComment(input: {discussionId: $id, body: $body}) { comment { id } } }`,
+                { id: existing.id, body });
+              return;
+            }
+            const category = repository.discussionCategories.nodes.find(c => c.name === 'General');
+            if (!category) {
+              core.setFailed("Discussions are off or there is no 'General' category. Turn on Discussions in the repository settings, then run this workflow again.");
+              return;
+            }
+            await github.graphql(
+              `mutation($repo: ID!, $category: ID!, $title: String!, $body: String!) {
+                 createDiscussion(input: {repositoryId: $repo, categoryId: $category, title: $title, body: $body}) { discussion { id } }
+               }`,
+              { repo: repository.id, category: category.id, title: TITLE,
+                body: 'This discussion holds the sprint planning prep and the plan for each sprint.\n\n' + body });

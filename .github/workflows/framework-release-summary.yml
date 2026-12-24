@@ -1,0 +1,58 @@
+# Gated release profile: comments on a release/* to main pull request with
+# every story and Task in the release, so the product owner can see what is
+# shipping (issue #67). In the trunk profile this does nothing.
+name: Framework release summary
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  summary:
+    if: startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "profile=$(python3 tools/framework.py config release_profile trunk)" >> "$GITHUB_OUTPUT"
+      - if: steps.p.outputs.profile == 'gated'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const marker = '<!-- framework-release-summary -->';
+            const commits = await github.paginate(github.rest.pulls.listCommits, { owner, repo, pull_number: pr.number, per_page: 100 });
+            const prs = new Map();
+            for (const c of commits) {
+              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ owner, repo, commit_sha: c.sha });
+              for (const p of data) if (p.merged_at && p.base.ref === pr.head.ref) prs.set(p.number, p);
+            }
+            const stories = new Map();
+            for (const p of prs.values()) {
+              const body = p.body ?? '';
+              const part = [...body.matchAll(/\bpart of\s+#(\d+)/gi)].map(m => Number(m[1]));
+              const tasks = [...body.matchAll(/\bcloses?\s+#(\d+)/gi)].map(m => Number(m[1]));
+              for (const s of part.length ? part : [0]) {
+                const e = stories.get(s) ?? { prs: [], tasks: [] };
+                e.prs.push(p.number); e.tasks.push(...tasks);
+                stories.set(s, e);
+              }
+            }
+            const lines = [marker, `### In this release (\`${pr.head.ref}\`)`, ''];
+            if (!stories.size) lines.push('No merged story pull requests found in this release branch.');
+            for (const [s, e] of stories) {
+              lines.push(`- ${s ? '#' + s : 'No story'}: PR ${e.prs.map(n => '#' + n).join(', ')}` +
+                (e.tasks.length ? `, Tasks ${[...new Set(e.tasks)].map(n => '#' + n).join(', ')}` : ''));
+            }
+            lines.push('', 'Set the **Release** field on each story to this release. Stories stay open until the product owner accepts them.');
+            const body = lines.join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: pr.number, per_page: 100 });
+            const mine = comments.find(c => c.body?.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });

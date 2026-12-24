@@ -1,0 +1,22 @@
+# The backlog grooming schedule. This file belongs to the project, so framework
+# upgrades never change it. It runs once a week; the report is only posted when
+# the last one is grooming_every_sprints weeks old (set in .framework.yml).
+# /setup writes it with the team's day, time and timezone. GitHub moves the run
+# for daylight saving. Days are cron days of the week (0 is Sunday).
+# Delete this file to stop the scheduled report.
+name: Backlog grooming
+
+on:
+  schedule:
+    - cron: "0 9 * * 3"
+      timezone: "Australia/Brisbane"
+
+permissions:
+  contents: read
+  issues: read
+  discussions: write
+
+jobs:
+  grooming:
+    uses: ./.github/workflows/framework-grooming.yml
+    secrets: inherit

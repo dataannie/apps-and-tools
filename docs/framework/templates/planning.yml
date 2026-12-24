@@ -1,0 +1,21 @@
+# The sprint planning schedule. This file belongs to the project, so framework
+# upgrades never change it. /setup writes it with the team's day, time and
+# timezone, usually the last working day before a sprint starts. GitHub moves
+# the run for daylight saving. Days are cron days of the week (0 is Sunday).
+# Delete this file to stop the scheduled prep.
+name: Sprint planning
+
+on:
+  schedule:
+    - cron: "0 15 * * 5"
+      timezone: "Australia/Brisbane"
+
+permissions:
+  contents: read
+  issues: read
+  discussions: write
+
+jobs:
+  planning:
+    uses: ./.github/workflows/framework-planning.yml
+    secrets: inherit

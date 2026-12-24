@@ -1,0 +1,112 @@
+# Checks weekly for new framework releases and announces them (issue #46).
+#
+# For every release newer than docs/framework/VERSION it opens one issue,
+# "Upgrade framework to vX.Y.Z", with the release's ways-of-working impact.
+#   pinned:   that's all. A human assesses it and runs Framework upgrade.
+#   tracking: once a minor or patch release has been out for notice_days,
+#             it also opens the upgrade pull request. Majors stay manual.
+# Nothing changes in the project until a human merges a pull request.
+name: Framework check
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: framework-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.announce.outputs.target }}
+    env:
+      GH_TOKEN: ${{ secrets.FRAMEWORK_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Announce new releases
+        id: announce
+        run: |
+          set -euo pipefail
+          fw() { python tools/framework.py "$@"; }
+          if [ "$(fw is-framework-repo "$GITHUB_REPOSITORY")" = true ]; then
+            echo "This is the framework repo itself; nothing to check."; exit 0
+          fi
+          source="$(fw config source)"
+          mode="$(fw config mode --default pinned)"
+          notice="$(fw config notice_days --default 7)"
+          parent="$(fw config upgrade_parent)"
+          installed="$(cat docs/framework/VERSION 2>/dev/null || echo 0.0.0)"
+          echo "Installed v$installed from $source, mode $mode, notice $notice days"
+
+          gh release list --repo "$source" --exclude-drafts --exclude-pre-releases --limit 100 \
+            --json tagName,publishedAt > "$RUNNER_TEMP/releases.json"
+          gh label create framework-upgrade --force --color 5319e7 --description "A framework release to assess or adopt" > /dev/null
+
+          for tag in $(jq -r '.[].tagName' "$RUNNER_TEMP/releases.json"); do
+            version="${tag#v}"
+            fw newer "$installed" "$version" || continue
+            title="Upgrade framework to v$version"
+            if [ -n "$(gh issue list --state all --label framework-upgrade --json title --jq "map(select(.title == \"$title\"))[0].title // empty")" ]; then
+              continue
+            fi
+            kind="$(fw kind "$installed" "$version")"
+            published="$(jq -r --arg t "$tag" '.[] | select(.tagName == $t) | .publishedAt[:10]' "$RUNNER_TEMP/releases.json")"
+            if [ "$mode" = tracking ] && [ "$kind" != major ] && [ "$kind" != "first install" ]; then
+              due="$(date -u -d "$published + $notice days" +%Y-%m-%d)"
+              next="This project tracks framework releases. The upgrade pull request opens on or after **$due** ($notice days after the release). Read the impact below before then; a human still reviews and merges it."
+            else
+              next="Nothing changes until someone assesses this release and runs the **Framework upgrade** workflow (Actions tab) with version \`$version\`. That opens a pull request for review."
+            fi
+            {
+              echo "Framework **v$version** was released on $published ($kind from v$installed). [Release notes](https://github.com/$source/releases/tag/$tag)"
+              echo
+              echo "$next"
+              echo
+              echo "## Ways of working impact"
+              echo
+              gh release view "$tag" --repo "$source" --json body --jq .body | sed 's/^### /#### /'
+              echo
+              echo "## To assess"
+              echo
+              echo "- [ ] Who is affected, and what changes for them"
+              echo "- [ ] Whether any decision rights or approvals change"
+              echo "- [ ] Local edits to framework files that the upgrade would overwrite (listed on the upgrade pull request)"
+              echo "- [ ] When to tell the team"
+            } > "$RUNNER_TEMP/body.md"
+            issue="$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@"$RUNNER_TEMP/body.md" -f type=Task -f 'labels[]=framework-upgrade' --jq .number \
+              || gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@"$RUNNER_TEMP/body.md" -f 'labels[]=framework-upgrade' --jq .number)"
+            echo "Opened #$issue: $title"
+            if [ -n "$parent" ]; then
+              id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .id)"
+              gh api "repos/$GITHUB_REPOSITORY/issues/$parent/sub_issues" -F sub_issue_id="$id" > /dev/null || echo "Couldn't link #$issue to #$parent"
+            fi
+          done
+
+          if [ "$mode" = tracking ]; then
+            target="$(fw tracking-target "$installed" "$notice" < "$RUNNER_TEMP/releases.json")"
+            # A pull request for this version that was closed unmerged means the
+            # team said no; don't open it again.
+            if [ -n "$target" ] && [ -z "$(gh pr list --state all --search "\"upgrade framework to v$target\" in:title" --json number --jq '.[0].number // empty')" ]; then
+              echo "Tracking: opening the upgrade to v$target"
+              echo "target=$target" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+  upgrade:
+    needs: check
+    if: needs.check.outputs.target != ''
+    uses: ./.github/workflows/framework-upgrade.yml
+    with:
+      version: ${{ needs.check.outputs.target }}
+    secrets: inherit

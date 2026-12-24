@@ -1,0 +1,21 @@
+# The daily standup schedule. This file belongs to the project, so framework
+# upgrades never change it. /setup writes it with the team's hour and timezone;
+# GitHub moves the run for daylight saving. The days are cron days of the
+# week (0 is Sunday): 1-5 is Monday to Friday, 2,4 is Tuesday and Thursday.
+# Delete this file to stop the scheduled standup.
+name: Standup
+
+on:
+  schedule:
+    - cron: "0 8 * * 1-5"
+      timezone: "Australia/Brisbane"
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  discussions: write
+
+jobs:
+  standup:
+    uses: ./.github/workflows/framework-standup.yml
