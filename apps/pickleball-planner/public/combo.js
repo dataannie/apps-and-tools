@@ -2,7 +2,8 @@ import { $, btn, esc } from './ui.js';
 
 /* A search box with a drop-down list. Only one shows at a time.
    lists has a function for each kind of list. It takes what is typed and returns the options as
-   { text, a, i }, where a tap runs the action a with the value i. fresh marks an option that adds a new name. */
+   { text, a, i }, where a tap runs the action a with the value i. fresh marks an option that adds a new name.
+   note marks a line that can't be tapped, and goes last. */
 export const lists = {};
 
 export const combo = (kind, label, value = '') => `<div class="combo"><label for="name">${label}</label>
@@ -10,10 +11,11 @@ export const combo = (kind, label, value = '') => `<div class="combo"><label for
 	<div class="options" id="names"></div></div>`;
 
 const typed = () => $('name').value.trim().toLowerCase();
-const options = () => lists[$('name').dataset.list]($('name').value);
+const lines = () => lists[$('name').dataset.list]($('name').value);
+const options = () => lines().filter(o => !o.note);
 
 function draw() {
-	$('names').innerHTML = options().map(o => btn(o.a, esc(o.text), '', o.i)).join('') || `<p class="soft">${typed() ? 'No match' : 'Type a name'}</p>`;
+	$('names').innerHTML = lines().map(o => (o.note ? `<p class="soft">${esc(o.text)}</p>` : btn(o.a, esc(o.text), '', o.i))).join('') || `<p class="soft">${typed() ? 'No match' : 'Type a name'}</p>`;
 	$('name').setAttribute('aria-expanded', 'true');
 }
 export function closeList() {

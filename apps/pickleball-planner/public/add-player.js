@@ -14,6 +14,7 @@ lists.add = typed => {
 		...(guest ? [{ text: 'Guest (you pay)', a: 'who', i: 'guest' }] : []),
 		...list.filter(n => !signedUp(n.id)).map(n => ({ text: n.name, a: 'who', i: 'member:' + n.id })),
 		...(add && organiser() ? [{ text: `Add "${add}"`, a: 'who', i: 'name:' + add, fresh: true }] : []),
+		...(typed.trim() ? list.filter(n => signedUp(n.id)).map(n => ({ text: `${n.name} is already signed up`, note: true })) : []),
 	];
 };
 
