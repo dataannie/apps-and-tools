@@ -6,6 +6,8 @@ import { addPlayer, approve, removePlayer, rsvp, waive } from './players.js';
 import { cancelSession, restoreSession, saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
+import { calendarFile } from '../public/event.js';
+import { now } from '../public/dates.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -39,8 +41,8 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	needOrganiser(who);
 	const saved = await run({ db, env, who, body: await readBody(request) });
 	// The change can affect the person making it, such as a new name
-	const now = await signedIn(db, request);
-	return inGroup && now?.role === 'organiser' ? showGroup({ db, env, who: now }) : json({ ...(await all(db, env, now)), saved });
+	const after = await signedIn(db, request);
+	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, who: after }) : json({ ...(await all(db, env, after)), saved });
 };
 
 /* A change any member can make */
@@ -49,8 +51,20 @@ const own = run => async ({ db, env, request, who }) => {
 	return json({ ...(await all(db, env, who)), saved });
 };
 
+/* An iPhone opens this file as an entry to add to its calendar */
+async function calendar({ db, request, who }) {
+	if (!who?.me) throw new Oops(401, 'Enter the code first');
+	const { origin, searchParams } = new URL(request.url), id = searchParams.get('session');
+	const session = (await sessions(db)).find(s => s.id === id && !s.cancelled);
+	if (!session) throw new Oops(404, 'Session not found');
+	return new Response(calendarFile(session, `${origin}/#session-${id}`, now()), {
+		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="pickleball.ics"', 'Cache-Control': 'no-store' },
+	});
+}
+
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
+	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
 		return json(await all(db, env, who), 200, { 'Set-Cookie': cookie });

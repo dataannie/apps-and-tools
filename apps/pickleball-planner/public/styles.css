@@ -15,6 +15,7 @@ main{max-width:1200px;margin:auto;padding:0 16px 32px;display:grid;gap:20px}
 h2{font-size:16px;font-weight:700;line-height:1.5;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25;cursor:pointer}
+.btn{display:inline-grid;place-items:center;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font-weight:700;line-height:1.25;text-align:center;text-decoration:none}
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
 .link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:14px;font-weight:400;color:var(--court);text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
