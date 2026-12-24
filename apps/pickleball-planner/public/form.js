@@ -25,13 +25,13 @@ export function redraw(draw) {
 }
 export const values = () => Object.fromEntries(new FormData($('form').querySelector('form')));
 
-/* then runs before the page is drawn again */
+/* done is the message to show, or a function that returns it. then runs before the page is drawn again */
 export async function saveForm(path, body, done, then) {
 	if (!(await send(path, body))) return;
 	then?.();
 	$('form').close();
 	app.render();
-	toast(done);
+	toast(typeof done === 'function' ? done() : done);
 }
 
 /* Remove buttons need a second tap within a few seconds */

@@ -1,6 +1,6 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
-import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
+import { addMember, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
 import { addPlayer, approve, removePlayer, rsvp } from './players.js';
 import { saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
@@ -22,7 +22,7 @@ function prepare(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
+	if (who?.me) Object.assign(reply, { members: await members(db), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
 	if (who?.me && who.role === 'organiser') reply.venues = await venues(db);
 	return reply;
 }

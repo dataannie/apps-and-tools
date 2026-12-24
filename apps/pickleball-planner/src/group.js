@@ -8,6 +8,9 @@ export function needOrganiser(who) {
 	if (who.role !== 'organiser' || !who.me) throw new Oops(403, 'Only organisers can do that');
 }
 
+/* Everyone's name, for adding players */
+export const members = async db => (await db.prepare('SELECT id, name FROM members WHERE removed = 0').all()).results;
+
 /* What the Group tab shows. Only ever sent to organisers. */
 export async function group(db, env) {
 	const { results } = await db.prepare('SELECT id, name, organiser FROM members WHERE removed = 0').all();

@@ -24,6 +24,7 @@ So far, people can join, vote on times and RSVP, and organisers can set up the g
 - **Votes.** Organisers can offer 2 to 6 times, with or without a venue, and members answer Yes or No to each one. Changing a time clears its votes.
 - **Locking in.** When an organiser locks in a time, the Yes voters become players in the order they voted, up to the player limit. The rest are pending.
 - **RSVPs.** Members answer In or Out. When a session is full, or others are already pending, In means pending. An organiser approves pending players when there is a spot. Changing the player limit never moves or removes anyone.
+- **Guests and other members.** Anyone signed up can add guests, and any member can add another member. Each guest takes one spot and leaves if their host does. Organisers can also add someone new, remove players, and see the latest changes to each session.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
