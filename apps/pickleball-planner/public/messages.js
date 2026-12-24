@@ -7,7 +7,7 @@ const place = ({ venue }) => [venue.name, venue.address].filter(Boolean).join(',
 const times = v => v.times.map(t => `- ${showDay(t.start)}, ${showTime(t.start)}`).join('\n');
 const at = v => (v.venue ? ` at ${v.venue.name}` : '');
 const reason = text => (text ? `\nReason: ${text}` : '');
-const by = s => (today() > s.by ? '' : ` by ${showDay(s.by)}`);
+const by = s => (!s.by || today() > s.by ? '' : ` by ${showDay(s.by)}`);
 const toPay = s => payers(s).filter(p => !p.paid).map(p => p.name).join(', ');
 
 /* Messages for the group chat. x is a session, or a vote for the vote messages. */

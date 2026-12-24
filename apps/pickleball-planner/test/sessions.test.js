@@ -16,9 +16,11 @@ async function hall() {
 test('an organiser creates a session and members can see it', async () => {
 	const { env, jo, plan } = await hall(), sam = await join(env, 'Sam');
 	const { saved, sessions } = await jo.post('sessions/save', plan);
+	const { players } = sessions[0];
+	assert.deepEqual(players.map(p => p.name), ['Jo']);
 	assert.deepEqual(sessions, [{
 		id: saved, start: plan.start, hours: 2, courts: 2, limit: 12, rate: 25, notice: 36, by: plan.by, finalised: false, cancelled: false, reason: '',
-		venue: { id: plan.venue, name: 'Example Hall', address: '1 Sample St, Brisbane QLD' }, players: [], pending: [], out: [], late: [], paid: [], changes: ['Jo created the session'],
+		venue: { id: plan.venue, name: 'Example Hall', address: '1 Sample St, Brisbane QLD' }, players, pending: [], out: [], late: [], paid: [], changes: ['Jo created the session'],
 	}]);
 	const [{ changes, ...seen }] = sessions;
 	assert.deepEqual(changes, ['Jo created the session']);
@@ -97,9 +99,18 @@ test('every detail has to make sense', async () => {
 	const { jo, plan } = await hall();
 	for (const x of [
 		{ start: day(-1) + 'T09:00' }, { start: 'soon' }, { start: null }, { venue: 'x' }, { venue: '' }, { courts: 0 }, { courts: 1.5 }, { courts: 21 }, { hours: 1.5 }, { hours: 13 },
-		{ limit: 0 }, { limit: '' }, { limit: 201 }, { rate: '' }, { rate: -1 }, { by: '' }, { by: day(-1) }, { by: day(11) },
+		{ limit: 0 }, { limit: '' }, { limit: 201 }, { rate: '' }, { rate: -1 }, { by: 'soon' }, { by: day(-1) }, { by: day(11) },
 	]) assert.equal((await jo.post('sessions/save', { ...plan, ...x })).status, 400, JSON.stringify(x));
 	assert.equal((await jo.post('sessions/save', { ...plan, id: 'x' })).status, 404);
 	assert.deepEqual((await jo.me()).sessions, []);
 	assert.equal((await jo.post('sessions/save', { ...plan, courts: 1, limit: 8, rate: 0, by: day(10) })).status, 200);
+});
+
+test('whoever creates a session is In, and stays Out after choosing that', async () => {
+	const { env, jo, plan } = await hall();
+	await join(env, 'Kat');
+	const { saved: id, sessions } = await jo.post('sessions/save', plan);
+	assert.deepEqual([sessions[0].players.map(p => p.name), sessions[0].pending], [['Jo'], []]);
+	await jo.post('rsvp', { session: id, answer: 'out' });
+	assert.deepEqual((await jo.post('sessions/save', { ...plan, id, courts: 1 })).sessions[0].players, []);
 });

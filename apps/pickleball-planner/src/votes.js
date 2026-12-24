@@ -1,3 +1,4 @@
+import { known } from './venues.js';
 import { Oops } from './http.js';
 import { isTime, now } from '../public/dates.js';
 
@@ -25,7 +26,7 @@ export async function votes(db, me) {
 		const own = times.filter(o => o.session_id === s.id), ids = new Set(own.map(o => o.id));
 		return {
 			id: s.id,
-			venue: s.venue_id && { id: s.venue_id, name: s.name, address: s.address, rate: s.rate_cents / 100, notice: s.notice_hours },
+			venue: s.venue_id && { id: s.venue_id, name: s.name, address: s.address, rate: s.rate_cents / 100, notice: known(s.notice_hours) },
 			times: own.map(time),
 			voted: new Set(answers.filter(a => ids.has(a.option_id)).map(a => a.id)).size,
 		};

@@ -43,3 +43,7 @@ test('only real dates and times are accepted', () => {
 	for (const s of ['2027-02-30', '2027-13-01', '', null, 20270101, '2027-01-01T09:00']) assert.ok(!isDate(s), String(s));
 	for (const s of ['2027-02-30T09:00', '2027-01-01T24:00', '2027-01-01T09:60', '2027-01-01', undefined]) assert.ok(!isTime(s), String(s));
 });
+
+test('with no known notice, there is no day to call or RSVP by', () => {
+	assert.deepEqual([callDay('2027-01-02T09:00', null), rsvpBy('2027-01-02T09:00', null)], ['', '']);
+});

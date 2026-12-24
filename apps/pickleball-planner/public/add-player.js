@@ -1,9 +1,9 @@
 import { $, search, toast } from './ui.js';
-import { app, organiser } from './state.js';
+import { app } from './state.js';
 import { closeList, combo, lists } from './combo.js';
 import { openForm, saveForm } from './form.js';
 
-/* The Add player form. who is what gets sent for the option picked: a guest, a member or a new name. */
+/* The form for adding players. who is what gets sent for the option picked: a guest, a member or a new name. */
 let who = null;
 const session = () => app.S.sessions.find(s => s.id === app.open);
 
@@ -13,14 +13,15 @@ lists.add = typed => {
 	return [
 		...(guest ? [{ text: 'Guest (you pay)', a: 'who', i: 'guest' }] : []),
 		...list.filter(n => !signedUp(n.id)).map(n => ({ text: n.name, a: 'who', i: 'member:' + n.id })),
-		...(add && organiser() ? [{ text: `Add "${add}"`, a: 'who', i: 'name:' + add, fresh: true }] : []),
+		...(add ? [{ text: `Add "${add}"`, a: 'who', i: 'name:' + add, fresh: true }] : []),
+		...(typed.trim() ? list.filter(n => signedUp(n.id)).map(n => ({ text: `${n.name} is already signed up`, note: true })) : []),
 	];
 };
 
 export const actions = {
 	addPlayer: () => {
 		who = null;
-		openForm('player', 'Add player', combo('add', 'Player'), 'Add');
+		openForm('player', 'Add other players', combo('add', 'Player'), 'Add');
 	},
 	who: i => {
 		const at = i.indexOf(':'), kind = at < 0 ? i : i.slice(0, at), value = i.slice(at + 1);
@@ -31,7 +32,14 @@ export const actions = {
 };
 export const forms = {
 	player: async () => {
-		if (!who) return toast('Choose a player');
+		if (!who) {
+			// Nothing was tapped in the list, so go by what is typed
+			const typed = $('name').value.trim(), found = lists.add(typed), known = found.filter(o => !o.fresh && !o.note);
+			const exact = known.find(o => o.text.toLowerCase() === typed.toLowerCase()), fresh = found.find(o => o.fresh), note = found.find(o => o.note);
+			const pick = exact ?? (known.length ? null : fresh);
+			if (!pick) return toast(note && !known.length ? note.text : 'Choose a player');
+			actions.who(pick.i);
+		}
 		const name = who.guest ? 'Your guest' : $('name').value;
 		await saveForm('players/add', { session: app.open, ...who }, () => `${name} is ${app.S.saved === 'in' ? 'in' : 'pending'}`);
 	},

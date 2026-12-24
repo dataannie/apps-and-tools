@@ -5,7 +5,7 @@ import { app, send } from './state.js';
 export const box = (n, label, value = '', more = 'autocomplete="off"') =>
 	`<label>${label}<input name="${n}" value="${esc(value)}" ${more}></label>`;
 /* Opens the phone's number pad */
-export const number = (n, label, value, mode = 'decimal') => box(n, label, value, `inputmode="${mode}" autocomplete="off" maxlength="7"`);
+export const number = (n, label, value, mode = 'decimal', more = '') => box(n, label, value, `inputmode="${mode}" autocomplete="off" maxlength="7" ${more}`);
 
 /* Open a form. name says which entry of FORMS saves it, and keep is the button that closes it. */
 export function openForm(name, title, boxes, save = 'Save', { keep = 'Cancel', look = 'go' } = {}) {

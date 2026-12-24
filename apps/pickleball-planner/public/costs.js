@@ -1,8 +1,9 @@
-import { today } from './dates.js';
+import { isPast, today } from './dates.js';
 
 /* Splitting the court cost. Amounts are in cents, and shares round up to the next 5 cents. */
 export const total = s => Math.round(s.courts * s.hours * s.rate * 100);
-export const closed = s => today() > s.by;
+/* RSVPs close after the RSVP-by date or, without one, when the session ends */
+export const closed = s => (s.by ? today() > s.by : isPast(s));
 /* Dropped out late, and still owes a share */
 export const owes = p => p.released === '';
 const owers = s => [...s.players, ...s.late.filter(owes)];
@@ -11,6 +12,9 @@ const split = (s, n) => (n ? Math.ceil(total(s) / n / 5) * 5 : 0);
 export const share = s => split(s, owers(s).length);
 /* Until RSVPs close, the price with every spot taken */
 export const quote = s => (s.finalised || closed(s) ? share(s) : split(s, Math.max(s.limit, owers(s).length)));
+
+/* Until RSVPs close, the price with the players so far. Nothing if nobody is in, or it's the same as the full price. */
+export const current = s => (!s.finalised && !closed(s) && share(s) !== quote(s) ? share(s) : 0);
 
 /* Everyone who pays, with how many shares they pay for. A guest's share goes to their host. */
 export function payers(s) {

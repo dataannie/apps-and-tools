@@ -53,12 +53,12 @@ async function enter(db, session, member, guest) {
 	return meta.changes ? (await db.prepare('SELECT status FROM rsvps WHERE id = ?').bind(id).first()).status : '';
 }
 
-/* Take players out. Someone who was In is late once RSVPs have closed. Returns how many people left. */
+/* Take players out. Someone who was In is late once the RSVP date, if there is one, has passed. Returns how many people left. */
 async function leave(db, session, which, value) {
 	const { meta } = await db.prepare(
 		`UPDATE rsvps SET late = CASE status WHEN 'in' THEN ?1 ELSE late END, released = CASE status WHEN 'in' THEN '' ELSE released END, status = 'out'
 		WHERE session_id = ?2 AND ${which} = ?3 AND status <> 'out'`,
-	).bind(today() > session.by ? 1 : 0, session.id, value).run();
+	).bind(session.by && today() > session.by ? 1 : 0, session.id, value).run();
 	return meta.changes;
 }
 const withGuests = n => (n > 2 ? ' with their guests' : n > 1 ? ' with their guest' : '');
@@ -84,10 +84,7 @@ export async function addPlayer(db, who, { session, guest, member, name }) {
 	const organiser = needName(who), s = await openSession(db, session, organiser);
 	let player = who.me;
 	if (!guest) {
-		if (name !== undefined) {
-			if (!organiser) throw new Oops(403, 'Only organisers can do that');
-			member = await addMember(db, name);
-		}
+		if (name !== undefined) member = await addMember(db, name);
 		player = await db.prepare('SELECT id, name FROM members WHERE id = ? AND removed = 0').bind(String(member)).first();
 		if (!player) throw new Oops(404, 'That name is no longer listed');
 	}

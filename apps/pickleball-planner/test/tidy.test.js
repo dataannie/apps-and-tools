@@ -15,7 +15,7 @@ test('sessions are deleted after six months, with everything in them', async () 
 	await db.prepare('UPDATE sessions SET starts_at = ? WHERE id = ?').bind(ago(5), recent).run();
 	await tidy(db);
 	assert.deepEqual((await jo.me()).sessions.map(s => s.id), [recent]);
-	assert.equal(await count(db, 'rsvps'), 0);
+	assert.deepEqual((await db.prepare('SELECT session_id FROM rsvps').all()).results.map(r => r.session_id), [recent]);
 	assert.equal(await count(db, 'changes'), 1);
 	assert.equal(await count(db, 'members'), 2);
 });

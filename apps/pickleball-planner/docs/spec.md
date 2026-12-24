@@ -42,6 +42,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - The venue list includes "Add new venue". Typing a name shows Google Maps suggestions that fill in the name and address, and an address can also be typed by hand. Saving it selects the venue and keeps everything already filled in.
 - Tapping a number opens the phone's number pad with the old value selected. This covers courts, hours, player limit and price.
 - Dates and times read "Mon 28 Dec, 6:30pm-8:30pm". Minutes and am or pm always show.
+- The organiser who creates a session is In by default and can change to Out. A session locked in from a vote uses the votes instead.
 - The price per court hour fills in from the venue and can be changed for one session. Later changes to the venue's price or notice do not affect sessions already created.
 
 ### Editing a session
@@ -64,10 +65,12 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 
 RSVPs close at the end of the day before the last full weekday to call the venue. The date is worked out from the venue's cancellation notice, and the organiser can change it.
 
+- The cancellation notice is optional, since some venues' is unknown. Without one, there is no calling day and no suggested RSVP-by date.
 - Venue deadline = session start minus the notice in hours.
 - The calling day is the last weekday before the deadline. The deadline day itself counts only if the deadline is 5 pm or later.
 - Public holidays are not considered, so the organiser adjusts the date by hand around them.
 - If the calculated date has already passed, it is left blank for the organiser to pick.
+- The date is optional. Without one, nobody is late, and the organiser can finalise the cost once the session is over.
 - Organisers see the calling day and venue deadline on the session page.
 
 | Session | Notice | Last day to call | RSVP by |
@@ -85,7 +88,7 @@ RSVPs close at the end of the day before the last full weekday to call the venue
 - Raising the limit moves nobody automatically. The app suggests pending players in the order they joined, and the organiser approves them.
 - When a confirmed player drops out, the app suggests the first pending player. The organiser can approve them or choose someone else.
 - Lowering the limit removes nobody. The app shows how many players the session is over by.
-- Any member can add a guest or another group member from a searchable drop-down. An added member pays their own share, and the organiser's recent changes show who added them.
+- Any member can add a guest, another group member or someone new from a searchable drop-down. Someone new joins the members list too. An added member pays their own share, and the organiser's recent changes show who added them.
 - Each guest takes one spot and can be pending separately from their host.
 
 ### Who owes after dropping out
@@ -107,7 +110,7 @@ The end of the RSVP-by date is the cutoff.
 - A host pays for their guests.
 - Example: 2 courts × 2 hours × $25 an hour = $100. Split between 12 players, that is $8.35 each.
 - Waiving a charge spreads that share across everyone else. The organiser sees the new amount straight away and can undo it.
-- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full". After that it shows the real split as an estimate until the organiser finalises it.
+- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". After that it shows the real split as an estimate until the organiser finalises it.
 
 ## Screens
 
@@ -131,7 +134,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
 - Main buttons are at least 44px tall. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
-- Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the member code, and to organisers in Add player.
+- Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the member code, and to everyone in Add other players. Names already in the session show as already signed up.
 - A session's Message, Copy link and Edit buttons sit together in that order. Members see Copy link only.
 
 ## Messages and calendar
