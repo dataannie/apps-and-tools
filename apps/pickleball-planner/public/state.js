@@ -3,8 +3,9 @@ import { toast } from './ui.js';
 
 /* S is what the server last sent: S.role is the code that was used, S.me the name picked, S.names the
    names it can pick from, and S.group the Group tab. step is the join step shown over a tab: '', 'code' or 'name'.
-   open is the id of the session or vote being looked at. */
-export const app = { S: null, step: '', tab: 'sessions', open: '', render() {} };
+   open is the id of the session or vote being looked at. hosting is the id of the hosted session being looked at,
+   and full is whether it fills the screen. */
+export const app = { S: null, step: '', tab: 'sessions', open: '', hosting: '', full: false, render() {} };
 
 export const memberView = () => localStorage.getItem('view') === 'member';
 export const organiser = () => app.S.role === 'organiser' && !memberView();
@@ -50,6 +51,8 @@ async function refresh() {
 		return;
 	}
 	app.tab = 'sessions';
+	app.hosting = '';
+	app.full = false;
 	for (const d of document.querySelectorAll('dialog[open]')) d.close();
 	app.render();
 }

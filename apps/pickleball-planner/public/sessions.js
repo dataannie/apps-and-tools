@@ -10,6 +10,7 @@ import { called, ordered, playerLines } from './players.js';
 import { copy, shareButtons } from './share.js';
 import { votePage } from './votes.js';
 import { openSession } from './session-form.js';
+import { hostButton } from './host.js';
 
 const session = id => app.S.sessions.find(s => s.id === id);
 const when = s => `${showDay(s.start)}, <span class="nowrap">${showRange(s)}</span>`;
@@ -86,6 +87,7 @@ function page(s) {
 	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit && call ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${shareButtons(choices(s), edit ? btn('session', 'Edit', '', s.id) : '', open ? calendarButton(s) : '')}
+		${hostButton(s)}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
 		${names('Players', s, ordered(s.players), remove, organiser() && open && s.players.length ? btn('copyPlayers', 'Copy player list') : '')}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
@@ -103,7 +105,12 @@ const go = id => {
 };
 export const actions = {
 	open: go,
-	back: () => go(''),
+	back: () => {
+		if (!app.hosting) return go('');
+		app.hosting = '';
+		app.render();
+		scrollTo(0, 0);
+	},
 	rsvp: async answer => {
 		const s = session(app.open), before = mine(s), own = s.players.filter(p => p.id === app.S.me.id).length;
 		if (answer === 'out' && own && closed(s)) {

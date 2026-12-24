@@ -2,13 +2,15 @@ import { $ } from './ui.js';
 import { app, joining } from './state.js';
 import { at } from './calendar.js';
 import { hideCalendar } from './session-form.js';
+import { leaveFull } from './host-full.js';
 
-/* The phone's back button. Each open layer (a session or tab, then a form, then a calendar or clock) has one
+/* The phone's back button. Each open layer (a session or tab, its courts, full screen, a form, then a calendar or clock) has one
    entry in the browser's history, so Back closes the top layer instead of leaving the app. */
 let depth = 0, ours = false, timer;
 
 const calendar = () => $('form').open && at.box;
 const layers = () => (app.S?.me && (app.step || app.open || app.tab !== 'sessions') ? 1 : 0)
+	+ (app.hosting ? 1 : 0) + (app.full ? 1 : 0)
 	+ ($('form').open || $('menu').open ? 1 : 0) + ($('clock').open || calendar() ? 1 : 0);
 
 function closeTop() {
@@ -17,6 +19,8 @@ function closeTop() {
 	if ($('form').open) return $('form').close();
 	if ($('menu').open) return $('menu').close();
 	if (joining()) app.step = '';
+	else if (app.full) return leaveFull();
+	else if (app.hosting) app.hosting = '';
 	else if (app.open) app.open = '';
 	else app.tab = 'sessions';
 	app.render();

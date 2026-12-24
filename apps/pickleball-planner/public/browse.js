@@ -4,6 +4,7 @@ import { addMonths, isPast, monthDays, showDay, showMonth, today } from './dates
 import { card, owing, wasIn, signedUp } from './sessions.js';
 import { openSession } from './session-form.js';
 import { voteCard } from './votes.js';
+import { hostedNow, hostedPast } from './host.js';
 
 /* The Sessions tab, as a list or a month. day is the date picked in the month. */
 let view = 'list', filter = 'on', month = today().slice(0, 7), day = today();
@@ -19,16 +20,16 @@ const none = text => `<p class="soft">${text}</p>`;
 
 export function browseScreen() {
 	const choice = (id, text) => `<button type="button" data-a="show" data-i="${id}" class="${view === id ? 'on' : ''}" aria-pressed="${view === id}">${text}</button>`;
-	return `<div class="stack">${organiser() ? btn('session', 'New session', 'go') : ''}
+	return `<div class="stack">${organiser() ? `<div class="share">${btn('session', 'New session', 'go')}${btn('hostAdHoc', 'Host ad hoc session')}</div>` : ''}
 		<div class="switch" role="group" aria-label="View">${choice('list', 'List')}${choice('month', 'Calendar')}</div>${view === 'list' ? list() : monthView()}</div>`;
 }
 
 function list() {
 	const { sessions, votes } = app.S, past = sessions.filter(isPast).reverse(), next = sessions.filter(s => !isPast(s));
 	const options = Object.entries(FILTERS).map(([id, [name]]) => `<option value="${id}" ${filter === id ? 'selected' : ''}>${name}</option>`).join('');
-	return `<h2>Upcoming</h2>${next.map(card).join('') || none('No sessions yet')}
+	return `${hostedNow()}<h2>Upcoming</h2>${next.map(card).join('') || none('No sessions yet')}
 		${votes.length ? `<h2>Vote on a time</h2>${votes.map(voteCard).join('')}` : ''}
-		${past.length ? `<div class="ends"><h2>Past</h2><select id="filter" aria-label="Show past sessions">${options}</select></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('None')}` : ''}`;
+		${past.length ? `<div class="ends"><h2>Past</h2><select id="filter" aria-label="Show past sessions">${options}</select></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('None')}` : ''}${hostedPast()}`;
 }
 
 /* What is on each date, as { card, date, state }. state is mine, open or cancelled. */
