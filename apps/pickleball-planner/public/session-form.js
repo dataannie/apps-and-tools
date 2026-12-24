@@ -93,8 +93,7 @@ function details() {
 function draw() {
 	const [title, save] = old ? ['Edit session', 'Save'] : time ? ['Lock in session', 'Lock in'] : vote ? ['Edit vote', 'Save'] : ['New session', voting ? 'Start vote' : 'Create session'];
 	const choice = old || vote ? '' : `<label class="tick"><input type="checkbox" name="voting" ${voting ? 'checked' : ''}>Let the group vote on times</label>`;
-	redraw(() => openForm('session', title, (voting ? choice + timeBoxes() + venueBox() : `${dateBox('start', 'Start', f.start)}${choice}${venueBox()}${details()}`)
-		+ (old || (vote && voting) ? btn('cancelForm', `Cancel ${old ? 'session' : 'vote'}`, 'hot') : ''), save));
+	redraw(() => openForm('session', title, voting ? choice + timeBoxes() + venueBox() : `${dateBox('start', 'Start', f.start)}${choice}${venueBox()}${details()}`, save));
 }
 
 const pickVenue = id => {
