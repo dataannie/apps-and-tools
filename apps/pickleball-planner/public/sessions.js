@@ -63,7 +63,8 @@ function rsvpCard(s) {
 	return `<div class="card"><h2>${title}</h2><div class="row">
 		<button type="button" data-a="rsvp" data-i="in" class="grow ${going ? 'on' : ''}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
 		<button type="button" data-a="rsvp" data-i="out" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
-		<div class="row share">${btn('addPlayer', 'Add player', 'grow')}${calendarButton(s)}</div>
+		${btn('addPlayer', 'Add other players')}
+		<div class="row">${calendarButton(s)}</div>
 		${s.late.some(p => isMe(p) && owes(p)) ? '<p class="hot">You owe a share unless your spot is filled.</p>' : ''}
 		<p class="soft">${at === 'out' ? `RSVP by ${showDay(s.by)}` : today() > s.by ? 'RSVP date passed. Dropping out may cost you a share.'
 			: `RSVP by ${showDay(s.by)}. After that, dropping out may cost you a share.`}</p></div>`;
@@ -102,7 +103,7 @@ function page(s) {
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${shareButtons(choices(s), edit ? btn('session', 'Edit', 'grow', s.id) : '')}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
-		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add player') : ''}
+		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
 		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
 		${s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}

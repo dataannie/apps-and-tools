@@ -3,7 +3,7 @@ import { app, organiser } from './state.js';
 import { closeList, combo, lists } from './combo.js';
 import { openForm, saveForm } from './form.js';
 
-/* The Add player form. who is what gets sent for the option picked: a guest, a member or a new name. */
+/* The form for adding players. who is what gets sent for the option picked: a guest, a member or a new name. */
 let who = null;
 const session = () => app.S.sessions.find(s => s.id === app.open);
 
@@ -21,7 +21,7 @@ lists.add = typed => {
 export const actions = {
 	addPlayer: () => {
 		who = null;
-		openForm('player', 'Add player', combo('add', 'Player'), 'Add');
+		openForm('player', 'Add other players', combo('add', 'Player'), 'Add');
 	},
 	who: i => {
 		const at = i.indexOf(':'), kind = at < 0 ? i : i.slice(0, at), value = i.slice(at + 1);

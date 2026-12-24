@@ -131,7 +131,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
 - Main buttons are at least 44px tall. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
-- Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the member code, and to organisers in Add player.
+- Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the member code, and to organisers in Add other players. Names already in the session show as already signed up.
 - A session's Message, Copy link and Edit buttons sit together in that order. Members see Copy link only.
 
 ## Messages and calendar
