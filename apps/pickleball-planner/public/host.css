@@ -24,6 +24,9 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .away .rename,.name.away{text-decoration:line-through;color:var(--soft)}
 .controls h1{text-align:center}
 .controls .ends button{min-width:52px}
+.timer{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;align-items:center}
+.timer button{padding:8px 4px}
+.clock{font:400 36px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;min-width:74px;font-variant-numeric:tabular-nums}
 .tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .tools button{padding:8px 4px}
 .armed:not(.x){background:var(--hot);border-color:var(--hot);color:#fff}
