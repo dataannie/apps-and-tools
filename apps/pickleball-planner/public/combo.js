@@ -43,6 +43,8 @@ document.addEventListener('keydown', e => {
 		const at = found.findIndex(o => !o.fresh && o.text.toLowerCase() === typed());
 		if (at >= 0) list[at].click();
 		else if (typed() && known.length === 1) list[found.indexOf(known[0])].click();
+		// A form can use what is typed
+		else if (e.target.form) return;
 	} else return;
 	e.preventDefault();
 });
