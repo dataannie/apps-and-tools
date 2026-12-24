@@ -15,8 +15,6 @@ apps-and-tools/
 ├── shared/                # Code or assets reused across more than one app
 ├── templates/
 │   └── app-template/      # Starter README to copy for a new app
-├── ideas/
-│   └── IDEAS.md           # Backlog of ideas not built yet
 ├── docs/
 │   ├── framework/         # Scrum framework guides and agent rules
 │   ├── upgrades/          # Guides for major framework upgrades
@@ -51,7 +49,10 @@ Pushing to `main` publishes the `apps/` folder to GitHub Pages. Each app is at
 
 ## Ideas backlog
 
-Ideas waiting to be built live in [`ideas/IDEAS.md`](ideas/IDEAS.md).
+App ideas waiting to be built are [open issues with the `idea` label](https://github.com/dataannie/apps-and-tools/issues?q=is%3Aissue+is%3Aopen+label%3Aidea).
+
+To add one, create an issue with the type Epic and the `idea` label. Use the idea's name as the
+title and describe it in a line or two.
 
 ## Claude Code plugins
 
@@ -66,7 +67,7 @@ Run `/pstack:setup-pstack` once per machine to choose models.
 2. Copy the template: `cp -r templates/app-template apps/<app-name>`
 3. Fill in `apps/<app-name>/README.md` and build the app inside that folder.
 4. Add a row to the **Apps** table above (keep it alphabetical).
-5. If the app came from the ideas backlog, remove it from `ideas/IDEAS.md`.
+5. If the app came from the ideas backlog, remove the `idea` label from its Epic.
 
 Or just ask Claude to do it. `CLAUDE.md` tells it to follow these steps.
 
