@@ -2,8 +2,9 @@ export const $ = id => document.getElementById(id);
 
 export const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/* A button that runs the action named a */
-export const btn = (a, text, cls = '') => `<button type="button" data-a="${a}" class="${cls}">${text}</button>`;
+/* A button that runs the action named a, with the value i */
+export const btn = (a, text, cls = '', i = '', label = '') =>
+	`<button type="button" data-a="${a}" class="${cls}" data-i="${esc(i)}"${label && ` aria-label="${esc(label)}"`}>${text}</button>`;
 
 let timer;
 export function toast(text) {

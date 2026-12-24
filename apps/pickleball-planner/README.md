@@ -11,13 +11,15 @@
 
 ## What it does
 
-So far, people can join:
+So far, people can join and organisers can manage the group:
 
 - **Codes.** The member code opens the member view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer.
 - **Names.** Pick a name from the list. With the member code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and member views.
+- **Group tab.** Organisers can add, rename and remove members, choose who else is an organiser, and copy an invite with the app link and member code. There is always at least one organiser.
+- **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 
-The phone remembers the name until browser data is cleared.
+The phone remembers the name until the code changes or browser data is cleared.
 
 [`docs/spec.md`](docs/spec.md) describes the full app. [`docs/prototype.html`](docs/prototype.html) shows the layout and flow. Download it and open it in a browser to click through it.
 
@@ -88,7 +90,7 @@ Cloudflare fills in the repository's name, so change it to `pickleball-planner`.
 
 Each code needs at least 4 characters, and the two must differ. Capitals don't matter. Don't reuse a password.
 
-The app copies the codes to its database the first time someone enters one. Changing the secrets after that does nothing.
+The app copies the codes to its database the first time someone enters one. After that, change them in the Group tab. Changing the secrets does nothing.
 
 Test links use the sample codes `dink` and `smash`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
 

@@ -1,41 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../src/worker.js';
 import { enterCode } from '../src/auth.js';
 import { migrate } from '../src/schema.js';
-import { fakeD1 } from './d1.js';
-
-const SITE = 'https://example.com';
-const setup = () => ({ DB: fakeD1(), APP_ENV: 'live', MEMBER_CODE: 'rally', ORGANISER_CODE: 'volley' });
-
-/* A phone that keeps its cookie between requests */
-function phone(env, ip = '1.1.1.1') {
-	let cookie = '';
-	const send = async (method, path, body, headers = {}) => {
-		const res = await worker.fetch(new Request(SITE + path, {
-			method,
-			headers: { Cookie: cookie, Origin: SITE, 'CF-Connecting-IP': ip, ...headers },
-			body: body && JSON.stringify(body),
-		}), env);
-		const set = res.headers.get('Set-Cookie');
-		if (set) cookie = set.split(';')[0];
-		return { status: res.status, set, ...(await res.json()) };
-	};
-	return {
-		me: () => send('GET', '/api/me'),
-		code: (code, headers) => send('POST', '/api/code', { code }, headers),
-		name: body => send('POST', '/api/name', body),
-	};
-}
+import { SITE, group, phone, setup } from './phone.js';
 
 const names = r => r.names.map(n => n.name).sort();
-
-async function group() {
-	const env = setup(), jo = phone(env);
-	await jo.code('volley');
-	await jo.name({ name: 'Jo' });
-	return { env, jo };
-}
 
 test('no names show before the code', async () => {
 	const { env } = await group();

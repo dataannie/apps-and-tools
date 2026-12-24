@@ -38,3 +38,21 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(460px,calc(100vw - 24p
 dialog::backdrop{background:#14241f80}
 #toast{pointer-events:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--court);color:#fff;font-weight:700;padding:12px 20px;border-radius:12px;box-shadow:0 6px 20px #14241f40;width:max-content;max-width:calc(100vw - 32px);z-index:9}
 #toast:empty{display:none}
+nav{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:4px;background:var(--court);padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:#fff;font-size:14px;padding:6px 4px}
+nav .on{background:var(--ball);color:var(--ball-dark)}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.menu main{padding-bottom:110px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);min-height:44px}
+li:last-child{border:0}
+li>span:first-child{overflow-wrap:anywhere}
+.rename{flex:1;border:0;background:transparent;padding:0;font-weight:400;text-align:left;text-decoration:underline dotted;text-underline-offset:4px;overflow-wrap:anywhere}
+.tick{display:flex;gap:6px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--court);flex:none}
+.x{border:0;background:transparent;color:var(--soft);min-width:44px;min-height:38px;padding:0 4px;margin-right:-8px;touch-action:manipulation}
+.x.armed{color:#fff;background:var(--hot);font-size:14px;padding:0 12px;margin-right:0;border-radius:9px;min-height:32px}
+textarea{width:100%;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;font:inherit;color:inherit;resize:none}
+.stack{display:grid;gap:12px}
+#form{margin-top:12px;outline:0}
+@media(min-width:768px){.menu{padding-left:190px}nav{inset:0 auto 0 0;width:190px;flex-direction:column;padding:16px 12px}nav button{flex:none;flex-direction:row;gap:10px;font-size:16px;padding:8px 12px}}

@@ -8,7 +8,7 @@ const FREE_TRIES = 5;
 const hash = async text =>
 	[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameCode = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /* The two codes. They start as hosting secrets and move to the database on first use. */
 export async function codes(db, env) {
@@ -16,7 +16,7 @@ export async function codes(db, env) {
 	let saved = await read();
 	if (!saved.member_code || !saved.organiser_code) {
 		const member = (env.MEMBER_CODE ?? '').trim(), organiser = (env.ORGANISER_CODE ?? '').trim();
-		if (member.length < 4 || organiser.length < 4 || same(member, organiser)) throw new Oops(503, "The codes aren't set up yet");
+		if (member.length < 4 || organiser.length < 4 || sameCode(member, organiser)) throw new Oops(503, "The codes aren't set up yet");
 		const save = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
 		await db.batch([save.bind('member_code', member), save.bind('organiser_code', organiser)]);
 		saved = await read();
@@ -80,7 +80,7 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	const client = await hash(request.headers.get('CF-Connecting-IP') ?? 'local');
 	await checkTries(db, client, now);
 	const set = await codes(db, env);
-	const role = typeof code !== 'string' ? '' : same(code, set.organiser) ? 'organiser' : same(code, set.member) ? 'member' : '';
+	const role = typeof code !== 'string' ? '' : sameCode(code, set.organiser) ? 'organiser' : sameCode(code, set.member) ? 'member' : '';
 	if (!role) {
 		await countWrong(db, client, now);
 		throw new Oops(403, 'That code does not match');
@@ -94,9 +94,9 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	return { who: { token, role, me: null }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
 }
 
-const cleanName = name => {
+export const cleanName = name => {
 	const n = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
-	if (!n) throw new Oops(400, 'Add your name');
+	if (!n) throw new Oops(400, 'Add a name');
 	if (n.length > 24) throw new Oops(400, 'Use 24 characters or fewer');
 	return n;
 };
