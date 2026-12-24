@@ -1,7 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { addMember, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
-import { addPlayer, approve, removePlayer, rsvp } from './players.js';
+import { addPlayer, approve, removePlayer, rsvp, waive } from './players.js';
 import { saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, saveVote, votes } from './votes.js';
@@ -65,6 +65,7 @@ const ROUTES = {
 	'POST /api/rsvp': own(rsvp),
 	'POST /api/players/add': own(addPlayer),
 	'POST /api/players/remove': own(removePlayer),
+	'POST /api/players/waive': change(({ db, who, body }) => waive(db, who, body)),
 	'POST /api/players/approve': change(({ db, who, body }) => approve(db, who, body)),
 	'POST /api/votes/save': change(({ db, who, body }) => saveVote(db, who, body)),
 	'POST /api/votes/answer': own(answer),

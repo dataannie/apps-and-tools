@@ -157,12 +157,20 @@ export const actions = {
 		pickVenue(app.S.saved);
 	},
 };
+let saveCut;
 export const forms = {
+	release: () => saveCut({ release: [...$('form').querySelectorAll('[name=release]:checked')].map(b => b.value) }),
 	session: () => {
 		if (adding) return toast(f.venue || voting ? 'Save or cancel the new venue first' : 'Save the new venue first');
 		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved);
 		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show);
-		return saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show);
+		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show);
+		const late = old?.late.filter(p => p.released === '') ?? [];
+		if (!late.length || !(courts < old.courts)) return save();
+		// Cutting a court can let late dropouts off
+		saveCut = save;
+		openForm('release', 'Let late dropouts off?', `<div>${late.map(p => `<label class="tick"><input type="checkbox" name="release" value="${p.rsvp}" checked>${esc(p.guest ? `${p.name}'s guest` : p.name)}</label>`).join('')}</div>
+			<p class="soft">Ticked players owe nothing.</p>`);
 	},
 };
 

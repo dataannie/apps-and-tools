@@ -25,6 +25,7 @@ So far, people can join, vote on times and RSVP, and organisers can set up the g
 - **Locking in.** When an organiser locks in a time, the Yes voters become players in the order they voted, up to the player limit. The rest are pending.
 - **RSVPs.** Members answer In or Out. When a session is full, or others are already pending, In means pending. An organiser approves pending players when there is a spot. Changing the player limit never moves or removes anyone.
 - **Guests and other members.** Anyone signed up can add guests, and any member can add another member. Each guest takes one spot and leaves if their host does. Organisers can also add someone new, remove players, and see the latest changes to each session.
+- **Late dropouts.** Someone who drops out after the RSVP-by date owes a share, unless another player takes the spot. An organiser can waive the charge. If they cut a court, the app asks which late dropouts to let off.
 
 The phone remembers the name until the code changes or browser data is cleared.
 

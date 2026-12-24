@@ -8,16 +8,19 @@ export async function sessions(db, organiser) {
 		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
 	).all();
 	const { results: rsvps } = await db.prepare(
-		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
+		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
 	).all();
-	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ rsvp, id, name, guest }) => ({ rsvp, id, name, guest: !!guest }));
+	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
 	const { results: changes } = organiser ? await db.prepare(
 		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes) WHERE age <= 5 ORDER BY age`,
 	).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
 		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
-		players: list(s, 'in'), pending: list(s, 'pending'), out: list(s, 'out').filter(p => !p.guest),
+		players: list(s, r => r.status === 'in'), pending: list(s, r => r.status === 'pending'),
+		out: list(s, r => r.status === 'out' && !r.late && !r.guest),
+		// Dropped out after RSVPs closed. released says why they no longer owe: filled, court or waived.
+		late: list(s, r => r.status !== 'in' && r.late),
 		...(organiser && { changes: changes.filter(c => c.session_id === s.id).map(c => c.description) }),
 	}));
 }
@@ -55,11 +58,15 @@ export async function saveSession(db, who, body) {
 		]);
 		return id;
 	}
+	// Cutting a court can let late dropouts off
+	const letOff = courts < old.courts && Array.isArray(body.release) ? body.release.map(String) : [];
 	// The checks are part of each write, in case another organiser locks in a time or finalises the cost at the same moment
 	const OPEN = `id = ? AND status = '${status}' AND finalised = 0`;
 	const [{ meta }] = await db.batch([
 		db.prepare(`INSERT INTO changes (session_id, description) SELECT id, ? FROM sessions WHERE ${OPEN}`)
 			.bind(`${who.me.name} ${body.time ? 'locked in the time' : 'edited the session'}`, id),
+		...letOff.map(player => db.prepare(`UPDATE rsvps SET released = 'court' WHERE id = ? AND session_id IN (SELECT id FROM sessions WHERE ${OPEN})
+			AND status <> 'in' AND late = 1 AND released = ''`).bind(player, id)),
 		...(body.time ? [playersFromVotes(db, String(body.time), limit, id, OPEN)] : []),
 		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
 			WHERE ${OPEN}`).bind(...details),

@@ -15,7 +15,7 @@ export async function session(limit, people) {
 	const say = (p, answer) => p.post('rsvp', { session: id, answer });
 	const now = async () => {
 		const [s] = (await jo.me()).sessions;
-		return { in: names(s.players), pending: names(s.pending), out: names(s.out), s };
+		return { in: names(s.players), pending: names(s.pending), out: names(s.out), late: s.late.map(p => [p.name, p.released]), s };
 	};
-	return { env, jo, id, plan, members, say, now, resize: n => jo.post('sessions/save', { ...plan, id, limit: n }) };
+	return { env, jo, id, plan, members, say, now, close: () => env.DB.prepare('UPDATE sessions SET rsvp_by = ?').bind(day(-1)).run(), resize: n => jo.post('sessions/save', { ...plan, id, limit: n }) };
 }
