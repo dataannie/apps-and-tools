@@ -204,3 +204,20 @@ export const actions = {
 	},
 };
 
+/* ---------- players ---------- */
+function mySpot(s) {
+	const id = me(s), last = s.rounds.at(-1);
+	if (!last) return '<div class="card spot"><b>Waiting for the first round</b></div>';
+	if (!id) return '';
+	const names = shortNames(s), m = last.matches.find(x => playing(x).includes(id));
+	if (!m) return `<div class="card spot rest"><span>You're</span><b class="big">${player(s, id).out ? 'Sitting out' : 'Resting'}</b><span>this round</span></div>`;
+	const { a, b } = showing(m, 'spot'), [us, them] = a.includes(id) ? [a, b] : [b, a], partner = us.filter(x => x !== id);
+	return `<div class="card spot"><span>You're on</span><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>
+		<span>${partner.length ? `with ${team(partner, names)}, ` : ''}against ${team(them, names)}</span></div>`;
+}
+/* What players see: their own court, this round and the last one. now.state has only those two rounds when it's from the server. */
+export function watchRounds(now) {
+	const { total } = now, s = { ...now.state, rounds: now.state.rounds.slice(-2) }, last = s.rounds.length - 1;
+	if (last < 0) return mySpot(s);
+	return `${mySpot(s)}${roundCard(s, last, `This round: round ${total}`, { number: total - 1 })}${last ? roundCard(s, 0, `Last round: round ${total - 1}`, { number: total - 2 }) : ''}${btn('hostFull', 'Full screen')}`;
+}

@@ -4,6 +4,9 @@
 button:disabled{opacity:.4;cursor:default}
 .note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
 .three{grid-template-columns:repeat(3,1fr)}
+.spot{gap:0;background:var(--court);border-color:var(--court);color:#fff}
+.spot .big{font:400 44px/1.15 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
+.spot.rest{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
 .list{padding:0;gap:0;overflow:hidden}
 .head{padding:10px 16px}
 .court{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);line-height:1.45}
@@ -14,12 +17,14 @@ button:disabled{opacity:.4;cursor:default}
 .sides .link{min-height:28px;padding:2px 0}
 .side{overflow-wrap:anywhere}
 .won{font-weight:700}
+.mine{background:#EEF5A8}
 .does{display:flex;gap:8px;align-items:center}
 .does button{padding:8px 12px}
 .plain{color:var(--soft)}
 .points{display:grid;text-align:right;font-size:18px;line-height:1.35;font-weight:400;min-width:28px}
 button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;text-decoration:underline dotted;text-underline-offset:4px}
 .rest{padding:10px 16px;border-top:1px solid var(--line);background:#F4F1E8}
+.rest.mine{background:#EEF5A8}
 .name{min-height:40px;margin:2px 6px 2px 0;padding:6px 12px}
 .away .rename,.name.away{text-decoration:line-through;color:var(--soft)}
 .controls h1{text-align:center}
