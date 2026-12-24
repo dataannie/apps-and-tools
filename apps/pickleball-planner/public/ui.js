@@ -6,6 +6,9 @@ export const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const btn = (a, text, cls = '', i = '', label = '') =>
 	`<button type="button" data-a="${a}" class="${cls}" data-i="${esc(i)}"${label && ` aria-label="${esc(label)}"`}>${text}</button>`;
 
+/* A status label */
+export const pill = (text, cls = '') => `<span class="pill ${cls}">${text}</span>`;
+
 /* A short message. Showing it as a popover puts it on top of any open form. */
 let timer;
 export function toast(text) {

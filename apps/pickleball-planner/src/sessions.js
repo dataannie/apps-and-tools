@@ -6,9 +6,14 @@ export async function sessions(db) {
 	const { results } = await db.prepare(
 		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
 	).all();
+	const { results: rsvps } = await db.prepare(
+		'SELECT r.session_id, r.status, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id WHERE r.guest = 0 ORDER BY r.seq',
+	).all();
+	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ id, name }) => ({ id, name }));
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
 		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
+		players: list(s, 'in'), pending: list(s, 'pending'),
 	}));
 }
 
@@ -18,11 +23,13 @@ const whole = (value, max) => {
 };
 
 /* Create a session, or change the one with this id. Returns its id.
-   The price and notice are kept with the session, so later changes to the venue don't affect it. */
+   With time, the id is a vote's and this locks in that time. The price and notice are kept with the session, so later changes to the venue don't affect it. */
 export async function saveSession(db, who, body) {
 	const { start, by } = body, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = whole(body.limit, 200), rate = number(body.rate, 1000);
-	const old = body.id ? await db.prepare("SELECT * FROM sessions WHERE id = ? AND status = 'on'").bind(String(body.id)).first() : null;
-	if (body.id && !old) throw new Oops(404, 'That session is no longer listed');
+	const status = body.time ? 'vote' : 'on';
+	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND status = ?').bind(String(body.id), status).first() : null;
+	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
+	if (body.time && !(await db.prepare('SELECT id FROM time_options WHERE id = ? AND session_id = ?').bind(String(body.time), old?.id ?? '').first())) throw new Oops(404, 'That time is no longer offered');
 	if (!isTime(start) || (start !== old?.starts_at && start < now())) throw new Oops(400, 'Pick a future time');
 	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), old?.venue_id ?? '').first();
 	if (!venue) throw new Oops(400, 'Choose a venue');
@@ -33,18 +40,34 @@ export async function saveSession(db, who, body) {
 	if (!isDate(by) || (by !== old?.rsvp_by && by < today())) throw new Oops(400, 'Pick an RSVP by date');
 	if (by > start.slice(0, 10)) throw new Oops(400, 'The RSVP date must be on or before the session day');
 
-	const id = old?.id ?? crypto.randomUUID(), notice = venue.id === old?.venue_id ? old.notice_hours : venue.notice_hours;
+	const id = old?.id ?? crypto.randomUUID(), notice = (venue.id === old?.venue_id ? old.notice_hours : null) ?? venue.notice_hours;
 	const details = [venue.id, start, hours, courts, limit, Math.round(rate * 100), notice, by, id];
-	// The cost check is part of the write, in case another organiser finalises it at the same moment
-	const [{ meta }] = await db.batch([
-		db.prepare(old
-			? `UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?
-				WHERE id = ? AND status = 'on' AND finalised = 0`
-			: `INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, notice_hours, rsvp_by, id, status)
+	if (!old) {
+		await db.batch([
+			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, notice_hours, rsvp_by, id, status)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'on')`).bind(...details),
-		db.prepare("INSERT INTO changes (session_id, description) SELECT id, ? FROM sessions WHERE id = ? AND status = 'on' AND finalised = 0")
-			.bind(`${who.me.name} ${old ? 'edited' : 'created'} the session`, id),
+			db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(id, `${who.me.name} created the session`),
+		]);
+		return id;
+	}
+	// The checks are part of each write, in case another organiser locks in a time or finalises the cost at the same moment
+	const OPEN = `id = ? AND status = '${status}' AND finalised = 0`;
+	const [{ meta }] = await db.batch([
+		db.prepare(`INSERT INTO changes (session_id, description) SELECT id, ? FROM sessions WHERE ${OPEN}`)
+			.bind(`${who.me.name} ${body.time ? 'locked in the time' : 'edited the session'}`, id),
+		...(body.time ? [playersFromVotes(db, String(body.time), limit, id, OPEN)] : []),
+		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
+			WHERE ${OPEN}`).bind(...details),
+		db.prepare("DELETE FROM time_options WHERE session_id IN (SELECT id FROM sessions WHERE id = ? AND status = 'on')").bind(id),
 	]);
-	if (!meta.changes) throw new Oops(409, 'Reopen the cost to edit this session');
+	if (!meta.changes) throw new Oops(409, body.time ? 'That vote is no longer open' : 'Reopen the cost to edit this session');
 	return id;
 }
+
+/* Yes voters are In by the order they voted, up to the limit. The rest are Pending. */
+const playersFromVotes = (db, time, limit, id, OPEN) => db.prepare(
+	`INSERT INTO rsvps (id, session_id, member_id, status)
+	SELECT lower(hex(randomblob(16))), (SELECT id FROM sessions WHERE ${OPEN}), member_id, CASE WHEN place <= ? THEN 'in' ELSE 'pending' END
+	FROM (SELECT v.member_id, ROW_NUMBER() OVER (ORDER BY v.seq) AS place FROM votes v JOIN members m ON m.id = v.member_id AND m.removed = 0
+		WHERE v.option_id = ? AND v.answer = 'yes') WHERE EXISTS (SELECT 1 FROM sessions WHERE ${OPEN}) ORDER BY place`,
+).bind(id, limit, time, id);

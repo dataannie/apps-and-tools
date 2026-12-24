@@ -3,7 +3,7 @@ import { toast } from './ui.js';
 
 /* S is what the server last sent: S.role is the code that was used, S.me the name picked, S.names the
    names it can pick from, and S.group the Group tab. step is the join step shown over a tab: '', 'code' or 'name'.
-   open is the id of the session being looked at. */
+   open is the id of the session or vote being looked at. */
 export const app = { S: null, step: '', tab: 'sessions', open: '', render() {} };
 
 export const memberView = () => localStorage.getItem('view') === 'member';
