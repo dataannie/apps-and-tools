@@ -1,6 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
+import { archiveVenue, saveVenue, venues } from './venues.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -15,13 +16,21 @@ function prepare(db) {
 	return ready.get(db);
 }
 
-/* A change made in the Group tab. Replies with everything that tab shows. */
-const groupChange = change => async ({ db, env, request, who }) => {
+/* The organiser tabs. Each reply has everything the tab shows. */
+const TABS = {
+	group: ({ db, env }) => group(db, env),
+	venues: ({ db }) => venues(db),
+};
+const show = tab => async ({ db, env, who }) => {
 	needOrganiser(who);
-	await change({ db, env, who, body: await readBody(request) });
+	return json({ ...(await state(db, env, who)), [tab]: await TABS[tab]({ db, env }) });
+};
+const change = (tab, run) => async ({ db, env, request, who }) => {
+	needOrganiser(who);
+	await run({ db, env, who, body: await readBody(request) });
 	// The change can affect the person making it, such as a new name
 	const now = await signedIn(db, request);
-	return json({ ...(await state(db, env, now)), ...(now?.role === 'organiser' && { group: await group(db, env) }) });
+	return now?.role === 'organiser' ? show(tab)({ db, env, who: now }) : json(await state(db, env, now));
 };
 
 const ROUTES = {
@@ -31,15 +40,15 @@ const ROUTES = {
 		return json(await state(db, env, who), 200, { 'Set-Cookie': cookie });
 	},
 	'POST /api/name': async ({ db, env, request, who }) => json(await state(db, env, await pickName(db, who, await readBody(request)))),
-	'GET /api/group': async ({ db, env, who }) => {
-		needOrganiser(who);
-		return json({ ...(await state(db, env, who)), group: await group(db, env) });
-	},
-	'POST /api/members/add': groupChange(({ db, body }) => addMember(db, body.name)),
-	'POST /api/members/rename': groupChange(({ db, body }) => renameMember(db, body)),
-	'POST /api/members/organiser': groupChange(({ db, body }) => setOrganiser(db, body)),
-	'POST /api/members/remove': groupChange(({ db, who, body }) => removeMember(db, who, body)),
-	'POST /api/codes': groupChange(({ db, env, who, body }) => changeCode(db, env, who, body)),
+	'GET /api/group': show('group'),
+	'POST /api/members/add': change('group', ({ db, body }) => addMember(db, body.name)),
+	'POST /api/members/rename': change('group', ({ db, body }) => renameMember(db, body)),
+	'POST /api/members/organiser': change('group', ({ db, body }) => setOrganiser(db, body)),
+	'POST /api/members/remove': change('group', ({ db, who, body }) => removeMember(db, who, body)),
+	'POST /api/codes': change('group', ({ db, env, who, body }) => changeCode(db, env, who, body)),
+	'GET /api/venues': show('venues'),
+	'POST /api/venues/save': change('venues', ({ db, body }) => saveVenue(db, body)),
+	'POST /api/venues/archive': change('venues', ({ db, body }) => archiveVenue(db, body)),
 };
 
 export default {

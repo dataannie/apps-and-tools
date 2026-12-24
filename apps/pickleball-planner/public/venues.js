@@ -1,0 +1,38 @@
+import { btn, esc, toast } from './ui.js';
+import { app, send } from './state.js';
+import { box, number, openForm, removeButton, saveForm, secondTap, values } from './form.js';
+
+const venue = id => app.S.venues.find(v => v.id === id);
+const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+
+export const mapLink = v => `<a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${v.name}, ${v.address}`)}" target="_blank" rel="noopener">${esc(v.address)}</a>`;
+
+export function venuesScreen() {
+	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}<br>
+		<span class="soft">${money(v.rate)} per court hour, ${v.notice} hr${v.notice === 1 ? '' : 's'} to cancel</span></span>
+		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</li>`).join('');
+	return `<div class="card"><h2>Saved venues</h2>${list ? `<ul>${list}</ul>` : '<p class="soft">No venues yet</p>'}${btn('venue', 'Add a venue', 'go')}</div>`;
+}
+
+let editing = '';
+export const actions = {
+	venue: id => {
+		editing = id;
+		const v = id ? venue(id) : {};
+		openForm('venue', id ? 'Edit venue' : 'Add a venue', `${box('name', 'Name', v.name, 'autocomplete="off" maxlength="60"')}
+			${box('address', 'Address', v.address, 'autocomplete="off" maxlength="120"')}
+			<div class="pair">${number('rate', '$ per court hour', v.rate)}${number('notice', 'Notice to cancel (hrs)', v.notice)}</div>`);
+	},
+	archive: async id => {
+		if (!secondTap(id)) return;
+		const { name } = venue(id);
+		if (await send('venues/archive', { id })) toast(`${name} removed`);
+		app.render();
+	},
+};
+export const forms = {
+	venue: () => {
+		const v = values();
+		return saveForm('venues/save', { ...v, id: editing }, editing ? 'Saved' : `${v.name.trim()} added`);
+	},
+};

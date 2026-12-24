@@ -2,13 +2,20 @@ import { $, btn, esc } from './ui.js';
 import { api } from './api.js';
 import { app, joining, organiser, send } from './state.js';
 import * as join from './join.js';
+import * as venues from './venues.js';
 import * as group from './group.js';
 
 const ICONS = {
 	sessions: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+	venues: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 12h18"/>',
 	group: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
 };
-const TABS = [['sessions', 'Sessions'], ['group', 'Group']];
+const TABS = [['sessions', 'Sessions'], ['venues', 'Venues'], ['group', 'Group']];
+const SCREENS = {
+	sessions: () => '<p class="soft">No sessions yet</p>',
+	venues: venues.venuesScreen,
+	group: group.groupScreen,
+};
 
 function title(at) {
 	if (!at) return TABS.find(t => t[0] === app.tab)[1];
@@ -17,6 +24,8 @@ function title(at) {
 
 app.render = () => {
 	const { S } = app, at = joining(), menu = !at && organiser();
+	// Venues and Group need their own data, which switching player clears
+	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
 	$('who').hidden = !!at;
@@ -25,21 +34,22 @@ app.render = () => {
 	document.body.classList.toggle('menu', menu);
 	$('nav').innerHTML = TABS.map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${name}</button>`).join('');
-	$('app').innerHTML = at ? join.joinScreen() : app.tab === 'group' ? group.groupScreen() : '<p class="soft">No sessions yet</p>';
+	$('app').innerHTML = at ? join.joinScreen() : SCREENS[app.tab]();
 };
 
 const ACTIONS = {
 	...join.actions,
+	...venues.actions,
 	...group.actions,
 	load,
 	tab: async id => {
-		if (id === 'group' && !(await send('group'))) return;
+		if (id !== 'sessions' && !(await send(id))) return;
 		app.tab = id;
 		app.render();
 		scrollTo(0, 0);
 	},
 };
-const FORMS = { ...join.forms, ...group.forms };
+const FORMS = { ...join.forms, ...venues.forms, ...group.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');

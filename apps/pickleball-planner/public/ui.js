@@ -6,11 +6,19 @@ export const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const btn = (a, text, cls = '', i = '', label = '') =>
 	`<button type="button" data-a="${a}" class="${cls}" data-i="${esc(i)}"${label && ` aria-label="${esc(label)}"`}>${text}</button>`;
 
+/* A short message. Showing it as a popover puts it on top of any open form. */
 let timer;
 export function toast(text) {
-	$('toast').textContent = text;
+	const box = $('toast');
 	clearTimeout(timer);
-	timer = setTimeout(() => ($('toast').textContent = ''), 4200);
+	hide(box);
+	box.showPopover?.();
+	box.textContent = text;
+	timer = setTimeout(hide, 4200, box);
+}
+function hide(box) {
+	box.textContent = '';
+	box.hidePopover?.();
 }
 
 /* Names that start with what is typed, in alphabetical order. add is the name to offer when none matches exactly. */

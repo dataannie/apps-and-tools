@@ -18,6 +18,7 @@ So far, people can join and organisers can manage the group:
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and member views.
 - **Group tab.** Organisers can add, rename and remove members, choose who else is an organiser, and copy an invite with the app link and member code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
+- **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The address opens in Google Maps.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
