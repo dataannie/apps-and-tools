@@ -13,7 +13,7 @@ main{max-width:1200px;margin:auto;padding:0 16px 32px;display:grid;gap:20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 #test{background:var(--ball);color:var(--ball-dark);font-size:14px;font-weight:700;text-align:center;padding:4px 16px}
 h2{font-size:16px;font-weight:700;line-height:1.5;margin:0}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25;cursor:pointer}
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
 .link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:14px;font-weight:400;color:var(--court);text-decoration:underline}
@@ -24,7 +24,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 .card,form,dialog[open]{display:grid;gap:12px}
 label{display:grid;gap:4px}
 .row{display:flex;gap:8px}.grow{flex:1}
-input{width:100%;min-height:46px;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;background:var(--card);font-size:16px}
+input,select{width:100%;min-height:46px;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;background:var(--card);font-size:16px}
 .combo{display:grid;gap:4px}
 .arrow{position:relative}
 .arrow::after{content:"";position:absolute;right:16px;top:17px;width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
@@ -59,4 +59,44 @@ textarea{width:100%;padding:8px 12px;border:1px solid #8AA096;border-radius:12px
 .foot{position:sticky;bottom:-16px;z-index:1;background:var(--card);margin:0 -16px -16px;padding:12px 16px 16px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .map{color:var(--court);display:inline-block;padding:2px 0}
+.nowrap{white-space:nowrap}
+.session{gap:2px;width:100%;text-align:left;font-weight:400;line-height:1.5}
+.stack>h2:not(:first-child){margin-top:12px}
+.pair.top{align-items:start}
+.hint button{font-size:14px;padding:4px 10px;min-height:36px;margin:4px 0;color:var(--court)}
+.hint:empty{display:none}
+#hint-by button{margin-left:8px}
+.new-venue{display:grid;gap:12px;background:var(--bg);border-radius:16px;padding:16px}
+.on{background:var(--court);border-color:var(--court);color:#fff}
+.date{display:grid;gap:4px}
+.date .label{font-size:14px}
+.date .row button{font-weight:400;border-color:#8AA096}
+.month{scroll-margin:16px 0 88px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;display:grid;gap:6px}
+.month .top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:700}
+.month .link{justify-self:end}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.days small{font-size:14px;color:var(--soft)}
+.days button{padding:0;min-height:42px;border-color:transparent;background:transparent;font-weight:400}
+.days button:disabled{color:#8AA096;cursor:default}
+.days .now{border-color:var(--court)}
+.days .mark{background:var(--ball);color:var(--ball-dark)}
+.days .on{background:var(--court);color:#fff}
+#clock{width:min(330px,calc(100vw - 24px));gap:16px}
+#clock.typing{margin-top:calc(var(--view-top,0px) + 12px)}
+.time{display:grid;grid-template-columns:1fr auto 1fr 62px;gap:6px;align-items:center}
+.time>b,.time .digits{font-size:44px;font-weight:700;line-height:1}
+.time .digits{min-height:88px;padding:0;text-align:center;background:var(--bg);border:2px solid transparent}
+.time input.digits{border-color:var(--court)}
+.time .chosen{background:var(--ball);color:var(--ball-dark)}
+.half{display:grid;gap:4px}
+.half button{padding:0}
+#dial{border-radius:50%;touch-action:none;cursor:pointer;width:100%;display:block;user-select:none;-webkit-user-select:none}
+#dial *{pointer-events:none}
+#dial .face{fill:var(--bg)}
+#dial .tip{fill:var(--court)}
+#dial .dot{fill:#fff}
+#hand{stroke:var(--court);stroke-width:3}
+#dial text{font:400 16px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+#dial .chosen{fill:#fff;font-weight:700}
+.icon{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:768px){.menu{padding-left:190px}nav{inset:0 auto 0 0;width:190px;flex-direction:column;padding:16px 12px}nav button{flex:none;flex-direction:row;gap:10px;font-size:16px;padding:8px 12px}}

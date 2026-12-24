@@ -34,6 +34,7 @@ async function choose(body) {
 	if (!(await send('name', body))) return;
 	app.step = '';
 	app.tab = 'sessions';
+	app.open = '';
 	localStorage.removeItem('view');
 	app.render();
 	toast(`Hi ${app.S.me.name}`);

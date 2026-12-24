@@ -2,6 +2,9 @@ import { $, btn, esc } from './ui.js';
 import { api } from './api.js';
 import { app, joining, organiser, send } from './state.js';
 import * as join from './join.js';
+import * as clock from './clock.js';
+import * as sessions from './sessions.js';
+import * as sessionForm from './session-form.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
 
@@ -12,7 +15,7 @@ const ICONS = {
 };
 const TABS = [['sessions', 'Sessions'], ['venues', 'Venues'], ['group', 'Group']];
 const SCREENS = {
-	sessions: () => '<p class="soft">No sessions yet</p>',
+	sessions: sessions.sessionsScreen,
 	venues: venues.venuesScreen,
 	group: group.groupScreen,
 };
@@ -26,6 +29,9 @@ app.render = () => {
 	const { S } = app, at = joining(), menu = !at && organiser();
 	// Venues and Group need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
+	const page = !at && app.tab === 'sessions' && S.sessions.some(s => s.id === app.open);
+	$('back').hidden = !page;
+	$('title').hidden = page;
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
 	$('who').hidden = !!at;
@@ -39,17 +45,21 @@ app.render = () => {
 
 const ACTIONS = {
 	...join.actions,
+	...clock.actions,
+	...sessions.actions,
+	...sessionForm.actions,
 	...venues.actions,
 	...group.actions,
 	load,
 	tab: async id => {
-		if (id !== 'sessions' && !(await send(id))) return;
+		if (!(await send(id === 'group' ? 'group' : 'me'))) return;
 		app.tab = id;
+		app.open = '';
 		app.render();
 		scrollTo(0, 0);
 	},
 };
-const FORMS = { ...join.forms, ...venues.forms, ...group.forms };
+const FORMS = { ...join.forms, ...sessionForm.forms, ...venues.forms, ...group.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');

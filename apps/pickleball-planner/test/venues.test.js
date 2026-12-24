@@ -6,10 +6,10 @@ const HALL = { name: 'Example Hall', address: '1 Sample St, Brisbane QLD', rate:
 
 test('only organisers can see or change venues', async () => {
 	const { env } = await group(), sam = await join(env, 'Sam');
-	assert.equal((await sam.get('venues')).status, 403);
+	assert.equal((await sam.me()).venues, undefined);
 	assert.equal((await sam.post('venues/save', HALL)).status, 403);
 	assert.equal((await sam.post('venues/archive', { id: 'x' })).status, 403);
-	assert.equal((await phone(env).get('venues')).status, 401);
+	assert.equal((await phone(env).me()).venues, undefined);
 });
 
 test('add and edit a venue', async () => {
@@ -25,14 +25,14 @@ test('add and edit a venue', async () => {
 test('venues are listed in alphabetical order', async () => {
 	const { jo } = await group();
 	for (const name of ['beta', 'Alpha', 'Gamma']) await jo.post('venues/save', { ...HALL, name });
-	assert.deepEqual((await jo.get('venues')).venues.map(v => v.name), ['Alpha', 'beta', 'Gamma']);
+	assert.deepEqual((await jo.me()).venues.map(v => v.name), ['Alpha', 'beta', 'Gamma']);
 });
 
 test('every detail is needed and has to make sense', async () => {
 	const { jo } = await group();
 	for (const x of [{ name: ' ' }, { address: '' }, { rate: '' }, { rate: '-1' }, { rate: 'abc' }, { rate: null }, { rate: 1001 }, { notice: '' }, { notice: 721 }, { notice: [1] }])
 		assert.equal((await jo.post('venues/save', { ...HALL, ...x })).status, 400, JSON.stringify(x));
-	assert.deepEqual((await jo.get('venues')).venues, []);
+	assert.deepEqual((await jo.me()).venues, []);
 });
 
 test('archive a venue but keep at least one', async () => {
