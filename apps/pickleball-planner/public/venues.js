@@ -3,7 +3,7 @@ import { app, send } from './state.js';
 import { box, number, openForm, removeButton, saveForm, secondTap, values } from './form.js';
 
 const venue = id => app.S.venues.find(v => v.id === id);
-const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+export const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 
 export const mapLink = v => `<a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${v.name}, ${v.address}`)}" target="_blank" rel="noopener">${esc(v.address)}</a>`;
 
@@ -13,6 +13,11 @@ export function venuesScreen() {
 		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</li>`).join('');
 	return `<div class="card"><h2>Saved venues</h2>${list ? `<ul>${list}</ul>` : '<p class="soft">No venues yet</p>'}${btn('venue', 'Add a venue', 'go')}</div>`;
 }
+
+/* The boxes for a new venue inside another form */
+export const venueBoxes = v => `${box('newName', 'Name', v.newName, 'autocomplete="off" maxlength="60"')}
+	${box('newAddress', 'Address', v.newAddress, 'autocomplete="off" maxlength="120"')}
+	<div class="pair">${number('newRate', '$ per court hour', v.newRate)}${number('newNotice', 'Notice to cancel (hrs)', v.newNotice)}</div>`;
 
 let editing = '';
 export const actions = {

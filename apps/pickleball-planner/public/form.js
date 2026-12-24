@@ -11,14 +11,24 @@ export const number = (n, label, value, mode = 'decimal') => box(n, label, value
 export function openForm(name, title, boxes, save = 'Save') {
 	$('form').innerHTML = `<form data-f="${name}" novalidate><h2>${title}</h2>${boxes}
 		<div class="row foot">${btn('shut', 'Cancel', 'grow')}<button class="go grow">${save}</button></div></form>`;
+	if ($('form').open) return;
 	$('form').showModal();
 	// Leave the keyboard closed until a box is tapped
 	$('form').focus();
 }
+/* Draw an open form again, keeping its place and the button that was tapped */
+export function redraw(draw) {
+	const form = $('form'), { scrollTop } = form, { a, i } = form.contains(document.activeElement) ? document.activeElement.dataset : {};
+	draw();
+	form.scrollTop = scrollTop;
+	if (a) [...form.querySelectorAll(`[data-a="${a}"]`)].find(b => b.dataset.i === i)?.focus({ preventScroll: true });
+}
 export const values = () => Object.fromEntries(new FormData($('form').querySelector('form')));
 
-export async function saveForm(path, body, done) {
+/* then runs before the page is drawn again */
+export async function saveForm(path, body, done, then) {
 	if (!(await send(path, body))) return;
+	then?.();
 	$('form').close();
 	app.render();
 	toast(done);

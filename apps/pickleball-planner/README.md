@@ -11,7 +11,7 @@
 
 ## What it does
 
-So far, people can join and organisers can manage the group:
+So far, people can join and see sessions, and organisers can set up the group and its sessions:
 
 - **Codes.** The member code opens the member view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer.
 - **Names.** Pick a name from the list. With the member code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
@@ -19,6 +19,8 @@ So far, people can join and organisers can manage the group:
 - **Group tab.** Organisers can add, rename and remove members, choose who else is an organiser, and copy an invite with the app link and member code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The address opens in Google Maps.
+- **Sessions.** Organisers can create a session and edit it later. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
+- **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
