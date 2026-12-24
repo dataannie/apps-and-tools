@@ -1,5 +1,6 @@
 import { Oops, number } from './http.js';
 import { log } from './players.js';
+import { known } from './venues.js';
 import { isDate, isTime, now, today } from '../public/dates.js';
 
 /* Every session, soonest first. Prices are in dollars here and in cents in the database.
@@ -50,7 +51,7 @@ export async function saveSession(db, who, body) {
 	if (!isDate(by) || (by !== old?.rsvp_by && by < today())) throw new Oops(400, 'Pick an RSVP by date');
 	if (by > start.slice(0, 10)) throw new Oops(400, 'The RSVP date must be on or before the session day');
 
-	const id = old?.id ?? crypto.randomUUID(), notice = (venue.id === old?.venue_id ? old.notice_hours : null) ?? venue.notice_hours;
+	const id = old?.id ?? crypto.randomUUID(), notice = !body.time && venue.id === old?.venue_id ? old.notice_hours : known(venue.notice_hours);
 	const details = [venue.id, start, hours, courts, limit, Math.round(rate * 100), notice, by, id];
 	if (!old) {
 		await db.batch([

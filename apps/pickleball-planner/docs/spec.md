@@ -64,6 +64,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 
 RSVPs close at the end of the day before the last full weekday to call the venue. The date is worked out from the venue's cancellation notice, and the organiser can change it.
 
+- The cancellation notice is optional, since some venues' is unknown. Without one, there is no calling day and no suggested RSVP-by date.
 - Venue deadline = session start minus the notice in hours.
 - The calling day is the last weekday before the deadline. The deadline day itself counts only if the deadline is 5 pm or later.
 - Public holidays are not considered, so the organiser adjusts the date by hand around them.

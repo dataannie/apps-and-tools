@@ -41,8 +41,9 @@ export function monthDays(month) {
 }
 
 /* The last weekday to call the venue. The deadline's own day counts only if the deadline is 5 pm or later.
-   Public holidays are not considered. */
+   Public holidays are not considered. Empty if the notice isn't known. */
 export function callDay(start, notice) {
+	if (notice === null) return '';
 	const deadline = addHours(start, -notice);
 	let d = deadline.slice(0, 10);
 	if (deadline.slice(11) < '17:00') d = addDays(d, -1);
@@ -50,4 +51,4 @@ export function callDay(start, notice) {
 	return d;
 }
 /* RSVPs close at the end of the day before */
-export const rsvpBy = (start, notice) => addDays(callDay(start, notice), -1);
+export const rsvpBy = (start, notice) => (notice === null ? '' : addDays(callDay(start, notice), -1));

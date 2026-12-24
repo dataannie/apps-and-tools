@@ -11,7 +11,8 @@ const session = () => app.S.sessions.find(s => s.id === app.open);
 export const actions = {
 	cancelForm: () => {
 		const s = session(), what = s ? 'session' : 'vote';
-		const tooLate = s && (callDay(s.start, s.notice) < today() || addHours(s.start, -s.notice) < now());
+		// Offer to split the cost if the venue may still charge
+		const tooLate = s && (s.notice === null || callDay(s.start, s.notice) < today() || addHours(s.start, -s.notice) < now());
 		openForm('cancel', `Cancel ${what}?`, `${s ? `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>` : ''}
 			${tooLate ? '<label class="tick"><input type="checkbox" name="split">Still split the court cost</label>' : ''}
 			${box('reason', 'Reason (optional)', '', 'autocomplete="off" maxlength="80"')}
