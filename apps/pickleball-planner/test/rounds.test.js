@@ -189,9 +189,10 @@ test('courts can be renumbered or named, without two the same', () => {
 	const [a, b] = s.courts;
 	assert.equal(r.renameCourt(s, a.id, '2'), s);
 	s = r.renameCourt(s, a.id, 'Venus');
-	assert.equal(r.courtName(s.courts[0]), 'Court Venus');
+	assert.equal(r.courtName(s.courts[0]), 'Venus');
 	assert.equal(r.renameCourt(s, b.id, 'venus'), s);
 	assert.equal(r.courtName(r.renameCourt(s, a.id, '7').courts[0]), 'Court 7');
+	assert.equal(r.courtName(r.renameCourt(s, a.id, '7B').courts[0]), 'Court 7B');
 });
 
 test('people who share a first name get an initial', () => {

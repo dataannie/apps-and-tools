@@ -92,7 +92,8 @@ export const removePlayer = change((s, id) => {
 export const sortPlayers = change(s => { s.players.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); });
 
 /* ---------- courts ---------- */
-export const courtName = c => `Court ${c.name || c.number}`;
+/* A name of its own stands alone, such as Centre court, and a short one is like a number, such as Court 7B */
+export const courtName = c => (c.name?.length > 3 ? c.name : `Court ${c.name || c.number}`);
 export const addCourts = change((s, count) => {
 	for (let n = 1; count > 0; n++) {
 		if (s.courts.some(c => !c.gone && c.number === n)) continue;
@@ -235,8 +236,8 @@ export const setWinBy = change((s, by) => { s.winBy = by; });
 /* left is the time on a stopped timer. ends is when a running one reaches zero. */
 export const timeLeft = (t, now = Date.now()) => (t.ends ? Math.max(0, t.ends - now) : t.left);
 export const startTimer = change((s, now = Date.now()) => {
-	const { left } = s.timer;
-	Object.assign(s.timer, { ends: now + (left || s.timer.minutes * 60000) });
+	// A timer that has run out starts again from the full time
+	s.timer.ends = now + ((s.timer.ends ? 0 : s.timer.left) || s.timer.minutes * 60000);
 });
 export const pauseTimer = change((s, now = Date.now()) => { Object.assign(s.timer, { left: timeLeft(s.timer, now), ends: 0 }); });
 export const resetTimer = change(s => { s.timer = timer(s.timer.minutes); });

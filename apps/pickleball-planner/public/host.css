@@ -1,0 +1,35 @@
+/* Host mode: running the rounds, what players see, and full screen */
+.small{font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button:disabled{opacity:.4;cursor:default}
+.note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
+.three{grid-template-columns:repeat(3,1fr)}
+.list{padding:0;gap:0;overflow:hidden}
+.head{padding:10px 16px}
+.court{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);line-height:1.45}
+.list>.court:first-child{border-top:0}
+.number-of{min-width:28px;max-width:76px;font:400 30px/1 "Bebas Neue",Impact,sans-serif;color:var(--court);text-align:center;overflow-wrap:anywhere}
+.number-of.named{font-size:18px}
+.sides{display:grid;justify-items:start}
+.sides .link{min-height:28px;padding:2px 0}
+.side{overflow-wrap:anywhere}
+.won{font-weight:700}
+.does{display:flex;gap:8px;align-items:center}
+.does button{padding:8px 12px}
+.plain{color:var(--soft)}
+.points{display:grid;text-align:right;font-size:18px;line-height:1.35;font-weight:400;min-width:28px}
+button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;text-decoration:underline dotted;text-underline-offset:4px}
+.rest{padding:10px 16px;border-top:1px solid var(--line);background:#F4F1E8}
+.name{min-height:40px;margin:2px 6px 2px 0;padding:6px 12px}
+.away .rename,.name.away{text-decoration:line-through;color:var(--soft)}
+.controls h1{text-align:center}
+.controls .ends button{min-width:52px}
+.tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.tools button{padding:8px 4px}
+.armed:not(.x){background:var(--hot);border-color:var(--hot);color:#fff}
+.people li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0}
+.who-row{display:flex;align-items:center;gap:10px}
+.who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
+.who-row .small{white-space:nowrap}
+.small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
+
