@@ -97,7 +97,7 @@ test('every detail has to make sense', async () => {
 	const { jo, plan } = await hall();
 	for (const x of [
 		{ start: day(-1) + 'T09:00' }, { start: 'soon' }, { start: null }, { venue: 'x' }, { venue: '' }, { courts: 0 }, { courts: 1.5 }, { courts: 21 }, { hours: 1.5 }, { hours: 13 },
-		{ limit: 0 }, { limit: '' }, { limit: 201 }, { rate: '' }, { rate: -1 }, { by: '' }, { by: day(-1) }, { by: day(11) },
+		{ limit: 0 }, { limit: '' }, { limit: 201 }, { rate: '' }, { rate: -1 }, { by: 'soon' }, { by: day(-1) }, { by: day(11) },
 	]) assert.equal((await jo.post('sessions/save', { ...plan, ...x })).status, 400, JSON.stringify(x));
 	assert.equal((await jo.post('sessions/save', { ...plan, id: 'x' })).status, 404);
 	assert.deepEqual((await jo.me()).sessions, []);

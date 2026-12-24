@@ -30,6 +30,12 @@ test('until RSVPs close, there is a price with the players so far too', () => {
 	assert.equal(current(example({ ...open, by: '2020-01-01', players: crowd(4) })), 0);
 });
 
+test('without an RSVP date, the split is final once the session is over', () => {
+	const s = { by: '', finalised: false, players: crowd(4) };
+	assert.equal(quote(example({ ...s, start: '2999-01-02T09:00' })), 835);
+	assert.equal(quote(example({ ...s, start: '2020-01-02T09:00' })), 2500);
+});
+
 test('hosts pay for guests, and only late dropouts who still owe pay', () => {
 	const s = example({
 		players: [player('a'), player('a', { guest: true }), player('b')], paid: ['b'],

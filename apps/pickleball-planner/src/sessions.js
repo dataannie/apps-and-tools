@@ -18,7 +18,7 @@ export async function sessions(db, organiser) {
 	).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
-		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
+		notice: s.notice_hours, by: s.rsvp_by ?? '', finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
 		players: list(s, r => r.status === 'in'), pending: list(s, r => r.status === 'pending'),
 		out: list(s, r => r.status === 'out' && !r.late && !r.guest),
 		paid: [...new Set(rsvps.filter(r => r.session_id === s.id && r.paid).map(r => r.id))],
@@ -36,7 +36,7 @@ const whole = (value, max) => {
 /* Create a session, or change the one with this id. Returns its id.
    With time, the id is a vote's and this locks in that time. The price and notice are kept with the session, so later changes to the venue don't affect it. */
 export async function saveSession(db, who, body) {
-	const { start, by } = body, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = whole(body.limit, 200), rate = number(body.rate, 1000);
+	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = whole(body.limit, 200), rate = number(body.rate, 1000);
 	const status = body.time ? 'vote' : 'on';
 	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND status = ?').bind(String(body.id), status).first() : null;
 	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
@@ -48,8 +48,8 @@ export async function saveSession(db, who, body) {
 	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be between 2 and 12');
 	if (limit === null) throw new Oops(400, 'The limit must be a whole number from 1 to 200');
 	if (rate === null) throw new Oops(400, 'Add the price per court hour, up to $1000');
-	if (!isDate(by) || (by !== old?.rsvp_by && by < today())) throw new Oops(400, 'Pick an RSVP by date');
-	if (by > start.slice(0, 10)) throw new Oops(400, 'The RSVP date must be on or before the session day');
+	if (by && (!isDate(by) || (by !== old?.rsvp_by && by < today()))) throw new Oops(400, 'Pick a future RSVP by date');
+	if (by && by > start.slice(0, 10)) throw new Oops(400, 'The RSVP date must be on or before the session day');
 
 	const id = old?.id ?? crypto.randomUUID(), notice = !body.time && venue.id === old?.venue_id ? old.notice_hours : known(venue.notice_hours);
 	const details = [venue.id, start, hours, courts, limit, Math.round(rate * 100), notice, by, id];

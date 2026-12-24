@@ -121,3 +121,16 @@ test('cutting a court lets off the late dropouts the organiser confirms', async 
 	await say(c, 'out');
 	assert.deepEqual((await now()).late, [['A', 'court'], ['B', ''], ['C', '']]);
 });
+
+test('without an RSVP date nobody is late, and the cost can be finalised after the session', async () => {
+	const { env, id, jo, plan, members: [sam], say, now } = await session(4, ['Sam', 'Kat']);
+	for (const by of ['', null, undefined]) assert.equal((await jo.post('sessions/save', { ...plan, id, by })).sessions[0].by, '');
+	assert.equal((await jo.post('sessions/save', { ...plan, id, by: 'soon' })).status, 400);
+	await say(sam, 'in');
+	await say(sam, 'out');
+	assert.deepEqual((await now()).late, []);
+	await say(sam, 'in');
+	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).error, 'Finalise the cost once the session is over');
+	await env.DB.prepare('UPDATE sessions SET starts_at = ?').bind(day(-1) + 'T09:00').run();
+	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).sessions[0].finalised, true);
+});

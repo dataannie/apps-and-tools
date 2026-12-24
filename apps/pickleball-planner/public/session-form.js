@@ -68,7 +68,7 @@ function hints() {
 	return {
 		limit: limit && +f.limit !== limit ? `Suggested: ${use('limit', limit)}` : '',
 		rate: v && (f.rate === '' || +f.rate !== v.rate) ? `Usual price: ${use('rate', '$' + v.rate)}` : '',
-		by: (call >= today() ? `Call venue by ${showDay(call)}` : '') + (by && f.by !== by ? use('by', showDay(by)) : ''),
+		by: (call >= today() ? `Call venue by ${showDay(call)}` : '') + (by && f.by !== by ? use('by', showDay(by)) : '') + (f.by ? btn('byClear', 'No RSVP date') : ''),
 	};
 }
 
@@ -87,7 +87,7 @@ function details() {
 	const hint = hints(), hinted = (name, input) => `<div>${input}<div class="hint" id="hint-${name}">${hint[name]}</div></div>`;
 	return `<div class="pair top">${number('courts', 'Courts', f.courts, 'numeric')}${number('hours', 'Hours', f.hours)}
 		${hinted('limit', number('limit', 'Player limit', f.limit, 'numeric'))}${hinted('rate', number('rate', '$ per court hour', f.rate))}</div>
-		${dateBox('by', 'RSVP by', f.by, { dateOnly: true, hint: hint.by })}`;
+		${dateBox('by', 'RSVP by (optional)', f.by, { dateOnly: true, hint: hint.by })}`;
 }
 
 function draw() {
@@ -142,6 +142,12 @@ export const actions = {
 	timeRemove: i => {
 		closeCalendar();
 		f.times.splice(i, 1);
+		draw();
+	},
+	byClear: () => {
+		closeCalendar();
+		f.by = '';
+		byHand.by = true;
 		draw();
 	},
 	use: name => {

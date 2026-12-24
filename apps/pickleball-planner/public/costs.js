@@ -1,8 +1,9 @@
-import { today } from './dates.js';
+import { isPast, today } from './dates.js';
 
 /* Splitting the court cost. Amounts are in cents, and shares round up to the next 5 cents. */
 export const total = s => Math.round(s.courts * s.hours * s.rate * 100);
-export const closed = s => today() > s.by;
+/* RSVPs close after the RSVP-by date or, without one, when the session ends */
+export const closed = s => (s.by ? today() > s.by : isPast(s));
 /* Dropped out late, and still owes a share */
 export const owes = p => p.released === '';
 const owers = s => [...s.players, ...s.late.filter(owes)];

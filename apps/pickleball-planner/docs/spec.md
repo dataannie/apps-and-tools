@@ -69,6 +69,7 @@ RSVPs close at the end of the day before the last full weekday to call the venue
 - The calling day is the last weekday before the deadline. The deadline day itself counts only if the deadline is 5 pm or later.
 - Public holidays are not considered, so the organiser adjusts the date by hand around them.
 - If the calculated date has already passed, it is left blank for the organiser to pick.
+- The date is optional. Without one, nobody is late, and the organiser can finalise the cost once the session is over.
 - Organisers see the calling day and venue deadline on the session page.
 
 | Session | Notice | Last day to call | RSVP by |

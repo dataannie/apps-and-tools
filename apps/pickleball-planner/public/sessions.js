@@ -65,8 +65,8 @@ function rsvpCard(s) {
 		<button type="button" data-a="rsvp" data-i="out" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
 		${btn('addPlayer', 'Add other players')}
 		${s.late.some(p => isMe(p) && owes(p)) ? '<p class="hot">You owe a share unless your spot is filled.</p>' : ''}
-		<p class="soft">${at === 'out' ? `RSVP by ${showDay(s.by)}` : today() > s.by ? 'RSVP date passed. Dropping out may cost you a share.'
-			: `RSVP by ${showDay(s.by)}. After that, dropping out may cost you a share.`}</p></div>`;
+		${s.by ? `<p class="soft">${at === 'out' ? `RSVP by ${showDay(s.by)}` : today() > s.by ? 'RSVP date passed. Dropping out may cost you a share.'
+			: `RSVP by ${showDay(s.by)}. After that, dropping out may cost you a share.`}</p>` : ''}</div>`;
 }
 
 export const card = s => `<button type="button" class="card session" data-a="open" data-i="${s.id}"><b>${when(s)}</b><span>${esc(s.venue.name)}</span>
