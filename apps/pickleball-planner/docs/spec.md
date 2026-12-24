@@ -88,7 +88,7 @@ RSVPs close at the end of the day before the last full weekday to call the venue
 - Raising the limit moves nobody automatically. The app suggests pending players in the order they joined, and the organiser approves them.
 - When a confirmed player drops out, the app suggests the first pending player. The organiser can approve them or choose someone else.
 - Lowering the limit removes nobody. The app shows how many players the session is over by.
-- Any member can add a guest, another group member or someone new from a searchable drop-down. Someone new joins the members list too. An added member pays their own share, and the organiser's recent changes show who added them.
+- Any member can add a guest, another group member or someone new from a searchable drop-down. Someone new joins the members list too. Organisers can pick several people at once, and they sign up in the order they were picked. An added member pays their own share, and the organiser's recent changes show who added them.
 - Each guest takes one spot and can be pending separately from their host.
 
 ### Who owes after dropping out
