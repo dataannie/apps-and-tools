@@ -33,6 +33,7 @@ So far, people can join, vote on times and RSVP, and organisers can set up the g
 - **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
 - **Add to calendar.** iPhones add the session to their own calendar, and other devices open Google Calendar. An entry doesn't update itself, so add the session again if it changes.
 - **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
+- **Old sessions.** A session is deleted 6 months after it is played.
 
 The phone remembers the name until the code changes or browser data is cleared.
 

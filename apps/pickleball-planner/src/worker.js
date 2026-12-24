@@ -7,7 +7,8 @@ import { cancelSession, restoreSession, saveSession, sessions } from './sessions
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from '../public/event.js';
-import { now } from '../public/dates.js';
+import { now, today } from '../public/dates.js';
+import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -20,6 +21,14 @@ function prepare(db) {
 		run.catch(() => ready.delete(db));
 	}
 	return ready.get(db);
+}
+
+/* Tidy each database once a day, on the day's first request. If it fails, the day's requests still work. */
+const tidied = new WeakMap();
+async function tidyDaily(db) {
+	if (tidied.get(db) === today()) return;
+	tidied.set(db, today());
+	await tidy(db).catch(console.error);
 }
 
 /* Everything the page shows, for the person asking */
@@ -103,6 +112,7 @@ export default {
 			// Only this app's own pages can make changes
 			if (request.method !== 'GET' && request.headers.get('Origin') !== origin) throw new Oops(403, 'Not allowed');
 			await prepare(env.DB);
+			await tidyDaily(env.DB);
 			return await route({ db: env.DB, env, request, who: await signedIn(env.DB, request) });
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);
