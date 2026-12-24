@@ -35,18 +35,18 @@ const fillSpot = (db, session, joining, ...values) => db.prepare(
 
 /* Take a spot if there is one and nobody is waiting, or go to Pending. Returns the status, or '' if nothing changed.
    The limit is checked in the same write, so two people can't both take the last spot. A member who was out
-   joins the end of the order, and one who is already signed up keeps their place. A guest needs a host who is signed up.
+   joins the end of the order, and one who is already signed up keeps their place.
    A late dropout takes back their own spot. They still owe while they are pending. */
-async function enter(db, session, member, guest) {
-	const id = crypto.randomUUID(), free = `${SPOT} AND NOT ${WAITING}`, allowed = `${guest ? '' : 'NOT '}${SIGNED_UP}`;
+async function enter(db, session, member) {
+	const id = crypto.randomUUID(), free = `${SPOT} AND NOT ${WAITING}`, allowed = `NOT ${SIGNED_UP}`;
 	const own = 'session_id = s.id AND member_id = ?2 AND guest = 0';
-	const before = column => (guest ? "''" : `(SELECT ${column} FROM rsvps WHERE ${own})`);
+	const before = column => `(SELECT ${column} FROM rsvps WHERE ${own})`;
 	const [, { meta }] = await db.batch([
-		fillSpot(db, session, `${allowed} AND ${free}${guest ? '' : ` AND NOT EXISTS (SELECT 1 FROM rsvps WHERE ${own} AND ${OWES})`}`, member),
+		fillSpot(db, session, `${allowed} AND ${free} AND NOT EXISTS (SELECT 1 FROM rsvps WHERE ${own} AND ${OWES})`, member),
 		db.prepare(
-			`INSERT OR REPLACE INTO rsvps (id, session_id, member_id, guest, status, late, released)
-			SELECT ?3, session, ?2, ${guest ? 1 : 0}, status, CASE status WHEN 'in' THEN 0 ELSE COALESCE(late, 0) END, CASE status WHEN 'in' THEN '' ELSE COALESCE(released, '') END
-			FROM (SELECT s.id AS session, CASE WHEN ${free} THEN 'in' ELSE 'pending' END AS status, ${guest ? 0 : before('late')} AS late, ${before('released')} AS released
+			`INSERT OR REPLACE INTO rsvps (id, session_id, member_id, status, late, released)
+			SELECT ?3, session, ?2, status, CASE status WHEN 'in' THEN 0 ELSE COALESCE(late, 0) END, CASE status WHEN 'in' THEN '' ELSE COALESCE(released, '') END
+			FROM (SELECT s.id AS session, CASE WHEN ${free} THEN 'in' ELSE 'pending' END AS status, ${before('late')} AS late, ${before('released')} AS released
 				FROM sessions s WHERE s.id = ?1 AND ${allowed})`,
 		).bind(session, member, id),
 	]);
@@ -79,18 +79,17 @@ export async function rsvp(db, who, { session, answer }) {
 	if (left) await log(db, s.id, `${me.name} is out${withGuests(left)}`);
 }
 
-/* Add this person's guest, another member, or for organisers someone new to the group. Returns their status. */
+/* Add another member, or someone new to the group. Returns their status. */
 export async function addPlayer(db, who, { session, guest, member, name }) {
 	const organiser = needName(who), s = await openSession(db, session, organiser);
-	let player = who.me;
-	if (!guest) {
-		if (name !== undefined) member = await addMember(db, name);
-		player = await db.prepare('SELECT id, name FROM members WHERE id = ? AND removed = 0').bind(String(member)).first();
-		if (!player) throw new Oops(404, 'That name is no longer listed');
-	}
-	const status = await enter(db, s.id, player.id, guest);
-	if (!status) throw new Oops(409, guest ? 'Sign up before you add a guest' : `${player.name} is already signed up`);
-	await log(db, s.id, `${who.me.name} added ${guest ? 'a guest' : player.name}${status === 'pending' ? ' to pending' : ''}`);
+	// A page opened before guests were taken out can still ask for one
+	if (guest) throw new Oops(400, 'Add each player by name');
+	if (name !== undefined) member = await addMember(db, name);
+	const player = await db.prepare('SELECT id, name FROM members WHERE id = ? AND removed = 0').bind(String(member)).first();
+	if (!player) throw new Oops(404, 'That name is no longer listed');
+	const status = await enter(db, s.id, player.id);
+	if (!status) throw new Oops(409, `${player.name} is already signed up`);
+	await log(db, s.id, `${who.me.name} added ${player.name}${status === 'pending' ? ' to pending' : ''}`);
 	return status;
 }
 
@@ -102,7 +101,8 @@ const find = async (db, id) => {
 	return p;
 };
 
-/* Organisers can remove anyone. Members can remove their own guests. A guest leaves with their host. */
+/* Organisers can remove anyone. Guests can't be added any more, but older sessions can have them.
+   Members can remove their own guests, and a guest leaves with their host. */
 export async function removePlayer(db, who, { rsvp: id }) {
 	const organiser = needName(who), p = await find(db, id);
 	if (!organiser && !(p.guest && p.member_id === who.me.id)) throw new Oops(403, 'Only organisers can do that');

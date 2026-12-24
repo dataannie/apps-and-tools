@@ -1,26 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { phone } from './phone.js';
-import { day, session } from './session.js';
+import { day, guest, session } from './session.js';
 
 const add = (p, id, body) => p.post('players/add', { session: id, ...body });
 
-test('each guest takes one spot and can be pending separately from their host', async () => {
-	const { id, members: [sam], say, now } = await session(2, ['Sam']);
-	assert.equal((await add(sam, id, { guest: true })).error, 'Sign up before you add a guest');
+test('guests can no longer be added', async () => {
+	const { id, jo, members: [sam], say, now } = await session(4, ['Sam']);
 	await say(sam, 'in');
-	assert.equal((await add(sam, id, { guest: true })).saved, 'in');
-	assert.equal((await add(sam, id, { guest: true })).saved, 'pending');
-	const r = await now();
-	assert.deepEqual([r.in, r.pending], [['Sam', 'Sam guest'], ['Sam guest']]);
+	for (const p of [sam, jo]) assert.equal((await add(p, id, { guest: true })).error, 'Add each player by name');
+	assert.deepEqual((await now()).in, ['Sam']);
 });
 
 test('guests leave when their host does, and are not listed as out', async () => {
-	const { id, jo, members: [sam, kat], say, now } = await session(3, ['Sam', 'Kat']);
-	for (const p of [sam, kat]) {
-		await say(p, 'in');
-		await add(p, id, { guest: true });
-	}
+	const { env, id, jo, members: [sam, kat], say, now } = await session(3, ['Sam', 'Kat']);
+	for (const p of [sam, kat]) await say(p, 'in');
+	await guest(env, id, sam);
+	await guest(env, id, kat, 'pending');
 	await say(sam, 'out');
 	let r = await now();
 	assert.deepEqual([r.in, r.pending, r.out], [['Kat'], ['Kat guest'], ['Sam']]);
@@ -58,7 +54,7 @@ test('members can remove their own guests and nobody else', async () => {
 	const { env, id, members: [sam, kat], say, now } = await session(4, ['Sam', 'Kat']);
 	for (const p of [sam, kat]) {
 		await say(p, 'in');
-		await add(p, id, { guest: true });
+		await guest(env, id, p);
 	}
 	const { s } = await now(), [samIn, samGuest, katIn, katGuest] = s.players;
 	const remove = (p, x) => p.post('players/remove', { rsvp: x.rsvp });
@@ -75,7 +71,7 @@ test('organisers can correct the players after a session, until the cost is fina
 	const { env, id, jo, members: [sam], say, now } = await session(4, ['Sam']);
 	await say(sam, 'in');
 	await env.DB.prepare('UPDATE sessions SET starts_at = ?').bind(day(-1) + 'T09:00').run();
-	assert.equal((await add(sam, id, { guest: true })).error, 'That session has finished');
+	assert.equal((await add(sam, id, { name: 'Lee' })).error, 'That session has finished');
 	assert.equal((await add(jo, id, { member: (await jo.me()).me.id })).status, 200);
 	const { s } = await now();
 	assert.equal((await jo.post('players/remove', { rsvp: s.players[0].rsvp })).status, 200);

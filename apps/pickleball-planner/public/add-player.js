@@ -3,31 +3,29 @@ import { app, organiser, send } from './state.js';
 import { closeList, combo, draw, lists } from './combo.js';
 import { openForm, saveForm } from './form.js';
 
-/* The form for adding players. picks has { i, text } for each option picked, where i is guest, member:id or
+/* The form for adding players. picks has { i, text } for each option picked, where i is member:id or
    name:new name. Organisers can pick several, and members pick one. */
 let picks = [], adding = false;
 const session = () => app.S.sessions.find(s => s.id === app.open);
-const GUEST = 'Guest (you pay)';
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 lists.add = typed => {
 	const s = session(), signedUp = id => [...s.players, ...s.pending].some(p => p.id === id && !p.guest);
-	const picked = name => organiser() && picks.some(p => p.i !== 'guest' && same(p.text, name));
-	const { list, add } = search(app.S.members, typed), guest = signedUp(app.S.me.id) && 'guest'.startsWith(typed.trim().toLowerCase());
+	const picked = name => organiser() && picks.some(p => same(p.text, name));
+	const { list, add } = search(app.S.members, typed);
 	const taken = [...list.filter(n => signedUp(n.id)).map(n => `${n.name} is already signed up`), ...picks.filter(p => picked(p.text) && same(p.text, typed.trim())).map(p => `${p.text} is already picked`)];
 	return [
-		...(guest ? [{ text: GUEST, a: 'who', i: 'guest' }] : []),
 		...list.filter(n => !signedUp(n.id) && !picked(n.name)).map(n => ({ text: n.name, a: 'who', i: 'member:' + n.id })),
 		...(add && !picked(add) ? [{ text: `Add "${add}"`, a: 'who', i: 'name:' + add, fresh: true }] : []),
 		...(typed.trim() ? taken.map(text => ({ text, note: true })) : []),
 	];
 };
 
-const label = i => (i === 'guest' ? GUEST : i.startsWith('name:') ? i.slice(5) : app.S.members.find(n => 'member:' + n.id === i).name);
+const label = i => (i.startsWith('name:') ? i.slice(5) : app.S.members.find(n => 'member:' + n.id === i).name);
 /* What gets sent for an option */
 function details(i) {
 	const at = i.indexOf(':');
-	return i === 'guest' ? { guest: true } : { [i.slice(0, at)]: i.slice(at + 1) };
+	return { [i.slice(0, at)]: i.slice(at + 1) };
 }
 
 /* The names picked so far. A tap takes one off. */
@@ -82,7 +80,7 @@ export const forms = {
 		const isIn = () => (app.S.saved === 'in' ? 'in' : 'pending');
 		if (picks.length === 1) {
 			const [{ i, text }] = picks;
-			return saveForm('players/add', { session: app.open, ...details(i) }, () => `${i === 'guest' ? 'Your guest' : text} is ${isIn()}`);
+			return saveForm('players/add', { session: app.open, ...details(i) }, () => `${text} is ${isIn()}`);
 		}
 		// Add them one by one, so they sign up in the order they were picked. If one is refused, the rest stay picked. Closing the form stops it.
 		let added = 0, pending = 0;

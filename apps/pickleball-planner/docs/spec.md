@@ -11,7 +11,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 **In version 1**
 
 - Voting on proposed times
-- RSVPs, guests and a pending list
+- RSVPs, adding other players and a pending list
 - Saved venues with name, address, usual price and cancellation notice
 - Cost per person and paid ticks
 - Copy-to-group-chat messages and an add to calendar button
@@ -88,8 +88,8 @@ RSVPs close at the end of the day before the last full weekday to call the venue
 - Raising the limit moves nobody automatically. The app suggests pending players in the order they joined, and the organiser approves them.
 - When a confirmed player drops out, the app suggests the first pending player. The organiser can approve them or choose someone else.
 - Lowering the limit removes nobody. The app shows how many players the session is over by.
-- Any member can add a guest, another group member or someone new from a searchable drop-down. Someone new joins the members list too. Organisers can pick several people at once, and they sign up in the order they were picked. An added member pays their own share, and the organiser's recent changes show who added them.
-- Each guest takes one spot and can be pending separately from their host.
+- Any member can add another group member or someone new from a searchable drop-down. Someone new joins the members list too. Organisers can pick several people at once, and they sign up in the order they were picked. An added member pays their own share, and the organiser's recent changes show who added them.
+- Everyone in a session has a name, so guests can't be added. Older sessions can still have guests. Each one takes a spot, leaves with their host, and can be removed by their host or an organiser.
 
 ### Who owes after dropping out
 
@@ -107,7 +107,7 @@ The end of the RSVP-by date is the cutoff.
 ### Splitting the cost
 
 - Share = total court cost ÷ number of people who owe, rounded up to the next 5 cents.
-- A host pays for their guests.
+- A host pays for any guests in an older session.
 - Example: 2 courts × 2 hours × $25 an hour = $100. Split between 12 players, that is $8.35 each.
 - Waiving a charge spreads that share across everyone else. The organiser sees the new amount straight away and can undo it.
 - Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". After that it shows the real split as an estimate until the organiser finalises it.
@@ -121,7 +121,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Join | One code box for the member or organiser code, then a searchable drop-down of names in alphabetical order. The organiser code lists organisers only. No sessions or menu until a name is picked | Enter the code, then pick a name or add one from the search |
 | Sessions | Upcoming sessions, soonest first, then open votes, then past sessions with the most recent first. A List / Calendar switch shows a month view instead, with the date circled in green when the viewer is signed up (In, Pending or voted Yes) and a gold dot under it when they are not. Past sessions use lighter shades and cancelled ones a grey dot. Upcoming cards show players signed up and the member's own status. Past cards show Attended or Not attended, the number of players, and a label of Owing or Paid with the amount, guests included; organisers also see how many are unpaid. Attended means the person was In when it took place. A drop-down filters past sessions: Not cancelled (default), Attended, Not attended, Cancelled or All. An organiser removes a no-show from the player list | Open a session; in the calendar, tap a day to see its sessions, or for organisers start a new one |
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
-| Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. No court allocations | RSVP, add a player or guest, add to calendar |
+| Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. No court allocations | RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current member and organiser codes at the top, then member names with organisers ticked | Change either code, copy an invite (app link and member code), add, rename or remove a member, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
@@ -172,7 +172,7 @@ Picking a name is not proof of identity, so a member could change someone else's
 **Stored**
 
 - First names or nicknames
-- Votes, RSVPs and guest counts (guests appear as "Sam's guest")
+- Votes and RSVPs
 - Venue names, addresses, prices and cancellation notice
 - Session times, court costs, late dropouts, waivers and paid ticks
 
@@ -238,7 +238,6 @@ Free plan limits were checked on 24 December 2026.
 
 - A Yes vote becomes an In automatically when the time is locked in.
 - A waived share is spread across the other players, not covered by the organiser.
-- Hosts pay for their guests.
 - When a court is cancelled, the app suggests releasing all late dropouts, and the organiser confirms.
 - Members suggest sessions in the group chat, since only organisers create them in the app.
 - Past sessions are kept for six months.

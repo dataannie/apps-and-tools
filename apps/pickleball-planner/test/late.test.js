@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { day, session } from './session.js';
+import { day, session, guest } from './session.js';
 
 const add = (p, id, body) => p.post('players/add', { session: id, ...body });
 
@@ -32,9 +32,9 @@ test('when the spot is filled the replacement pays, one for one', async () => {
 	const { id, members: [a, b, c], say, now } = await closed(4, ['A', 'B', 'C']);
 	await say(b, 'out');
 	await say(a, 'out');
-	await add(c, id, { guest: true });
+	await add(c, id, { name: 'D' });
 	assert.deepEqual((await now()).late, [['A', 'filled'], ['B', '']]);
-	await add(c, id, { guest: true });
+	await add(c, id, { name: 'E' });
 	assert.deepEqual((await now()).late, [['A', 'filled'], ['B', 'filled']]);
 });
 
@@ -85,7 +85,7 @@ test('a pending player who gives up owes nothing', async () => {
 test('a guest who leaves late with their host is a second late dropout', async () => {
 	const { id, members: [sam], say, now } = await session(4, ['Sam']).then(async s => {
 		await s.say(s.members[0], 'in');
-		await add(s.members[0], s.id, { guest: true });
+		await guest(s.env, s.id, s.members[0]);
 		await s.close();
 		return s;
 	});
