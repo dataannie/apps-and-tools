@@ -61,7 +61,7 @@ function rsvpCard(s) {
 	const at = mine(s), going = at === 'players' || at === 'pending';
 	const title = { players: "You're in", pending: "You're pending", out: "You're out", '': 'Are you playing?' }[at];
 	return `<div class="card"><h2>${title}</h2><div class="row">
-		<button type="button" data-a="rsvp" data-i="in" class="grow ${going ? 'on' : 'go'}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
+		<button type="button" data-a="rsvp" data-i="in" class="grow ${going ? 'on' : ''}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
 		<button type="button" data-a="rsvp" data-i="out" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
 		<div class="row share">${btn('addPlayer', 'Add player', 'grow')}${calendarButton(s)}</div>
 		${s.late.some(p => isMe(p) && owes(p)) ? '<p class="hot">You owe a share unless your spot is filled.</p>' : ''}
