@@ -9,5 +9,5 @@ export const ordered = list => {
 	return [...hosts.flatMap(p => [p, ...guests.filter(g => g.id === p.id)]), ...guests.filter(g => !hosts.some(p => p.id === g.id))];
 };
 
-/* PickleMix takes one name per line, so each player needs their own line */
+/* The player list as text, one name per line */
 export const playerLines = s => ordered(s.players).map(p => called(p, s)).join('\n');

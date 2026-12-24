@@ -154,9 +154,9 @@ The calendar button adds an entry called "Pickleball @ Venue name", with the ses
 
 A calendar entry does not update itself after it is added. If the time or venue changes, the app offers a change message to paste, and members add the session again.
 
-### PickleMix
+### Player list
 
-Organisers can take an upcoming session's players to PickleMix. **Set up in PickleMix** copies the players, one name per line with guests after their host, and opens PickleMix. The names paste into Players > Add multiple. Pending players are left out.
+On an upcoming session, organisers can copy the player list. It has one name per line, with guests after their host. Pending players are left out.
 
 ### Session links
 
