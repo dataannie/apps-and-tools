@@ -187,7 +187,7 @@ export const forms = {
 		if (!late.length || !(courts < old.courts)) return save();
 		// Cutting a court can let late dropouts off
 		saveCut = save;
-		openForm('release', 'Let late dropouts off?', `<div>${late.map(p => `<label class="tick"><input type="checkbox" name="release" value="${p.rsvp}" checked>${esc(p.guest ? `${p.name}'s guest` : p.name)}</label>`).join('')}</div>
+		openForm('release', 'Let late dropouts off?', `<div class="ticks">${late.map(p => `<label class="tick"><input type="checkbox" name="release" value="${p.rsvp}" checked>${esc(p.guest ? `${p.name}'s guest` : p.name)}</label>`).join('')}</div>
 			<p class="soft">Ticked players owe nothing.</p>`);
 	},
 };

@@ -26,7 +26,7 @@ function row(t) {
 
 export const votePage = v => `<div><h1>Which times suit?</h1><p>${v.venue ? `${esc(v.venue.name)}<br>${mapLink(v.venue)}` : 'Venue not decided'}</p></div>
 	${shareButtons(['vote'], organiser() ? btn('voteEdit', 'Edit') : '')}
-	<div class="card"><ul class="times">${v.times.map(row).join('')}</ul></div>
+	<div class="card"><ul class="times tall">${v.times.map(row).join('')}</ul></div>
 	${organiser() ? btn('voteLock', 'Lock in a time', 'go') + btn('cancelForm', 'Cancel vote', 'hot') : ''}`;
 
 export const actions = {
@@ -42,7 +42,7 @@ export const actions = {
 	voteEdit: () => openVote(current()),
 	voteLock: () => {
 		const { times } = current(), top = Math.max(...times.map(t => t.yes.length)), best = times.find(t => t.yes.length === top);
-		openForm('lock', 'Lock in a time', `<div>${times.map(t => `<label class="tick"><input type="radio" name="time" value="${t.id}" ${t === best ? 'checked' : ''}>
+		openForm('lock', 'Lock in a time', `<div class="ticks">${times.map(t => `<label class="tick"><input type="radio" name="time" value="${t.id}" ${t === best ? 'checked' : ''}>
 			<span>${when(t)} (${t.yes.length} yes)</span></label>`).join('')}</div>`, 'Next');
 	},
 };
