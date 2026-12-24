@@ -87,6 +87,22 @@ export const MIGRATIONS = [
 		// Requests to Google Places each day
 		`CREATE TABLE place_searches (day TEXT PRIMARY KEY, used INTEGER NOT NULL)`,
 	],
+	[
+		// A session being run on the courts. state is the whole of it as JSON (public/rounds.js), and version goes up
+		// with each change. device is the only phone that can save. An ad hoc one has no session_id.
+		`CREATE TABLE hosted (
+			id TEXT PRIMARY KEY,
+			session_id TEXT UNIQUE REFERENCES sessions (id) ON DELETE CASCADE,
+			starts_at TEXT NOT NULL,
+			host_id TEXT NOT NULL REFERENCES members (id),
+			device TEXT NOT NULL,
+			version INTEGER NOT NULL DEFAULT 1,
+			rounds INTEGER NOT NULL DEFAULT 0,
+			state TEXT NOT NULL
+		)`,
+		// The skill level an organiser last gave a member, from 1 to 3
+		`ALTER TABLE members ADD COLUMN level INTEGER`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

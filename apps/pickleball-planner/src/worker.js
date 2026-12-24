@@ -8,6 +8,7 @@ import { cancelSession, deleteSession, restoreSession, saveSession, sessions } f
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from './event.js';
+import { deleteHosted, hosted, look, saveHosted, startHosting, takeOver } from './hosted.js';
 import { now, today } from '../public/dates.js';
 import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
@@ -35,7 +36,7 @@ async function tidyDaily(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { members: await members(db), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
+	if (who?.me) Object.assign(reply, { members: await members(db, who.role === 'organiser'), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me), hosted: await hosted(db) });
 	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
 }
@@ -78,8 +79,19 @@ async function calendar({ db, request, who }) {
 	});
 }
 
+/* The hosting phone sends the whole session after each change, so only what it needs comes back */
+const hosting = run => async ({ db, request, who }) => {
+	needOrganiser(who);
+	return json(await run(db, who, await readBody(request)));
+};
+
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
+	'GET /api/hosted': async ({ db, request, who }) => json(await look(db, who, Object.fromEntries(new URL(request.url).searchParams))),
+	'POST /api/hosted/start': change(({ db, who, body }) => startHosting(db, who, body)),
+	'POST /api/hosted/save': hosting(saveHosted),
+	'POST /api/hosted/take': hosting(takeOver),
+	'POST /api/hosted/delete': change(({ db, body }) => deleteHosted(db, body)),
 	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
