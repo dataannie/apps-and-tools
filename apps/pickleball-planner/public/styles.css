@@ -99,6 +99,25 @@ label.tick{font-size:16px;gap:10px}
 .days .now{border-color:var(--court)}
 .days .mark{background:var(--ball);color:var(--ball-dark)}
 .days .on{background:var(--court);color:#fff}
+.month.big{background:var(--card);border-radius:16px}
+.big .days button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;padding:3px 0}
+.big .days .chosen{background:#D3E8DD}
+.number{width:32px;height:32px;display:grid;place-items:center;border:2.5px solid transparent;border-radius:50%}
+.is-today .number{font-weight:700;color:var(--court)}
+.number.ring{border-color:var(--court)}
+.number.past{border-color:#9CC4BB}
+.dots{display:flex;gap:3px;min-height:7px}
+.dots i,.key i{width:7px;height:7px;border-radius:50%;background:#B07D00;flex:none}
+.dots .past{background:#E3C98A}
+.dots .cancelled{background:#8AA096}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:36px;font-size:14px;color:var(--soft)}
+.key span{display:flex;align-items:center;gap:6px}
+.key .circle{width:14px;height:14px;background:none;border:2.5px solid var(--court)}
+.switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
+.switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
+.switch .on{background:var(--card);color:var(--ink)}
+.ends select{width:auto}
+.stack>.ends{margin-top:12px}
 #clock{width:min(330px,calc(100vw - 24px));gap:16px}
 #clock.typing{margin-top:calc(var(--view-top,0px) + 12px)}
 .time{display:grid;grid-template-columns:1fr auto 1fr 62px;gap:6px;align-items:center}

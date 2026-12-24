@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { app, joining, organiser, send } from './state.js';
 import * as join from './join.js';
 import * as clock from './clock.js';
+import * as browse from './browse.js';
 import * as sessions from './sessions.js';
 import * as addPlayer from './add-player.js';
 import * as cancel from './cancel.js';
@@ -18,7 +19,7 @@ const ICONS = {
 };
 const TABS = [['sessions', 'Sessions'], ['venues', 'Venues'], ['group', 'Group']];
 const SCREENS = {
-	sessions: sessions.sessionsScreen,
+	sessions: () => sessions.openPage() || browse.browseScreen(),
 	venues: venues.venuesScreen,
 	group: group.groupScreen,
 };
@@ -49,6 +50,7 @@ app.render = () => {
 const ACTIONS = {
 	...join.actions,
 	...clock.actions,
+	...browse.actions,
 	...sessions.actions,
 	...votes.actions,
 	...addPlayer.actions,

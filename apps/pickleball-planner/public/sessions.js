@@ -4,7 +4,7 @@ import { removeButton, secondTap } from './form.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, owes, payers, quote, total, unpaid } from './costs.js';
-import { voteCard, votePage } from './votes.js';
+import { votePage } from './votes.js';
 import { openSession } from './session-form.js';
 
 const session = id => app.S.sessions.find(s => s.id === id);
@@ -17,12 +17,15 @@ const isMe = p => p.id === app.S.me.id && !p.guest;
 const mine = s => ['players', 'pending', 'out'].find(k => s[k].some(isMe)) ?? (s.late.some(isMe) ? 'out' : '');
 const LABELS = { players: ["You're in", 'yes'], pending: ['Pending'], out: ["You're out"], '': ['RSVP', 'ask'] };
 const cents = c => '$' + (c / 100).toFixed(2);
+export const signedUp = s => ['players', 'pending'].includes(mine(s));
+export const wasIn = s => mine(s) === 'players';
+export const owing = s => s.finalised && unpaid(s).some(p => p.id === app.S.me.id);
 /* What this person owes or has paid, once the cost is finalised */
 function payLabel(s) {
 	const me = s.finalised && payers(s).find(p => p.id === app.S.me.id);
 	return !me ? '' : me.paid ? pill(`Paid ${cents(me.amount)}`, 'yes') : pill(`Owing ${cents(me.amount)}`, 'owing');
 }
-const attended = s => (mine(s) === 'players' ? 'Attended' : 'Not attended');
+const attended = s => (wasIn(s) ? 'Attended' : 'Not attended');
 const label = s => (s.cancelled ? payLabel(s) || pill('Cancelled') : isPast(s) || s.finalised ? payLabel(s) : pill(...LABELS[mine(s)]));
 const unpaidNote = s => (organiser() && s.finalised ? `, ${unpaid(s).length ? `${unpaid(s).length} unpaid` : 'all paid'}` : '');
 function summary(s) {
@@ -61,19 +64,13 @@ function rsvpCard(s) {
 			: `RSVP by ${showDay(s.by)}. After that, dropping out may cost you a share.`}</p></div>`;
 }
 
-const card = s => `<button type="button" class="card session" data-a="open" data-i="${s.id}"><b>${when(s)}</b><span>${esc(s.venue.name)}</span>
+export const card = s => `<button type="button" class="card session" data-a="open" data-i="${s.id}"><b>${when(s)}</b><span>${esc(s.venue.name)}</span>
 	<span class="last"><span class="soft">${summary(s)}</span>${label(s)}</span></button>`;
 
-export function sessionsScreen() {
-	const s = session(app.open);
-	if (s) return page(s);
-	const vote = app.S.votes.find(v => v.id === app.open);
-	if (vote) return votePage(vote);
-	const past = app.S.sessions.filter(isPast).reverse(), next = app.S.sessions.filter(x => !isPast(x));
-	return `<div class="stack">${organiser() ? btn('session', 'New session', 'go') : ''}
-		<h2>Upcoming</h2>${next.map(card).join('') || '<p class="soft">No sessions yet</p>'}
-		${app.S.votes.length ? `<h2>Vote on a time</h2>${app.S.votes.map(voteCard).join('')}` : ''}
-		${past.length ? `<h2>Past</h2>${past.map(card).join('')}` : ''}</div>`;
+/* The session or vote being looked at, or nothing if none is open */
+export function openPage() {
+	const s = session(app.open), vote = app.S.votes.find(v => v.id === app.open);
+	return s ? page(s) : vote ? votePage(vote) : '';
 }
 
 const WHY = { '': 'Owes a share', filled: 'Spot filled', court: 'Court cancelled', waived: 'Waived' };

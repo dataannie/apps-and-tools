@@ -27,6 +27,7 @@ function venue() {
 
 function open(what) {
 	({ old, vote, time, voting = false } = what);
+	const { day } = what;
 	closeCalendar();
 	byHand = {};
 	const first = (vote ?? old)?.venue ?? app.S.venues[0];
@@ -35,13 +36,14 @@ function open(what) {
 		f = { ...old, venue: old.venue.id };
 		byHand = { limit: f.limit !== suggestedLimit(), rate: f.rate !== venue().rate, by: f.by !== rsvpBy(f.start, old.notice) };
 	} else {
-		f = { start: time?.start ?? nextHour(), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
+		f = { start: time?.start ?? (day > today() ? day + 'T09:00' : nextHour()), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
 		suggest('rate', 'by');
 		if (voting) Object.assign(f, { venue: vote.venue?.id ?? '', times: vote.times.map(({ id, start }) => ({ id, start })) });
 	}
 	draw();
 }
-export const openSession = session => open({ old: session });
+/* Edit a session, or start a new one, which can be on a set day */
+export const openSession = (session, day) => open({ old: session, day });
 export const openVote = v => open({ vote: v, voting: true });
 export const lockIn = (v, t) => open({ vote: v, time: t });
 
