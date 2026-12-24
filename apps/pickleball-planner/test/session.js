@@ -3,6 +3,9 @@ import { addDays, today } from '../public/dates.js';
 
 export const day = n => addDays(today(), n);
 export const at = n => ({ start: day(n) + 'T09:00' });
+/* A guest from before they were taken out of the app */
+export const guest = (env, id, host, status = 'in') =>
+	env.DB.prepare('INSERT INTO rsvps (id, session_id, member_id, guest, status) VALUES (?, ?, ?, 1, ?)').bind(crypto.randomUUID(), id, host.id, status).run();
 const names = list => list.map(p => (p.guest ? p.name + ' guest' : p.name));
 
 /* Jo's group with a session that has no players yet, and people who have joined the group */

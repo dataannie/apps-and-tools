@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { session } from './session.js';
+import { session, guest } from './session.js';
 import { current, payers, quote, share, total, unpaid } from '../public/costs.js';
 
 const player = (id, more) => ({ rsvp: id + Math.random(), id, name: id.toUpperCase(), guest: false, ...more });
@@ -49,7 +49,7 @@ test('an organiser finalises the cost once RSVPs close, ticks off payments and c
 	const { env, id, jo, members: [sam, kat], say, now, close } = await session(4, ['Sam', 'Kat']);
 	const set = finalised => jo.post('sessions/finalise', { session: id, finalised }), pay = (p, paid) => jo.post('sessions/paid', { session: id, member: p.id, paid });
 	await say(sam, 'in');
-	await sam.post('players/add', { session: id, guest: true });
+	await guest(env, id, sam);
 	assert.equal((await set(true)).error, 'Finalise the cost once RSVPs close');
 	assert.equal((await pay(sam, true)).status, 409);
 	await close();

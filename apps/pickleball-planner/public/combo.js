@@ -6,15 +6,16 @@ import { $, btn, esc } from './ui.js';
    note marks a line that can't be tapped, and goes last. */
 export const lists = {};
 
-export const combo = (kind, label, value = '') => `<div class="combo"><label for="name">${label}</label>
-	<div class="arrow"><input id="name" data-list="${kind}" value="${esc(value)}" maxlength="24" role="combobox" aria-expanded="false" aria-controls="names" autocomplete="off" placeholder="Search"></div>
+/* With many, picking a name keeps the list open for the next one */
+export const combo = (kind, label, many = false) => `<div class="combo"><label for="name">${label}</label>
+	<div class="arrow"><input id="name" data-list="${kind}" ${many ? 'data-many' : ''} maxlength="24" role="combobox" aria-expanded="false" aria-controls="names" autocomplete="off" placeholder="Search"></div>
 	<div class="options" id="names"></div></div>`;
 
 const typed = () => $('name').value.trim().toLowerCase();
 const lines = () => lists[$('name').dataset.list]($('name').value);
 const options = () => lines().filter(o => !o.note);
 
-function draw() {
+export function draw() {
 	$('names').innerHTML = lines().map(o => (o.note ? `<p class="soft">${esc(o.text)}</p>` : btn(o.a, esc(o.text), '', o.i))).join('') || `<p class="soft">${typed() ? 'No match' : 'Type a name'}</p>`;
 	$('name').setAttribute('aria-expanded', 'true');
 }
@@ -26,7 +27,8 @@ export function closeList() {
 
 document.addEventListener('click', e => {
 	if (e.target.id === 'name') draw();
-	else if (!e.target.closest('.combo')) closeList();
+	// A name that was just picked has already gone from the list
+	else if (e.target.isConnected && !e.target.closest('.combo')) closeList();
 });
 for (const event of ['focusin', 'input']) document.addEventListener(event, e => {
 	if (e.target.id === 'name') draw();
@@ -43,6 +45,7 @@ document.addEventListener('keydown', e => {
 		const at = found.findIndex(o => !o.fresh && o.text.toLowerCase() === typed());
 		if (at >= 0) list[at].click();
 		else if (typed() && known.length === 1) list[found.indexOf(known[0])].click();
+		else if (typed() && !known.length && found.length && 'many' in e.target.dataset) list[0].click();
 		// A form can use what is typed
 		else if (e.target.form) return;
 	} else return;
