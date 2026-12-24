@@ -10,8 +10,10 @@
 </head>
 <body>
 <p id="test" hidden>Test version</p>
-<header><h1>Pickleball planner</h1></header>
-<main><div class="card" id="status" role="status">Connecting</div></main>
+<header><h1 id="title"></h1><button id="who" data-a="menu" hidden></button></header>
+<main id="app"></main>
+<dialog id="menu" aria-label="Menu"></dialog>
+<div id="toast" role="status"></div>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
