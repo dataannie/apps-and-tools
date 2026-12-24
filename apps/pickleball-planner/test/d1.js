@@ -9,7 +9,7 @@ export function fakeD1() {
 		first: async () => sqlite.prepare(sql).get(...args) ?? null,
 		all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
 		run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
-		exec: () => sqlite.prepare(sql).run(...args),
+		exec: () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
 	});
 	return {
 		prepare: sql => statement(sql),

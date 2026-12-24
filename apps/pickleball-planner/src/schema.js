@@ -67,6 +67,22 @@ export const MIGRATIONS = [
 		)`,
 		`CREATE INDEX changes_session ON changes (session_id)`,
 	],
+	[
+		`CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+		// role is the code that was used. token is a hash, so a copy of the table can't sign anyone in.
+		`CREATE TABLE sign_ins (
+			token TEXT PRIMARY KEY,
+			role TEXT NOT NULL CHECK (role IN ('member', 'organiser')),
+			member_id TEXT REFERENCES members (id)
+		)`,
+		// Wrong codes from one connection, kept for a day
+		`CREATE TABLE code_tries (
+			client TEXT PRIMARY KEY,
+			wrong INTEGER NOT NULL,
+			last_at INTEGER NOT NULL,
+			wait_until INTEGER NOT NULL
+		)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
