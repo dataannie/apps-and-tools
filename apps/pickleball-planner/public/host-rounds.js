@@ -1,0 +1,206 @@
+import { btn, esc, toast } from './ui.js';
+import { app } from './state.js';
+import { secondTap, removeButton } from './form.js';
+import { commit, mine, shown } from './host-store.js';
+import { bench, blocked, clearRounds, courtName, deleteRound, listed, locked, newRound, pairings, player, playing, redrawRound, scored, shortNames, sitOut, swap, switchPartners } from './rounds.js';
+import { pairKey } from './draw.js';
+import { winner } from './scores.js';
+import { timerRow } from './host-timer.js';
+
+/* The Rounds tab, and what players see. n is the round showing, or -1 for the latest.
+   mode is what tapping a name does: '', 'swap' or 'out'. picked is the first of two to swap. */
+let n = -1, mode = '', picked = '', find = '';
+/* Which game each court shows, by round and court. The latest shows until another is picked. */
+let games = {};
+
+export const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+export const at = s => (n < 0 || n >= s.rounds.length ? s.rounds.length - 1 : n);
+export const tapping = () => mode;
+export const isPicked = id => picked === id;
+const isLast = s => at(s) === s.rounds.length - 1;
+const stop = () => { mode = picked = ''; };
+export function toLatest() {
+	n = -1;
+	stop();
+}
+
+const SWITCH = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg>';
+const team = (ids, names) => ids.map(id => esc(names.get(id) ?? '?')).join(' &amp; ');
+const me = s => s.players.find(p => !p.gone && p.member === app.S.me.id)?.id;
+
+/* The game a court is showing: its players on each side, the winner, and the score if there is one */
+export function showing(m, round) {
+	const count = m.games.length, i = Math.min(games[`${round}:${m.court}`] ?? count - 1, count - 1), game = m.games[i];
+	return { i, count, a: game?.a ?? m.a, b: game?.b ?? m.b, won: game ? winner(game) : '', score: game?.score };
+}
+
+/* One round's courts. edit is for the host, and gives each court its buttons. number is the round's index. */
+function courts(s, round, number, { edit = false, tap = '', only = '' } = {}) {
+	const names = shortNames(s), mineId = me(s), order = new Map(s.courts.map((c, i) => [c.id, i]));
+	const person = id => `<button type="button" class="name ${isPicked(id) ? 'on' : ''} ${player(s, id)?.out ? 'away' : ''}" data-a="hostTap" data-i="${esc(id)}" aria-pressed="${isPicked(id)}">${esc(names.get(id) ?? '?')}</button>`;
+	const side = (ids, won) => `<span class="side ${won ? 'won' : ''}">${tap ? ids.map(person).join('') : team(ids, names)}</span>`;
+	return round.matches.filter(m => !only || playing(m).includes(only)).sort((x, y) => order.get(x.court) - order.get(y.court)).map(m => {
+		const court = s.courts.find(c => c.id === m.court) ?? { number: '?' }, { i, count, a, b, won, score } = showing(m, number), key = `${number}:${m.court}`, called = esc(courtName(court));
+		const points = score && `<span class="${won === 'a' ? 'won' : ''}">${+score[0]}</span><span class="${won === 'b' ? 'won' : ''}">${+score[1]}</span>`;
+		const result = points ? (edit ? `<button type="button" class="points" data-a="hostScore" data-i="${esc(key)}" aria-label="${called}: ${+score[0]} to ${+score[1]}. Change the score">${points}</button>` : `<span class="points">${points}</span>`)
+			: edit ? btn('hostScore', 'Score', '', key, `Score ${called}`) : '';
+		const change = edit && !count && m.a.length === 2 && number === s.rounds.length - 1 ? btn('hostSwitch', SWITCH, 'plain', key, `Switch partners on ${called}`) : '';
+		return `<div class="court ${playing(m).includes(mineId) ? 'mine' : ''}"><span class="number-of ${court.name ? 'named' : ''}"><span class="sr">Court </span>${esc(court.name || court.number)}</span>
+			<div class="sides">${side(a, won === 'a')}<span class="sr">against</span>${side(b, won === 'b')}${count > 1 ? btn('hostGame', `Game ${i + 1} of ${count} &rsaquo;`, 'link', key, `Game ${i + 1} of ${count}. Show the next one`) : ''}</div>
+			${tap ? '' : `<div class="does">${change}${result}</div>`}</div>`;
+	}).join('');
+}
+const off = (s, ids, tap) => {
+	const names = shortNames(s);
+	return ids.length ? `<div class="rest ${ids.includes(me(s)) ? 'mine' : ''}"><b>Resting</b> ${tap ? ids.map(id => `<button type="button" class="name ${isPicked(id) ? 'on' : ''} ${player(s, id)?.out ? 'away' : ''}" data-a="hostTap" data-i="${esc(id)}" aria-pressed="${isPicked(id)}">${esc(names.get(id))}</button>`).join('') : ids.map(id => esc(names.get(id) ?? '?')).join(', ')}</div>` : '';
+};
+/* Everyone off court. While choosing who sits out, that includes the people already sitting out. */
+export const offCourt = (s, index, tap) => [...bench(s, index), ...(tap === 'out' ? listed(s).filter(p => p.out && !bench(s, index).includes(p.id) && !s.rounds[index].matches.some(m => playing(m).includes(p.id))).map(p => p.id) : [])];
+
+/* only is the one player to show courts for */
+const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card list">${title ? `<div class="ends head"><h2>${title}</h2>${extra}</div>` : ''}
+	${courts(s, s.rounds[index], how.number ?? index, how) || '<p class="soft head">No courts</p>'}${how.only ? '' : off(s, how.tap ? offCourt(s, index, how.tap) : bench(s, index), how.tap)}</div>`;
+
+/* ---------- the host ---------- */
+export const tools = s => {
+	const tool = (id, text, on) => `<button type="button" data-a="${id}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${on ? 'Done' : text}</button>`;
+	return tool('hostSwap', 'Swap', mode === 'swap') + tool('hostOut', 'Sit out', mode === 'out')
+		+ (isLast(s) ? btn('hostRedraw', armed ? 'Sure?' : 'Shuffle all', armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
+};
+export const hint = () => (mode === 'swap' ? 'Tap two players to swap them.' : mode === 'out' ? 'Tap players to sit out from the next round, or to come back.' : '');
+export const nextButton = s => (isLast(s) ? btn('hostNew', 'New round', 'go') : btn('hostLatest', `Go to round ${s.rounds.length}`, 'go'));
+export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').replace('<button', at(s) > 0 ? '<button' : '<button disabled'),
+	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
+
+export function hostRounds(s, info) {
+	const end = `${s.rounds.length ? btn('hostClear', clearing ? 'Tap again to clear' : 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting and delete rounds' : 'Delete this session', 'hot')}`;
+	if (!s.rounds.length) {
+		const why = blocked(s);
+		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}.</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
+	}
+	const index = at(s), [back, on] = turn(s), last = s.rounds.length - 1;
+	return `<div class="card controls"><div class="ends">${back}<h1>Round ${index + 1}</h1>${on}</div>${timerRow(s)}${nextButton(s)}
+			<div class="tools">${tools(s)}${btn('hostFull', 'Full screen')}</div>${mode ? `<p class="hot">${hint()}</p>` : ''}</div>
+		${roundCard(s, index, '', { edit: true, tap: mode })}
+		${index > 0 ? roundCard(s, index - 1, index === last ? `Last round: round ${index}` : `Round ${index}`, { edit: true }) : ''}
+		${history(s)}${end}`;
+}
+
+/* Every round, newest first, or one player's */
+function history(s) {
+	if (s.rounds.length < 2) return '';
+	const names = shortNames(s), people = [...listed(s)].sort((a, b) => a.name.localeCompare(b.name));
+	if (!people.some(p => p.id === find)) find = '';
+	const had = s.rounds.map((r, i) => i).filter(i => !find || s.rounds[i].matches.some(m => playing(m).includes(find))).reverse();
+	const count = map => people.filter(p => p.id !== find).map(p => [names.get(p.id), map.get(pairKey(find, p.id)) ?? 0]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]).map(([name, c]) => `${esc(name)} ${c}`).join(', ') || 'None';
+	const { partners, opponents } = find ? pairings(s.rounds) : {};
+	return `<details class="card" id="host-history" ${historyOpen ? 'open' : ''}><summary>All rounds</summary><div class="stack">
+		<select id="host-find" aria-label="Show rounds with"><option value="">All players</option>${people.map(p => `<option value="${esc(p.id)}" ${p.id === find ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+		${find ? `<p><b>Played with:</b> ${count(partners)}<br><b>Played against:</b> ${count(opponents)}</p>` : ''}
+		${had.map(i => roundCard(s, i, `Round ${i + 1}`, { edit: true, only: find }, removeButton('hostDrop', `round-${i}`, `round ${i + 1}`))).join('')}</div></details>`;
+}
+let historyOpen = false;
+// The page can be drawn again before a toggle event arrives, so go by the tap
+document.addEventListener('click', e => {
+	const box = e.target.closest('summary')?.parentElement;
+	if (box?.id === 'host-history') historyOpen = !box.open;
+});
+document.addEventListener('change', e => {
+	if (e.target.id !== 'host-find') return;
+	find = e.target.value;
+	app.render();
+	document.getElementById('host-find')?.focus({ preventScroll: true });
+});
+
+/* Shuffle all and Clear need a second tap within a few seconds */
+let armed = false, clearing = false, timer;
+function twice(which) {
+	const second = which === 'redraw' ? armed : clearing;
+	clearTimeout(timer);
+	armed = !second && which === 'redraw';
+	clearing = !second && which === 'clear';
+	if (!second) {
+		app.render();
+		timer = setTimeout(() => {
+			armed = clearing = false;
+			app.render();
+		}, 3500);
+	}
+	return second;
+}
+
+const parts = key => [+key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+export const actions = {
+	hostNew: () => {
+		const why = blocked(mine());
+		if (why) return toast(why);
+		toLatest();
+		commit(newRound, seed());
+		scrollTo(0, 0);
+	},
+	hostLatest: () => {
+		toLatest();
+		app.render();
+	},
+	hostTurn: by => {
+		const s = mine();
+		n = Math.max(0, Math.min(s.rounds.length - 1, at(s) + +by));
+		// The latest keeps showing the latest, even after another is drawn
+		if (n === s.rounds.length - 1) n = -1;
+		stop();
+		app.render();
+	},
+	hostSwap: () => {
+		mode = mode === 'swap' ? '' : 'swap';
+		picked = '';
+		app.render();
+	},
+	hostOut: () => {
+		mode = mode === 'out' ? '' : 'out';
+		picked = '';
+		app.render();
+	},
+	hostTap: id => {
+		const s = mine(), index = at(s);
+		if (mode === 'out') return commit(sitOut, id, !player(s, id).out);
+		const fixed = locked(s, index, id);
+		if (fixed) return toast(`${courtName(s.courts.find(c => c.id === fixed.court))} has a score. Clear it to swap its players.`);
+		if (!picked || picked === id) {
+			picked = picked ? '' : id;
+			return app.render();
+		}
+		const first = picked;
+		picked = '';
+		if (!commit(swap, index, first, id)) app.render();
+	},
+	hostRedraw: () => {
+		const s = mine();
+		if (scored(s.rounds.at(-1))) return toast('This round has a score. Clear it to shuffle all courts.');
+		if (blocked(s)) return toast(blocked(s));
+		if (!twice('redraw')) return;
+		stop();
+		commit(redrawRound, seed());
+	},
+	hostSwitch: key => commit(switchPartners, ...parts(key)),
+	hostGame: key => {
+		const [round, court] = parts(key), { state, total } = shown();
+		const { count, i } = showing(state.rounds[round - total + state.rounds.length].matches.find(m => m.court === court), round);
+		games[key] = (i + 1) % count;
+		app.render();
+	},
+	hostDrop: id => {
+		if (!secondTap(id)) return;
+		toLatest();
+		// A game picked for one round would show on another once they move up
+		games = {};
+		commit(deleteRound, +id.slice(6));
+		app.render();
+	},
+	hostClear: () => {
+		if (!twice('clear')) return;
+		toLatest();
+		games = {};
+		commit(clearRounds);
+	},
+};
+
