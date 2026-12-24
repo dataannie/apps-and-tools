@@ -67,12 +67,13 @@ The app starts empty. Use **Settings** > **Restore** with `test/fixtures/sample.
 The maths and data checks need only Node 22 or later:
 
 ```bash
-node --test 'test/*.test.js'
+npm test
 ```
 
 - `test/calc.test.js` checks the sheet's numbers, such as 71.55% hydration for 600 g flour, 227 g starter and 397 g water, and the sheet's blend: 175 g white, 175 g wholemeal and 50 g rye at 12% become 173.90 g, 173.90 g, 49.68 g and 2.52 g of gluten, with running totals 173.90, 347.79, 397.48 and 400.00. It also checks how a blend replaces the flour lines, discard scaling, a bake's weighed grams and ingredients, and the starting values: a draft wins over the last bake, which wins over the recipe's defaults.
 - `test/data.test.js` checks that `test/fixtures/sample.json` is a valid data file, that a version 1 file is upgraded, and that bad files are rejected with a clear message.
 - `test/shell.test.js` checks that the service worker caches every module and icon, and nothing from `data/`.
+- `apps-script/test/rows.test.mjs` checks the rows that the Apps Script writes to the sheet.
 
 The tests never read `data/`. They use `test/fixtures/sample.json`, which holds made-up sample recipes, flours and bakes.
 
