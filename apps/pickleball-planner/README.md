@@ -21,6 +21,10 @@ The phone remembers the name until browser data is cleared.
 
 [`docs/spec.md`](docs/spec.md) describes the full app. [`docs/prototype.html`](docs/prototype.html) shows the layout and flow. Download it and open it in a browser to click through it.
 
+## Live app
+
+https://pickleball-planner.dataannie.workers.dev
+
 ## How to run
 
 You need Node 22.13 or later.
@@ -71,7 +75,7 @@ All test links share the test database. The page shows "Test version" at the top
 | Preview command | `npx wrangler preview` |
 | Build watch paths | `apps/pickleball-planner/*` |
 
-The name must match the one in `wrangler.jsonc`, or the build fails.
+Cloudflare fills in the repository's name, so change it to `pickleball-planner`. It must match the name in `wrangler.jsonc`.
 
 5. In the app's **Settings**, find **Variables and Secrets** and add the two codes below. Choose the type **Secret** for each one, then deploy.
 
