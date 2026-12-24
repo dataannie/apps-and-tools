@@ -32,4 +32,6 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
 .who-row .small{white-space:nowrap}
 .small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
+.levels{display:flex;gap:8px;padding-bottom:4px}
+.levels button{min-height:36px;width:52px;padding:0}
 
