@@ -102,3 +102,9 @@ export async function restoreSession(db, who, { session }) {
 	if (!meta.changes) throw new Oops(409, 'That session is already on');
 	await log(db, id, `${who.me.name} restored the session`);
 }
+
+/* Delete a session for good. Its players and changes go with it. */
+export async function deleteSession(db, { session }) {
+	const { meta } = await db.prepare("DELETE FROM sessions WHERE id = ? AND status <> 'vote'").bind(String(session)).run();
+	if (!meta.changes) throw new Oops(404, 'That session is no longer listed');
+}

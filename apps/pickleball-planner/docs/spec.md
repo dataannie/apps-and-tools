@@ -56,6 +56,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - The organiser can cancel a session or a vote, after confirming, and gets a message for the group chat.
 - A reason is optional, with quick picks (Not enough players, Weather, Court unavailable) or free text. It shows in the message and on the session page.
 - A cancelled session is kept, labelled Cancelled, and can be restored. It stays under Upcoming until its date passes, then moves to Past. A cancelled vote is removed.
+- An organiser can also delete a session entirely, after confirming. Its players, payments and changes go too, and it can't be restored.
 - Under Past, cancelled sessions are hidden by default, except from anyone who still owes for one.
 - Nobody owes anything by default. If it is too late to cancel with the venue, the organiser can still split the cost between the players who were in.
 

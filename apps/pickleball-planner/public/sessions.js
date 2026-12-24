@@ -106,7 +106,7 @@ function page(s) {
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.out.length ? `<div class="card"><h2>Out</h2><p>${s.out.map(p => esc(p.name)).join(', ')}</p></div>` : ''}
 		${s.finalised ? paidCard(s) : ''}
-		${organiser() ? `<div class="card"><h2>Recent changes</h2><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}`;
+		${organiser() ? `<div class="card"><h2>Recent changes</h2><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>${btn('deleteForm', 'Delete session', 'hot')}` : ''}`;
 }
 
 const go = id => {

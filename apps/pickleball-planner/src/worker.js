@@ -4,7 +4,7 @@ import { finalise, setPaid } from './costs.js';
 import { addMember, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
 import { addPlayer, approve, removePlayer, rsvp, waive } from './players.js';
 import { address, suggest } from './places.js';
-import { cancelSession, restoreSession, saveSession, sessions } from './sessions.js';
+import { cancelSession, deleteSession, restoreSession, saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from '../public/event.js';
@@ -100,6 +100,7 @@ const ROUTES = {
 	'POST /api/players/approve': change(({ db, who, body }) => approve(db, who, body)),
 	'POST /api/sessions/cancel': change(({ db, who, body }) => cancelSession(db, who, body)),
 	'POST /api/sessions/restore': change(({ db, who, body }) => restoreSession(db, who, body)),
+	'POST /api/sessions/delete': change(({ db, body }) => deleteSession(db, body)),
 	'POST /api/sessions/finalise': change(({ db, who, body }) => finalise(db, who, body)),
 	'POST /api/sessions/paid': change(({ db, body }) => setPaid(db, body)),
 	'POST /api/votes/save': change(({ db, who, body }) => saveVote(db, who, body)),
