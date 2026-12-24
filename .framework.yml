@@ -26,7 +26,7 @@ notice_days: 7
 upgrade_parent:
 release_profile: trunk
 release_cadence: continuous
-agent_start: plan-only
+agent_start: autonomous
 # ceremonies: each is on or off. All are off by default and set by /setup.
 #               standup, planning, review, retro, grooming
 #               The standup is off, on-demand or scheduled; its days and time
@@ -41,11 +41,11 @@ agent_start: plan-only
 # grooming_every_sprints: how many sprints between scheduled grooming reports (2 to 4)
 ceremony_standup: on-demand
 standup_skip_quiet: off
-ceremony_planning: off
-project_number:
+ceremony_planning: on-demand
+project_number: 4
 ceremony_review: off
 review_feedback_url:
 ceremony_retro: off
-ceremony_grooming: off
+ceremony_grooming: on-demand
 ceremony_timezone: Australia/Brisbane
 grooming_every_sprints: 4
