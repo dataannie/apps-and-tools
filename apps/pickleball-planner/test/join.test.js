@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { enterCode } from '../src/auth.js';
+import { enterCode, network } from '../src/auth.js';
 import { migrate } from '../src/schema.js';
 import { SITE, group, phone, setup } from './phone.js';
 
@@ -113,6 +113,34 @@ test('the wait doubles, stops at an hour and ends', async () => {
 		assert.equal(await go('x', now), 403, `${secs}`);
 	}
 	assert.equal(await go('rally', now + 3600 * 1000), 'in');
+});
+
+test('the member code keeps the count of wrong codes, and the organiser code clears it', async () => {
+	const { env } = await group(), p = phone(env, '3.3.3.3');
+	for (let i = 0; i < 4; i++) assert.equal((await p.code('wrong' + i)).status, 403);
+	for (let i = 0; i < 3; i++) assert.equal((await p.code('rally')).status, 200);
+	assert.equal((await p.code('volley')).status, 200);
+	for (let i = 0; i < 4; i++) assert.equal((await p.code('wrong' + i)).status, 403);
+	assert.equal((await p.code('rally')).status, 200);
+	assert.equal((await p.code('wrong')).status, 403);
+	assert.equal((await p.code('rally')).status, 429);
+});
+
+test('codes sent at the same moment are each counted', async () => {
+	const env = setup();
+	const got = await Promise.all(Array.from({ length: 30 }, (_, i) => phone(env).code('wrong' + i)));
+	assert.equal(got.filter(r => r.status === 403).length, 5);
+});
+
+test('IPv6 addresses from one network share a count', async () => {
+	assert.equal(network('1.2.3.4'), '1.2.3.4');
+	for (const ip of ['2001:db8:5::1', '2001:0db8:0005:9:1:2:3:4', '2001:db8:5:ffff::']) assert.equal(network(ip), '2001:db8:5');
+	assert.equal(network('2001:db8::1'), '2001:db8:0');
+	assert.equal(network('::1'), '0:0:0');
+	const env = setup();
+	for (let i = 0; i < 5; i++) await phone(env, '2001:db8:5::' + i).code('wrong');
+	assert.equal((await phone(env, '2001:db8:5:1::9').code('rally')).status, 429);
+	assert.equal((await phone(env, '2001:db8:6::9').code('rally')).status, 200);
 });
 
 test('codes that are missing, short or the same are refused', async () => {

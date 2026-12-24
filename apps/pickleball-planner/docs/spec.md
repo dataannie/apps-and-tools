@@ -186,7 +186,7 @@ Picking a name is not proof of identity, so a member could change someone else's
 **Safeguards**
 
 - Codes are checked on the server. They are stored in readable form so organisers can see them in the Group tab, and are never sent to members' phones. They should not be reused from anywhere else.
-- Repeated wrong codes are slowed down.
+- Repeated wrong codes are slowed down, counted for each home or mobile network.
 - The page asks search engines not to list it, and uses no ads or tracking.
 - Sessions are deleted 6 months after they are played.
 - Venues should be public courts, not private homes.
