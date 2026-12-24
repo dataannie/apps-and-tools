@@ -105,7 +105,7 @@ function page(s) {
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
 		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
-		${s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
+		${organiser() && s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.finalised ? paidCard(s) : ''}
 		${organiser() ? `<details class="card" id="changes" ${showChanges ? 'open' : ''}><summary>Recent changes</summary><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>${s.cancelled ? btn('restore', 'Restore session') : edit ? btn('cancelForm', 'Cancel session', 'hot') : ''}${btn('deleteForm', 'Delete session', 'hot')}` : ''}`;
