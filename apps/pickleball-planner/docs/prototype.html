@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<title>Pickleball planner prototype</title>
+<meta name="claude:search" content="Clickable prototype of a phone-friendly pickleball session planner with sample players. Enter a member or organiser code and pick a name, then see sessions as a list or month calendar, vote on times, RSVP, add players, split court costs, see who still owes and copy group chat messages. Plain white cards on pale green. Also known as an RSVP app or social sports scheduler.">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;700&display=swap">
+<style>
+/* Colours follow PickleMix. Light only, like PickleMix.
+   Type rules: Bebas Neue for the page title only (36px). Inter for everything else:
+   16px, bold for headings, card first lines and buttons; 14px for hints and labels.
+   The clock picker's digits are the one exception. */
+:root{color-scheme:light;--bg:#EFF6F1;--court:#0B5D52;--ball:#D6E832;--ball-dark:#525900;--ink:#14241F;--hot:#B83A26;--hot-bg:#F9E4DF;--card:#fff;--line:#D7E4DD;--edge:#8AA096;--soft:#566861;--chip:#E3ECE6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:400 36px/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em;color:var(--court);margin:0}
+h2,h3,b{font-size:16px;font-weight:700;line-height:1.5;margin:0}p{margin:0}
+button,.btn,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
+.on{background:var(--court);border-color:var(--court);color:#fff}.on:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--court);outline-offset:2px}
+.soft{color:var(--soft)}.hot,.bad{color:var(--hot)}.nw{white-space:nowrap}
+label,.hint,.sm,.pill,.lnk,.dt>b,.days small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>.grow{flex:1 1 130px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px}
+#bk{display:none}
+#nav{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:4px;background:var(--court);padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+#nav button{flex:1;flex-direction:column;gap:2px;border:0;background:transparent;color:#fff;font-size:14px;padding:6px 4px}#nav .on{background:var(--ball);color:var(--ball-dark)}
+#nav svg,.kbd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.gate #nav,body.gate #who,body.solo #nav{display:none}
+main{max-width:1200px;margin:auto;padding:0 16px 110px;display:grid;gap:20px}body.solo main,body.gate main{padding-bottom:32px}
+.list,.det{display:grid;gap:12px;align-content:start}.list>h2{margin-top:12px}
+.card,section,.plain,.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+section,.plain,.box{display:grid;gap:12px}.in{background:var(--bg);border:0}
+.card{display:grid;gap:2px;width:100%;text-align:left;justify-items:start;justify-content:stretch;font-weight:400;line-height:1.5}
+.acts{display:flex;gap:8px}.acts button{flex:1;padding-inline:6px;white-space:nowrap}
+.hd select{width:auto;min-height:44px}.pick{min-height:36px;font-weight:400;padding:4px 12px}
+.card .last{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:28px}
+.pill{font-weight:700;line-height:1;padding:7px 11px;border-radius:20px;background:var(--chip);color:var(--ink);white-space:nowrap}.pill.y{background:var(--court);color:#fff}.pill.n{background:var(--ball);color:var(--ball-dark)}.pill.o{background:var(--hot-bg);color:var(--hot)}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);min-height:44px}li:last-child{border:0}
+.pl{counter-reset:p}.pl li{min-height:38px;counter-increment:p}.pl li::before{content:counter(p) ".";width:1.8em;color:var(--soft)}.pl li span{flex:1}
+.x{border:0;background:transparent;color:var(--soft);min-width:44px;min-height:38px;padding:0 4px;margin:-4px -8px -4px 0;touch-action:manipulation}.x.arm{color:#fff;background:var(--hot);font-size:14px;padding:0 12px;margin-right:0;border-radius:9px;min-height:32px}
+.ok{position:relative;min-height:30px;padding:3px 12px;font-size:14px;border-radius:9px}.ok::after{content:"";position:absolute;inset:-6px}
+.lnk{border:0;background:transparent;min-height:36px;padding:4px 0;font-weight:400;color:var(--court);text-decoration:underline}
+.ren{border:0;background:transparent;padding:0;font-weight:400;text-decoration:underline dotted;text-underline-offset:4px;justify-content:flex-start;text-align:left;flex:1}
+.map{color:var(--court);display:inline-block;padding:2px 0}
+.vt li>div:first-child{flex:1}.vt .yn{display:flex;gap:6px}.vt .yn button{min-width:50px;padding:6px 10px}.vt li.o{border-bottom:0}.vt .who{min-height:0;padding:0 0 10px}
+.cb{display:grid}.cb .sr{position:relative}.cb .sr::after{content:"";position:absolute;right:16px;top:17px;width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.cbl{max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px}.cbl:empty{display:none}.cbl button{width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);justify-content:flex-start;font-weight:400}.cbl button:last-child{border-bottom:0}.cbl p{padding:10px 14px}
+.sug{display:grid;gap:4px}.sug button{justify-content:flex-start;text-align:left;flex-direction:column;align-items:flex-start}.sug small{font-size:14px;font-weight:400;color:var(--soft)}
+dialog{border:0;border-radius:16px;padding:16px;width:min(460px,calc(100vw - 24px));background:var(--card);color:var(--ink);max-height:90dvh;overflow:auto;outline:0}dialog::backdrop{background:#14241f80}
+/* Forms open at the top and stay inside the space above the keyboard, with their buttons always in view */
+#dlg,#clk.up{margin:calc(var(--vt,0px) + 12px) auto auto;max-height:calc(var(--vh,100dvh) - 24px)}
+.foot{position:sticky;bottom:-16px;z-index:1;background:var(--card);margin:0 -16px -16px;padding:12px 16px 16px}
+form{display:grid;gap:14px}label{display:grid;gap:4px}label.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px}.gm .ck{font-size:14px;gap:6px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--card);font-size:16px}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--court);flex:none}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.hint{color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.hint button{font-size:14px;padding:4px 10px;min-height:36px;color:var(--court)}
+.dt{display:grid;gap:4px}.dt>b{font-weight:400}.dt>.row>button{flex:1 1 110px;font-weight:400;border-color:var(--edge)}.dt>.row>button:first-child{flex-basis:150px;justify-content:flex-start}
+.calr{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;display:grid;gap:6px}.calr.big{background:var(--card);border-radius:16px}
+.top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.days small{color:var(--soft)}.days button{padding:0;min-height:42px;border-color:transparent;background:transparent;font-weight:400}.days button:disabled{color:var(--edge);cursor:default}.days .now{border-color:var(--court)}.days .hl{background:var(--ball);color:var(--ball-dark)}.days .on{background:var(--court);color:#fff}
+.calr.big .days button{flex-direction:column;justify-content:flex-start;gap:2px;min-height:50px;padding:3px 0;font-weight:400}.calr.big .days .sel{background:#D3E8DD}
+/* Signed up: the date is circled. Not signed up: a gold dot. Lighter once past, grey if cancelled. */
+.nm{width:32px;height:32px;display:grid;place-items:center;border:2.5px solid transparent;border-radius:50%}.nm.c{border-color:var(--court)}.nm.cp{border-color:#9CC4BB}
+.tdy .nm{font-weight:700;color:var(--court)}
+.dots{display:flex;gap:3px;min-height:7px}.dots i,.key i{width:7px;height:7px;border-radius:50%;background:#B07D00;flex:none}.dots .gp{background:#E3C98A}.dots .x{background:var(--edge)}
+.key{min-height:36px;align-items:center;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--soft)}.key span{display:flex;align-items:center;gap:6px}.key .c{width:14px;height:14px;background:none;border:2.5px solid var(--court)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:12px;padding:3px}.seg button{border:0;background:transparent;min-height:38px;border-radius:10px}.seg .on{background:var(--card);color:var(--ink)}
+#clk{width:min(330px,calc(100vw - 24px))}#clk .grow{flex-basis:80px}#clk>div{display:grid;gap:16px}
+.ckh{display:grid;grid-template-columns:1fr auto 1fr 62px;gap:6px;align-items:center}.ckh>b,.ckh .dg{font-size:44px!important;font-weight:700;line-height:1}
+.ckh .dg{min-height:88px!important;background:var(--bg)!important;border-color:transparent;padding:0!important;width:100%;text-align:center}.ckh button.dg.sel{background:var(--ball)!important;color:var(--ball-dark)}.ckh input.dg{border:2px solid var(--court)!important}
+.ap{display:grid;gap:4px}.ap button{padding:0}
+#dial{border-radius:50%;touch-action:none;cursor:pointer;width:100%;display:block;user-select:none;-webkit-user-select:none}#dial *{pointer-events:none}
+#dial text{font:400 16px Inter,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}#dial .s{fill:#fff;font-weight:700}
+#toast{pointer-events:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--court);color:#fff;font-weight:700;padding:12px 20px;border-radius:12px;box-shadow:0 6px 20px #14241f40;width:max-content;max-width:calc(100vw - 32px);z-index:9}#toast:empty{display:none}
+@media(min-width:768px){body:not(.gate):not(.solo){padding-left:190px}#nav{inset:0 auto 0 0;width:190px;flex-direction:column;padding:16px 12px}#nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;font-size:16px;padding:8px 12px}header,main{padding-inline:32px}}
+@media(min-width:1040px){main.two{grid-template-columns:360px 1fr;gap:24px}main.two .list{display:grid!important}}
+@media(max-width:1039px){.hide{display:none}body.open #bk{display:inline-flex}body.open #ttl{display:none}}
+</style>
+<header><button id="bk" data-a="back">&lsaquo; Sessions</button><h1 id="ttl"></h1><button data-a="menu" id="who"></button></header><nav id="nav" aria-label="Main"></nav>
+<main id="app"></main>
+<dialog id="dlg" aria-label="Form" tabindex="-1" autofocus></dialog>
+<dialog id="clk" aria-label="Select time"></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='pickle-proto-1';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const loc=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const at=(days,h,m=0)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return loc(d)};
+const toDow=(w,min)=>{let n=min;while((new Date().getDay()+n)%7!==w)n++;return n};
+const add=(s,h)=>loc(new Date(+new Date(s)+h*36e5));
+const day=s=>new Date(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}).replace(/,/g,'');
+const tm=s=>new Date(s).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(/[\s.]/g,'').toLowerCase();
+const range=s=>tm(s.start)+'-'+tm(add(s.start,s.hrs));
+const hrs=s=>s.hrs+(s.hrs===1?' hr':' hrs'),when=s=>`${day(s.start)}, ${range(s)}`;
+const whenH=s=>`${day(s.start)}, <span style="white-space:nowrap">${range(s)}</span>`;
+/* Each session and vote has its own link */
+const BASE='https://example.com/',link=s=>BASE+'#session-'+s.id;
+const mapL=v=>v.a?`<a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(v.n+', '+v.a)}" target="_blank" rel="noopener">${esc(v.a)}</a>`:'';
+/* Stand-ins for Google Maps results, which this page cannot load */
+const PLACES=[['Riverbend Pickleball Centre','5 Sample Street, Brisbane QLD'],['Hilltop Leisure Centre','41 Example Avenue, Brisbane QLD'],['Parkside Community Hall','9 Sample Lane, Brisbane QLD'],['Lakeview Tennis and Pickleball','120 Example Drive, Brisbane QLD'],['Eastgate Indoor Sports','66 Sample Parade, Brisbane QLD']];
+const money=c=>'$'+(c/100).toFixed(2);
+const dd=b=>day(b+'T12:00'),today=()=>loc(new Date()).slice(0,10);
+/* RSVPs close the day before the last full weekday to call the venue. A day counts only if the
+   venue's cancellation deadline is 5 pm or later that day. Public holidays are not considered. */
+const deadline=(start,pol)=>add(start,-pol);
+function callDay(start,pol){
+  const l=deadline(start,pol),d=new Date(l.slice(0,10)+'T12:00');
+  if(+l.slice(11,13)<17)d.setDate(d.getDate()-1);
+  while(d.getDay()%6===0)d.setDate(d.getDate()-1);
+  return loc(d).slice(0,10);
+}
+function rsvpBy(start,pol){const d=new Date(callDay(start,pol)+'T12:00');d.setDate(d.getDate()-1);return loc(d).slice(0,10)}
+const sugBy=(start,pol)=>{const b=start?rsvpBy(start,pol):'';return b>=today()?b:''};
+let S,uid=()=>'x'+(S.n++);
+
+function seed(){
+  const names=['Jo','Sam','Priya','Marcus','Lena','Tom','Ivy','Dev','Kat','Noah','Bec','Raj','Mia','Finn'];
+  const P=(ids,st)=>ids.map(m=>({id:'p'+m+st,m:'m'+m,g:0,st,late:false,rel:''}));
+  const sat=toDow(6,8),wed=toDow(3,8);
+  return {n:100,me:'m0',org:false,gate:true,okCode:false,v:7,view:'list',tab:'join',cur:'d',open:false,code:'dink',ocode:'smash',f:null,
+    mem:names.map((n,i)=>({id:'m'+i,n,org:i===0||i===8})),
+    ven:[{id:'v1',n:'Riverside Courts',a:'12 Example Street, Brisbane QLD',rate:25,pol:2},{id:'v2',n:'Northside Sports Hall',a:'80 Sample Road, Brisbane QLD',rate:28,pol:36}],
+    ses:[
+     {id:'d',st:'on',start:at(2,18,30),hrs:2,ven:'v1',courts:1,cap:7,rate:25,pol:2,by:at(-1,9).slice(0,10),fin:false,paid:{},
+      ps:[...P([0,1,2,5,8,10],'in'),{id:'p7out',m:'m7',g:0,st:'out',late:true,rel:''},...P([13],'pend')],
+      log:['Dev is out','Finn went to pending','Jo locked in the time']},
+     {id:'a',st:'on',start:at(sat,9),hrs:2,ven:'v1',courts:2,cap:12,rate:25,pol:2,by:rsvpBy(at(sat,9),2),passed:false,fin:false,paid:{},
+      ps:[...P([0,1,2,3,4,5,6,7,8,9,10],'in'),{id:'g1',m:'m2',g:1,st:'in',late:false,rel:''},...P([11,12],'pend')],
+      log:['Raj and Mia went to pending','Priya added a guest','Jo locked in the time']},
+     {id:'b',st:'vote',ven:'v1',log:['Jo proposed 3 times'],opts:[
+      {id:'o1',s:at(wed,18),v:{m0:['y',1],m1:['y',2],m4:['y',4],m6:['n',5]}},
+      {id:'o2',s:at(wed+1,18,30),v:{m0:['y',1],m2:['y',2],m3:['y',3],m4:['y',4],m6:['y',5]}},
+      {id:'o3',s:at(wed+3,8),v:{m1:['n',1],m9:['y',3]}}]},
+     {id:'c',st:'on',start:at(-6,9),hrs:2,ven:'v2',courts:1,cap:8,rate:28,pol:36,by:at(-9,9).slice(0,10),passed:true,fin:true,paid:{m0:true,m3:true,m5:true},
+      ps:P([0,1,3,5,7,8,10],'in'),log:['Jo finalised the cost']},
+     {id:'e',st:'on',start:at(-13,18,30),hrs:2,ven:'v1',courts:1,cap:6,rate:25,pol:2,by:at(-15,9).slice(0,10),fin:true,paid:{m2:true,m4:true,m6:true,m9:true},
+      ps:P([2,4,6,9,11],'in'),log:['Jo finalised the cost']}
+     ,{id:'h',st:'on',start:at(-20,18,30),hrs:2,ven:'v1',courts:2,cap:12,rate:25,pol:2,by:at(-22,9).slice(0,10),fin:false,off:true,why:'Weather',paid:{},
+      ps:P([0,1,2,3,5,8],'in'),log:['Jo cancelled the session']}
+    ]};
+}
+const M=i=>S.mem.find(m=>m.id===i)?.n||'Former member';
+const V=i=>S.ven.find(v=>v.id===i)||{n:'Venue',a:'',rate:'',pol:0};
+const pn=p=>p.g?`${M(p.m)}'s guest`:M(p.m);
+const cur=()=>S.ses.find(s=>s.id===S.cur);
+const by=(s,st)=>s.ps.filter(p=>p.st===st);
+const left=s=>s.cap-by(s,'in').length;
+const late=s=>s.ps.filter(p=>p.st!=='in'&&p.late&&!p.rel);
+const closed=s=>s.passed||today()>s.by;
+const owers=s=>[...by(s,'in'),...late(s)];
+const total=s=>Math.round(s.courts*s.hrs*s.rate*100);
+const share=s=>{const n=owers(s).length;return n?Math.ceil(total(s)/n/5)*5:0};
+/* Until RSVPs close, quote the price with every spot taken */
+const quote=s=>s.fin||closed(s)?share(s):Math.ceil(total(s)/Math.max(s.cap,owers(s).length)/5)*5;
+/* Sign-up order, with guests after the person who brought them */
+const ordered=ps=>{const m=ps.filter(p=>!p.g),k=ps.filter(p=>p.g);return [...m.flatMap(p=>[p,...k.filter(q=>q.m===p.m)]),...k.filter(q=>!m.some(p=>p.m===q.m))]};
+const ln=(p,ps)=>p.g?`${M(p.m)} +${ps.filter(q=>q.g&&q.m===p.m).indexOf(p)+1}`:M(p.m);
+/* What someone owes for a finalised session, guests included */
+const owed=(s,m)=>s.fin?share(s)*owers(s).filter(p=>p.m===m).length:0;
+const unpaid=s=>[...new Set(owers(s).map(p=>p.m))].filter(m=>!s.paid[m]).length;
+const owing=s=>owed(s,S.me)>0&&!s.paid[S.me];
+const payPill=s=>{const o=owed(s,S.me);return !o?'':s.paid[S.me]?`<span class="pill y">Paid ${money(o)}</span>`:`<span class="pill o">Owing ${money(o)}</span>`};
+const names=()=>S.mem.filter(m=>!m.gone).sort((a,b)=>a.n.localeCompare(b.n));
+const log=(s,t)=>{s.log.unshift(t);s.log.length=Math.min(s.log.length,8)};
+let tt;const toast=t=>{$('toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',4200)};
+
+/* A player taking a spot releases the earliest late dropout from paying */
+function setIn(s,p){
+  if(p.late&&!p.rel)p.late=false;
+  else{p.late=false;p.rel='';const l=s.ps.find(q=>q!==p&&q.st!=='in'&&q.late&&!q.rel);if(l)l.rel='filled'}
+  p.st='in';s.ps=[...s.ps.filter(q=>q!==p),p];
+}
+function enter(s,p){if(left(s)>0&&!by(s,'pend').length)setIn(s,p);else{p.st='pend';s.ps=[...s.ps.filter(q=>q!==p),p]}return p.st}
+function drop(s,p){if(p.st==='in'){p.st='out';p.late=closed(s);p.rel=''}else p.st='out'}
+
+const spots=s=>{const l=left(s),p=by(s,'pend').length;return (l>0?`${l} spot${l>1?'s':''} left`:l<0?`${-l} over the limit`:'Full')+(p?`, ${p} pending`:'')};
+
+/* ---------- screens ---------- */
+const btn=(a,t,i='',c='',x='')=>`<button data-a="${a}" data-i="${esc(i)}" class="${c}" ${x}>${t}</button>`;
+/* Remove button that needs a second tap within a few seconds */
+let armed='',at0;
+const xb=(a,id,l)=>armed===a+':'+id?`<button data-a="xx" data-i="${a}:${id}" class="x arm" aria-label="Tap again to remove ${esc(l)}">Remove?</button>`:`<button data-a="xx" data-i="${a}:${id}" class="x" aria-label="Remove ${esc(l)}">&#10005;</button>`;
+const endOf=s=>add(s.start,s.hrs),isPast=s=>endOf(s)<=loc(new Date()),over=s=>s.off||isPast(s);
+const att=s=>s.ps.some(p=>p.m===S.me&&!p.g&&p.st==='in');
+/* One card layout for every session: time, venue, details, and one label at the bottom right */
+function card(s){
+  let l1,l2=s.ven?esc(V(s.ven).n):'Venue not decided',l3,pl;
+  if(s.st==='vote'){
+    const n=new Set(s.opts.flatMap(o=>Object.keys(o.v))).size,me=s.opts.some(o=>o.v[S.me]);
+    l1=s.opts.map(o=>`<span class="nw">${day(o.s)}</span>`).join(', ');l3=`${n} voted`;pl=`<span class="pill ${me?'y':'n'}">${me?'Voted':'Vote'}</span>`;
+  }else{
+    const n=by(s,'in').length,k=by(s,'pend').length,st=s.ps.find(p=>p.m===S.me&&!p.g)?.st,u=unpaid(s),un=S.org&&s.fin?`, ${u?u+' unpaid':'all paid'}`:'';l1=whenH(s);
+    if(s.off){const ow=owing(s);l3=(ow?'Cancelled':`${n} signed up`)+un;pl=ow?payPill(s):'<span class="pill">Cancelled</span>'}
+    else if(isPast(s)){l3=`${att(s)?'Attended':'Not attended'}, ${n} players${un}`;pl=payPill(s)}
+    else{l3=`${n} of ${s.cap} players${k?`, ${k} pending`:''}`;pl=`<span class="pill ${st==='in'?'y':st?'':'n'}">${st==='in'?"You're in":st==='pend'?'Pending':st==='out'?"You're out":'RSVP'}</span>`}
+  }
+  return `<button class="card" data-a="open" data-i="${s.id}"><b>${l1}</b><span>${l2}</span><span class="last"><span class="soft">${l3}</span>${pl}</span></button>`;
+}
+const DOW=['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>`<small>${x}</small>`).join('');
+const monH=(ym,a)=>{const [y,m]=ym.split('-').map(Number);return `<div class="top"><button type="button" data-a="${a}" data-i="-1" aria-label="Previous month">&lsaquo;</button><span>${new Date(y,m-1,1).toLocaleDateString('en-AU',{month:'long',year:'numeric'})}</span><button type="button" data-a="${a}" data-i="1" aria-label="Next month">&rsaquo;</button></div>`};
+const monD=ym=>{const [y,m]=ym.split('-').map(Number);return {lead:'<i></i>'.repeat((new Date(y,m-1,1).getDay()+6)%7),days:Array.from({length:new Date(y,m,0).getDate()},(_,i)=>`${ym}-${pad(i+1)}`)}};
+const monAdd=(ym,i)=>{const [y,m]=ym.split('-').map(Number);return loc(new Date(y,m-1+ +i,1)).slice(0,7)};
+function calV(){
+  const cm=S.cm||today().slice(0,7),cd=S.cd||today(),D=monD(cm);
+  const see=s=>!s.off||!isPast(s)||owing(s)||/off|all/.test(S.pf),on=d=>S.ses.filter(s=>s.st==='vote'?s.opts.some(o=>o.s.slice(0,10)===d):see(s)&&s.start.slice(0,10)===d).sort((a,b)=>(a.start||'')<(b.start||'')?-1:1),L=on(cd);
+  const mine=(s,d)=>s.st==='vote'?s.opts.some(o=>o.s.slice(0,10)===d&&o.v[S.me]?.[0]==='y'):s.ps.some(p=>p.m===S.me&&!p.g&&p.st!=='out');
+  const gone=(s,d)=>s.st==='vote'?d<today():isPast(s);
+  const cell=d=>{
+    const k=on(d),live=k.filter(s=>!s.off),me=live.filter(s=>mine(s,d)),no=k.filter(s=>s.off||!mine(s,d)),t=d===today();
+    const say=[me.length&&'signed up',live.length>me.length&&'not signed up',k.length>live.length&&'cancelled'].filter(Boolean).join(', ');
+    return `<button data-a="cday" data-i="${d}" class="${d===cd?'sel':''} ${t?'tdy':''}" aria-label="${dd(d)}${t?', today':''}${say?', '+say:''}" aria-pressed="${d===cd}"><span class="nm ${me.some(s=>!gone(s,d))?'c':me.length?'cp':''}">${+d.slice(8)}</span><span class="dots">${no.slice(0,3).map(s=>`<i class="${s.off?'x':gone(s,d)?'gp':''}"></i>`).join('')}</span></button>`};
+  return `<div class="calr big">${monH(cm,'cmon')}<div class="days">${DOW}${D.lead}${D.days.map(cell).join('')}</div><div class="hd"><div class="key"><span><i class="c"></i>Signed up</span><span><i></i>Not signed up</span></div>${cm===today().slice(0,7)?'':btn('ctdy','Today','','lnk')}</div></div>
+  <h2>${dd(cd)}</h2>${L.map(card).join('')||'<p class="soft">No sessions</p>'}${S.org&&!L.length&&cd>=today()?btn('new','New session on this day',cd):''}`;
+}
+function listV(){
+  const on=S.ses.filter(s=>s.st==='on'),asc=(a,b)=>a.start<b.start?-1:1,up=on.filter(s=>!isPast(s)).sort(asc),past=on.filter(isPast).sort((a,b)=>asc(b,a)),vote=S.ses.filter(s=>s.st==='vote'),cv=S.view==='cal',pf=S.pf||'ok',shown=past.filter(s=>({ok:!s.off||owing(s),y:!s.off&&att(s),n:!s.off&&!att(s),off:s.off,all:true})[pf]);
+  return `${S.org?btn('new','New session','','go'):''}
+  <div class="seg" role="group" aria-label="View">${[['list','List'],['cal','Calendar']].map(([k,t])=>btn('view',t,k,cv===(k==='cal')?'on':'',`aria-pressed="${cv===(k==='cal')}"`)).join('')}</div>
+  ${cv?calV():`<h2>Upcoming</h2>${up.map(card).join('')||'<p class="soft">No sessions yet</p>'}${vote.length?'<h2>Vote on a time</h2>'+vote.map(card).join(''):''}${past.length?`<div class="hd" style="margin-top:12px"><h2>Past</h2><select id="pf" aria-label="Show past sessions">${[['ok','Not cancelled'],['y','Attended'],['n','Not attended'],['off','Cancelled'],['all','All']].map(([k,t])=>`<option value="${k}" ${pf===k?'selected':''}>${t}</option>`).join('')}</select></div>${shown.map(card).join('')||'<p class="soft">None</p>'}`:''}`}`;
+}
+/* Members who voted yes, in voting order */
+const yes=o=>Object.entries(o.v).filter(e=>e[1][0]==='y').sort((a,b)=>a[1][1]-b[1][1]).map(e=>e[0]);
+const acts=(m,i,e)=>`<div class="acts">${S.org?btn(m,'Message',i):''}${btn('link','Copy link')}${S.org&&e?btn(e,'Edit'):''}</div>`;
+function voteV(s){
+  return `<div><h1>Which times suit?</h1><p>${s.ven?`${esc(V(s.ven).n)}<br>${mapL(V(s.ven))}`:'Venue not decided'}</p></div>${acts('msg','vote','evote')}
+  <div class="plain"><ul class="vt">${s.opts.map(o=>{const y=yes(o),mine=o.v[S.me]?.[0],w=S.vw===o.id;return `<li class="${w?'o':''}"><div><b>${day(o.s)}, <span class="nw">${tm(o.s)}</span></b><br>${btn('vw',`${y.length} yes`,o.id,'lnk',`aria-expanded="${w}"`)}</div><div class="yn" role="group" aria-label="${day(o.s)}, ${tm(o.s)}">${[['y','Yes'],['n','No']].map(([k,t])=>`<button class="${mine===k?'on':''}" aria-pressed="${mine===k}" data-a="vote" data-i="${o.id}" data-j="${k}">${t}</button>`).join('')}</div></li>${w?`<li class="who"><span>${y.map(m=>esc(M(m))).join(', ')||'Nobody yet'}</span></li>`:''}`}).join('')}</ul></div>
+  ${S.org?`<div class="row">${btn('pickt','Lock in a time','','go grow')}</div>`:''}`;
+}
+function sesV(s){
+  const mine=s.ps.find(p=>p.m===S.me&&!p.g),st=mine?.st,In=by(s,'in'),Pe=by(s,'pend'),lt=s.ps.filter(p=>p.st!=='in'&&p.late),out=s.ps.filter(p=>p.st==='out'&&!p.late&&!p.g),v=V(s.ven),c=closed(s),l=left(s);
+  const myG=s.ps.filter(p=>p.m===S.me&&p.g&&p.st!=='out'),f=s.fin||s.off;
+  const g=d=>d.replace(/[-:]/g,'')+'00',cal='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Pickleball @ '+v.n)+'&details='+encodeURIComponent('RSVP: '+link(s))+'&dates='+g(s.start)+'/'+g(add(s.start,s.hrs))+'&ctz=Australia/Brisbane&location='+encodeURIComponent(v.n+', '+v.a);
+  const why={filled:'Spot filled',court:'Court cancelled',waived:'Waived'};
+  const owe=[...new Set(owers(s).map(p=>p.m))];
+  const cd=callDay(s.start,s.pol),ed=S.org&&!f,rm=p=>xb('mout',p.id,pn(p));
+  return `<div><h1>${whenH(s)}</h1><p>${s.off?`<span class="bad">Cancelled${s.why?': '+esc(s.why):''}</span><br>`:''}${hrs(s)}, ${s.courts} court${s.courts>1?'s':''}<br>${esc(v.n)}<br>${mapL(v)}${ed?`<br><span class="soft">${cd<today()?'Too late to cancel by phone':`Call venue by ${dd(cd)} to cancel a court`}</span>`:''}</p></div>
+  ${acts('msgs','',ed&&'edit')}
+  ${s.off?(S.org?btn('unoff','Restore session','','grow'):''):''}${s.off&&!s.fin?'':`<div class="box"><div class="hd"><b>${over(s)?`${In.length} players`:`${In.length} of ${s.cap} players`}</b><b>${c||s.fin?`${money(quote(s))} each`:`${money(quote(s))} each if full`}</b></div>
+   ${over(s)?'':`<div class="hd soft"><span class="${l<0?'hot':''}">${spots(s)}</span>${c&&!f?'<span>Estimate</span>':''}</div>`}
+   ${S.org?`<p class="soft">${s.courts} court${s.courts>1?'s':''} &times; ${hrs(s)} &times; $${s.rate} = ${money(total(s))}</p>`:''}${over(s)&&(payPill(s)||!s.off)?`<div class="hd"><span class="soft">${s.off?'':att(s)?'Attended':'Not attended'}</span>${payPill(s)}</div>`:''}
+   ${S.org&&(c||f)?btn('fin',f?'Reopen cost':'Finalise cost','',f?'':'go'):''}</div>`}
+  ${f||isPast(s)?'':`<div class="box"><h3>${st==='in'?"You're in":st==='pend'?"You're pending":st==='out'?"You're out":'Are you playing?'}</h3>
+   ${mine?.late&&!mine.rel&&st!=='in'?`<p class="hot">You owe a share unless your spot is filled.</p>`:''}
+   <div class="row"><button class="grow ${st==='in'||st==='pend'?'on':'go'}" data-a="in" ${st==='in'||st==='pend'?'disabled':''}>${st==='pend'?'Pending':'In'}</button>${btn('out','Out','',"grow "+(st==='out'?'on':''),st==='out'?'disabled':'')}</div>
+   <div class="row">${btn('addp','Add player','','grow')}<a class="btn grow" href="${esc(cal)}" target="_blank" rel="noopener">Add to calendar</a></div>
+   ${myG.map(p=>`<div class="row" style="justify-content:space-between"><span>Your guest: ${p.st==='in'?'in':'pending'}</span>${btn('rmg','Remove',p.id)}</div>`).join('')}
+   <p class="soft">${st==='out'?`RSVP by ${dd(s.by)}`:c?'RSVP date passed. Dropping out may cost you a share.':`RSVP by ${dd(s.by)}. After that, dropping out may cost you a share.`}</p></div>`}
+  <section><h2>Players (${In.length})</h2>${In.length?`<ul class="pl">${ordered(In).map(p=>`<li><span>${esc(ln(p,In))}</span>${ed?rm(p):''}</li>`).join('')}</ul>`:'<p class="soft">Nobody yet</p>'}</section>
+  ${Pe.length?`<section><h2>Pending (${Pe.length})</h2><ul class="pl">${Pe.map((p,i)=>`<li><span>${esc(ln(p,Pe))}</span>${ed&&l>0?btn('ok','Approve',p.id,i?'ok':'ok go',`aria-label="Approve ${esc(pn(p))}"`):''}${ed?rm(p):''}</li>`).join('')}</ul></section>`:''}
+  ${lt.length?`<section><h2>Dropped out late</h2><ul>${lt.map(p=>`<li><span>${esc(pn(p))}<br><span class="${p.rel?'soft':'hot'}">${p.rel?why[p.rel]:'Owes a share'}</span></span>${S.org&&!f&&(!p.rel||p.rel==='waived')?btn('waive',p.rel?'Undo':'Waive charge',p.id):''}</li>`).join('')}</ul></section>`:''}
+  ${out.length?`<section><h2>Out</h2><p>${out.map(p=>esc(pn(p))).join(', ')}</p></section>`:''}
+  ${s.fin?`<section><h2>Who has paid</h2><ul class="gm">${owe.map(m=>{const n=owers(s).filter(p=>p.m===m).length;return `<li><span>${esc(M(m))}${n>1?` <span class="soft">(${n} shares)</span>`:''}</span><span class="row"><span>${money(share(s)*n)}</span>${S.org?`<label class="ck"><input type="checkbox" id="paid-${m}" data-paid="${m}" ${s.paid[m]?'checked':''}>Paid</label>`:`<span class="${s.paid[m]?'soft':'hot'}">${s.paid[m]?'Paid':'Not yet'}</span>`}</span></li>`}).join('')}</ul></section>`:''}
+  ${S.org?`<section><h2>Recent changes</h2><ul>${s.log.slice(0,5).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`:''}`;
+}
+/* Search box with a drop-down list: "join" picks your name, "add" picks who to add */
+const combo=(k,l,val='')=>`<div class="cb"><label for="f-cb">${l}</label><div class="sr"><input id="f-cb" data-cb="${k}" maxlength="24" role="combobox" aria-expanded="false" aria-controls="cbl" autocomplete="off" placeholder="Search" value="${esc(val)}"></div><div class="cbl" id="cbl"></div></div>`;
+const has=(s,m)=>s.ps.some(p=>p.m===m&&!p.g&&p.st!=='out');
+function cbList(t){
+  const q=t.value===t.dataset.done?'':t.value.trim().toLowerCase(),raw=t.value===t.dataset.done?'':t.value.trim(),k=t.dataset.cb,s=cur(),L=names().filter(m=>m.n.toLowerCase().startsWith(q)&&(k==='join'?S.okCode!=='o'||m.org:!has(s,m.id)));
+  $('cbl').innerHTML=(k==='add'&&has(s,S.me)&&'guest'.startsWith(q)?'<button type="button" data-a="who" data-i="g">Guest (you pay)</button>':'')+L.map(m=>`<button type="button" data-a="${k==='join'?'pick':'who'}" data-i="${m.id}">${esc(m.n)}</button>`).join('')+(raw&&!names().some(m=>m.n.toLowerCase()===raw.toLowerCase())&&(k==='join'?S.okCode==='m':S.org)?`<button type="button" class="new" data-a="${k==='join'?'newme':'who'}" data-i="${esc((k==='join'?'':'new:')+raw)}">Add "${esc(raw)}"</button>`:'')||`<p class="soft">${raw?'No match':'Type your name'}</p>`;
+  t.setAttribute('aria-expanded','true');
+}
+const cbShut=()=>{const l=$('cbl');if(l){l.innerHTML='';$('f-cb').setAttribute('aria-expanded','false')}};
+const noOrg=()=>!names().some(m=>m.org);
+function joinV(){
+  const stop=S.gate?'':btn('tab','Cancel','sessions','grow','type="button"'),other=btn('recode','Use another code','','lnk','type="button"');let b;
+  if(!S.okCode)b=`<form data-f="code"><label>Code<input id="f-code" autocomplete="off" value="${esc(S.jc||'')}"></label><p class="soft sm">Sample codes: ${esc(S.code)} (member), ${esc(S.ocode)} (organiser)</p><div class="row">${stop}<button class="go grow">Continue</button></div><div class="row" style="gap:20px">${btn('reset','Reset sample data','','lnk','type="button"')}${btn('empty','Start empty','','lnk','type="button"')}</div></form>`;
+  else if(S.okCode==='o'&&noOrg())b=`<form data-f="first"><label>Your name<input id="f-code" autocomplete="off" maxlength="24" value="${esc(S.jc||'')}"></label><p class="soft sm">You'll be the first organiser</p><div class="row">${stop}<button class="go grow">Continue</button></div>${other}</form>`;
+  else b=`${combo('join','Your name')}${stop?`<div class="row">${stop}</div>`:''}${other}`;
+  return `<div class="det"><div class="plain">${b}</div></div>`;
+}
+function render(){
+  const ae=document.activeElement,k=ae?.dataset?.a?[ae.dataset.a,ae.dataset.i,ae.dataset.j]:null,s=cur();
+  $('who').textContent=M(S.me)+(S.org?' (organiser)':'');
+  const IC={sessions:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',venues:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 12h18"/>',group:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'};
+  const tabs=[['sessions','Sessions'],...(S.org?[['venues','Venues'],['group','Group']]:[])];document.body.className=(S.gate?'gate':S.org?'':'solo')+(S.open&&S.tab==='sessions'?' open':'');
+  $('ttl').textContent=tabs.find(t=>t[0]===S.tab)?.[1]||(S.gate?'Join':'Switch player');$('bk').hidden=!(S.open&&S.tab==='sessions');
+  $('nav').innerHTML=tabs.map(([i,t])=>`<button data-a="tab" data-i="${i}" class="${S.tab===i?'on':''}" ${S.tab===i?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[i]}</svg>${t}</button>`).join('');
+  const a=$('app');a.className=S.tab==='sessions'?'two':'';
+  a.innerHTML=S.tab==='join'?joinV():S.tab==='venues'?`<div class="det"><div class="plain"><h2>Saved venues</h2><ul>${S.ven.filter(v=>!v.gone).map(v=>`<li><span><b>${esc(v.n)}</b><br>${mapL(v)}<br><span class="soft">$${v.rate} per court hour, ${v.pol} hrs to cancel</span></span>${btn('form','Edit','venue:'+v.id)}${xb('arch',v.id,v.n)}</li>`).join('')||'<li class="soft">No venues yet</li>'}</ul>${btn('form','Add a venue','venue','go')}</div></div>`
+  :S.tab==='group'?`<div class="det"><div class="plain"><h2>Codes</h2><ul>${[['Member',S.code,'gcode'],['Organiser',S.ocode,'ocode']].map(([l,c,k])=>`<li><span>${l}: <b>${esc(c)}</b></span>${btn('form','Change',k,'lnk',`aria-label="Change ${l.toLowerCase()} code"`)}</li>`).join('')}</ul>${btn('invite','Copy invite')}</div><div class="plain"><h2>Members (${S.mem.filter(m=>!m.gone).length})</h2><div class="row">${btn('form','Add a member','member','go grow')}</div><ul class="gm">${names().map(m=>`<li>${btn('form',esc(m.n),'member:'+m.id,'ren',`aria-label="Rename ${esc(m.n)}"`)}<label class="ck"><input type="checkbox" id="o-${m.id}" data-org="${m.id}" ${m.org?'checked':''}>Organiser</label>${m.id===S.me?'<span class="x"></span>':xb('gone',m.id,m.n)}</li>`).join('')}</ul></div></div>`
+  :`<div class="list ${S.open?'hide':''}">${listV()}</div><div class="det ${S.open?'':'hide'}">${s?(s.st==='vote'?voteV(s):sesV(s)):''}</div>`;
+  if(k)[...document.querySelectorAll(`[data-a="${k[0]}"]`)].find(e=>e.dataset.i===k[1]&&e.dataset.j===k[2]&&e.offsetParent)?.focus({preventScroll:true});
+  save();
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+/* ---------- dialogs ---------- */
+const inp=(n,l,t='text',x='')=>`<label>${l}<input id="f-${n}" name="${n}" type="${t}" value="${esc(S.f.v[n]??'')}" ${x}></label>`;
+const num=(n,l,mode='numeric',hint='')=>`<div><label for="f-${n}">${l}</label><input id="f-${n}" name="${n}" inputmode="${mode}" autocomplete="off" value="${esc(S.f.v[n]??'')}"><div class="hint" id="h-${n}">${hint}</div></div>`;
+const venF=(p,l='Find a venue')=>`<div class="sug">${inp(p+'n',l,'text','maxlength=60 autocomplete=off data-find="'+p+'" placeholder="Name"')}<div class="sug" id="sg-${p}"></div></div>${inp(p+'a','Address','text','maxlength=120')}<div class="two2">${num(p+'rate','$ per court hour','decimal')}${num(p+'pol','Notice to cancel (hrs)','numeric')}</div>`;
+function find(p,q){q=q.trim().toLowerCase();$('sg-'+p).innerHTML=q.length<2?'':PLACES.map((x,i)=>[x,i]).filter(([x])=>x.join(' ').toLowerCase().includes(q)).slice(0,4).map(([x,i])=>`<button type="button" data-a="place" data-i="${p}" data-j="${i}">${esc(x[0])}<small>${esc(x[1])}</small></button>`).join('')}
+/* Venue list with "Add new venue"; none = allow "Not decided yet" */
+function venSel(none){
+  const v=S.f.v;return `<label>Venue<select id="f-ven" name="ven">${none||!v.ven?`<option value="" ${!v.ven&&!v.addV?'selected':''}>${none?'Not decided yet':'Choose a venue'}</option>`:''}${S.ven.filter(x=>!x.gone||x.id===v.ven).map(x=>`<option value="${x.id}" ${x.id===v.ven&&!v.addV?'selected':''}>${esc(x.n)}</option>`).join('')}<option value="+" ${v.addV?'selected':''}>+ Add new venue</option></select></label>${v.addV?`<div class="box in"><h3>New venue</h3>${venF('v_')}<div class="row"><button type="button" class="grow" data-a="nvno">Cancel venue</button><button type="button" class="on grow" data-a="nvok">Save venue</button></div></div>`:''}`;
+}
+/* Date button that opens a month calendar, with a clock button unless it is date only */
+function dtF(n,l,o={}){
+  const val=S.f.v[n]||'',d=val.slice(0,10),t=val.slice(11,16),open=S.f.cal===n;
+  let c='';
+  if(open){
+    const D=monD(S.f.mon);
+    c=`<div class="calr">${monH(S.f.mon,'mon')}
+    <div class="days">${DOW}${D.lead}${D.days.map(k=>`<button type="button" data-a="dpick" data-i="${n}" data-j="${k}" class="${k===today()&&S.f.hl?'hl':k===d?'on':k===today()?'now':''}" ${k<today()?'disabled':''} aria-label="${dd(k)}" ${k===d?'aria-pressed="true"':''}>${+k.slice(8)}</button>`).join('')}</div>
+    <div class="hd">${o.opt&&val?`<button type="button" class="lnk" data-a="dclr" data-i="${n}">Clear</button>`:'<i></i>'}<button type="button" class="lnk" data-a="tdy">Today</button></div></div>`;
+  }
+  return `<div class="dt" role="group" aria-label="${l}"><b>${l}</b><div class="row"><button type="button" id="f-${n}" data-a="cal" data-i="${n}" aria-expanded="${open}">${d?dd(d):'Pick a date'}</button>${!o.date&&d?`<button type="button" id="t-${n}" class="tb" data-a="clk" data-i="${n}" aria-label="${l} time, ${tm(val)}">${tm(val)}</button>`:''}</div>${c}${o.hint!==undefined?`<div class="hint" id="h-${n}">${o.hint}</div>`:''}</div>`;
+}
+/* Fill suggested values into the session form, leaving anything typed by hand */
+function sugg(){
+  const v=S.f.v,x=V(v.ven),c=+v.courts>0?Math.floor(+v.courts)*6:0;
+  if(!v.capM&&c)v.cap=c;if(!v.byM)v.by=sugBy(v.start,x.pol);
+}
+function hints(){
+  const v=S.f.v,x=V(v.ven),c=+v.courts>0?Math.floor(+v.courts)*6:0,b=sugBy(v.start,x.pol),u=(k,t)=>`<button type="button" data-a="usef" data-i="${k}">${t}</button>`;
+  return {cap:c?(+v.cap===c?'':`Suggested: ${u('cap','Use '+c)}`):'',
+    rate:x.rate===''||+v.rate===+x.rate&&v.rate!==''?'':`Usual price: ${u('rate','Use $'+x.rate)}`,
+    by:(v.start&&callDay(v.start,x.pol)>=today()?`Call venue by ${dd(callDay(v.start,x.pol))}`:'')+(b&&v.by!==b?` ${u('by','Use '+dd(b))}`:'')};
+}
+function show(t,v={}){S.f={t,v};draw();save()}
+function draw(){
+  if(!S.f)return;const {t,v}=S.f,d=$('dlg'),end=x=>`<div class="row foot"><button type="button" class="grow" data-a="close">Cancel</button><button class="go grow">${x}</button></div>`;let h='';
+  if(t==='new')h=`<h2>New session</h2>${dtF('s1',v.vote?'Time 1':'Start')}<label class="ck"><input type="checkbox" id="f-vote" name="vote" ${v.vote?'checked':''}>Let the group vote on times</label>${v.vote?dtF('s2','Time 2',{opt:1})+dtF('s3','Time 3 (optional)',{opt:1}):''}${venSel(v.vote)}${end(v.vote?'Start vote':'Next')}`;
+  if(t==='evote')h=`<h2>Edit vote</h2>${venSel(true)}${v.ids.map((id,i)=>`<div>${dtF('o_'+id,'Time '+(i+1))}${v.ids.length>2?`<button type="button" class="lnk" data-a="orm" data-i="${id}" aria-label="Remove time ${i+1}">Remove</button>`:''}</div>`).join('')}${v.ids.length<6?'<button type="button" data-a="oadd">Add a time</button>':''}<button type="button" class="bad" data-a="csess">Cancel vote</button>${end('Save')}`;
+  if(t==='menu')h=`<h2>${esc(M(S.me))}</h2>${S.canOrg?btn('mode',`Switch to ${S.org?'member':'organiser'} view`,'','','type="button"'):''}${btn('join','Switch player','','','type="button"')}${btn('recode','Use another code','','','type="button"')}<button type="button" class="lnk" data-a="close">Cancel</button>`;
+  if(t==='pickt')h=`<h2>Lock in a time</h2><div>${cur().opts.map(o=>`<label class="ck"><input type="radio" id="r-${o.id}" name="opt" value="${o.id}" ${v.opt===o.id?'checked':''}>${day(o.s)}, ${tm(o.s)} (${yes(o).length} yes)</label>`).join('')}</div>${end('Next')}`;
+  if(t==='csess'){const s=cur(),on=s.st==='on';h=`<h2>Cancel ${on?'session':'vote'}?</h2>${on?`<p>${when(s)}<br>${esc(V(s.ven).n)}</p>${callDay(s.start,s.pol)<today()||deadline(s.start,s.pol)<loc(new Date())?`<label class="ck"><input type="checkbox" id="f-split" name="split" ${v.split?'checked':''}>Still split the court cost</label>`:''}`:''}${inp('why','Reason (optional)','text','maxlength=80 autocomplete=off')}<div class="row">${['Not enough players','Weather','Court unavailable'].map(x=>btn('why',x,x,'pick','type="button"')).join('')}</div><div class="row foot"><button type="button" class="grow" data-a="close">Keep</button><button class="grow bad">Cancel ${on?'session':'vote'}</button></div>`}
+  if(t==='addp'){h=`<h2>Add player</h2>${combo('add','Player',v.who==='g'?'Guest (you pay)':v.who?.startsWith('new:')?v.who.slice(4):v.who?M(v.who):'')}${end('Add')}`}
+  if(t==='det'){sugg();const H=hints();h=`<h2>${v.sid&&!v.oid?'Edit session':'Lock in session'}</h2>${dtF('start','Start')}${venSel()}<div class="two2">${num('courts','Courts')}${num('hrs','Hours','decimal')}${num('cap','Player limit','numeric',H.cap)}${num('rate','$ per court hour','decimal',H.rate)}</div>${dtF('by','RSVP by',{date:1,hint:H.by})}${v.sid&&!v.oid?'<button type="button" class="bad" data-a="csess">Cancel session</button>':''}${end(v.sid&&!v.oid?'Save':'Lock in')}`}
+  if(t==='venue')h=`<h2>${v.id?'Edit venue':'Add a venue'}</h2>${venF('',v.id?'Name':undefined)}${end('Save')}`;
+  if(t==='member')h=`<h2>${v.id?'Rename member':'Add a name'}</h2>${inp('n','First name or nickname','text','required maxlength=24')}${end('Save')}`;
+  if(t==='gcode'||t==='ocode')h=`<h2>Change ${t==='gcode'?'member':'organiser'} code</h2>${inp('n','Code','text','maxlength=20')}${end('Change code')}`;
+  if(t==='msgs')h=`<h2>Message</h2>${v.k.map(([k,l])=>btn('msg',l,k,'','type="button"')).join('')}<button type="button" class="lnk" data-a="close">Cancel</button>`;
+  if(t==='cancel'){const s=cur();h=`<h2>Let late dropouts off?</h2><div>${late(s).map(p=>`<label class="ck"><input type="checkbox" id="f-${p.id}" name="${p.id}" ${v[p.id]?'checked':''}>${esc(pn(p))}</label>`).join('')}</div><p class="soft">Ticked players owe nothing.</p>${end('Save')}`}
+  if(t==='msg')h=`<h2>Group chat message</h2><textarea id="f-m" name="m" rows="8" aria-label="Message">${esc(v.m)}</textarea><div class="row foot"><button type="button" class="grow" data-a="close">Close</button><button class="go grow">Copy</button></div>`;
+  const top=d.scrollTop,ae=document.activeElement,id=d.contains(ae)?ae.id:'',q=ae?.dataset?.a==='mon'?`[data-a=mon][data-i="${ae.dataset.i}"]`:'';
+  d.innerHTML=`<form data-f="${t}" novalidate>${h}</form>`;if(!d.open){d.showModal();d.focus()}d.scrollTop=top;
+  const dp=ae?.dataset?.a==='dpick'&&d.querySelector(`.days [data-j="${ae.dataset.j}"]`);
+  const fo=dp||(q?d.querySelector(q):id&&$(id));if(fo&&ae?.tagName!=='INPUT')fo.focus({preventScroll:true});
+}
+const shut=()=>{S.f=null;$('dlg').close();render()};
+const detail=(start,x={})=>{const v=S.ven.find(v=>v.id===x.ven)||S.ven.find(v=>!v.gone);if(!x.ven)delete x.ven;return {start,ven:v?.id||'',courts:2,hrs:2,cap:12,rate:v?.rate??'',addV:!v,by:'',...x}};
+const venOk=(n,a,r,p)=>!n||!a?'Add a venue name and address':r===''||!(+r>=0)?'Add the price per court hour':p===''||!(+p>=0&&+p<=720)?'Add the cancellation time in hours':'';
+/* Save an edited session and offer a message if people need to know */
+function saveEdit(s,x){
+  const mv=['start','ven','hrs'].some(k=>s[k]!==x[k]);Object.assign(s,x);log(s,`${M(S.me)} edited the session`);toast('Saved');shut();if(mv)A.msg('moved');
+}
+/* ---------- clock ---------- */
+let K=null,drag=null;
+const clkShut=()=>{K=null;drag=null;$('clk').close()};
+function clkRead(){const a=+$('ck-h').value,b=+$('ck-m').value;if(!(Number.isInteger(a)&&a>=1&&a<=12&&Number.isInteger(b)&&b>=0&&b<=59&&$('ck-m').value.trim())){toast('Enter a valid time');return false}K.h=a;K.m=b;return true}
+function clkDraw(){
+  const d=$('clk'),dg=(x,l)=>K.kb?`<input class="dg" id="ck-${x}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${l}" value="${x==='h'?K.h:pad(K.m)}">`:`<button type="button" class="dg" id="ck-${x}" data-a="cmode" data-i="${x}" aria-label="${l}"></button>`;
+  d.innerHTML=`<div><h2>Select time</h2><div class="ckh">${dg('h','Hour')}<b>:</b>${dg('m','Minute')}<div class="ap"><button type="button" id="ck-a" data-a="cap" data-i="a">am</button><button type="button" id="ck-p" data-a="cap" data-i="p">pm</button></div></div>
+  ${K.kb?'':`<svg id="dial" viewBox="0 0 260 260" tabindex="0" role="slider"><circle cx="130" cy="130" r="130" fill="var(--bg)"/><path id="hand" stroke="var(--court)" stroke-width="3"/><circle cx="130" cy="130" r="4" fill="var(--court)"/><circle id="knob" r="21" fill="var(--court)"/><g id="nums"></g></svg>`}
+  <div class="row"><button type="button" class="kbd" data-a="ckb" aria-label="${K.kb?'Use clock':'Type time'}"><svg viewBox="0 0 24 24" aria-hidden="true">${K.kb?'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>':'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 16h8"/>'}</svg></button><button type="button" class="grow" data-a="cno">Cancel</button><button type="button" class="go grow" data-a="cok">OK</button></div></div>`;
+  d.className=K.kb?'up':'';if(!d.open)d.showModal();paint();if(K.kb)$('ck-h').focus();
+}
+function paint(){
+  for(const x of ['a','p']){const on=(x==='p')===K.pm;$('ck-'+x).className=on?'on':'';$('ck-'+x).setAttribute('aria-pressed',on)}
+  if(K.kb)return;
+  $('ck-h').textContent=K.h;$('ck-m').textContent=pad(K.m);
+  for(const x of ['h','m']){$('ck-'+x).className='dg'+(K.mode===x?' sel':'');$('ck-'+x).setAttribute('aria-pressed',K.mode===x)}
+  const H=K.mode==='h',a=(H?K.h*30:K.m*6)*Math.PI/180,x=130+102*Math.sin(a),y=130-102*Math.cos(a);
+  $('hand').setAttribute('d',`M130 130L${x} ${y}`);$('knob').setAttribute('cx',x);$('knob').setAttribute('cy',y);
+  $('nums').innerHTML=Array.from({length:12},(_,i)=>{const v=H?i||12:i*5,b=i*Math.PI/6;return `<text x="${130+102*Math.sin(b)}" y="${130-102*Math.cos(b)}" class="${v===(H?K.h:K.m)?'s':''}">${H?v:pad(v)}</text>`}).join('')+(!H&&K.m%5?`<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`:'');
+  const D=$('dial');D.setAttribute('aria-label',H?'Hour':'Minute');D.setAttribute('aria-valuemin',H?1:0);D.setAttribute('aria-valuemax',H?12:59);D.setAttribute('aria-valuenow',H?K.h:K.m);
+}
+/* A tap snaps minutes to the nearest 5; dragging picks any minute */
+function aim(e,fine){
+  const r=$('dial').getBoundingClientRect(),g=(Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI+360)%360;
+  if(K.mode==='h')K.h=Math.round(g/30)%12||12;else K.m=fine?Math.round(g/6)%60:Math.round(g/30)*5%60;paint();
+}
+document.addEventListener('pointerdown',e=>{if(!K||e.target.id!=='dial')return;e.preventDefault();drag={x:e.clientX,y:e.clientY,id:e.pointerId,fine:false};try{e.target.setPointerCapture(e.pointerId)}catch{}aim(e,false)});
+document.addEventListener('pointermove',e=>{if(!K||!drag||e.pointerId!==drag.id)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.fine=true;if(drag.fine)aim(e,true)});
+document.addEventListener('pointerup',e=>{if(!K||!drag||e.pointerId!==drag.id)return;drag=null;if(K.mode==='h'){K.mode='m';paint()}});
+document.addEventListener('pointercancel',()=>drag=null);
+$('clk').addEventListener('cancel',e=>{e.preventDefault();clkShut()});
+$('clk').addEventListener('keydown',e=>{
+  if(K.kb){if(e.key==='Enter'){e.preventDefault();A.cok()}return}
+  const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!s||e.target.id!=='dial')return;e.preventDefault();
+  if(K.mode==='h')K.h=(K.h-1+s+12)%12+1;else K.m=(K.m+s+60)%60;paint()});
+
+/* Copy text, or show it to copy by hand if the browser refuses */
+const copy=(u,t)=>Promise.resolve().then(()=>navigator.clipboard.writeText(u)).then(()=>toast(t)).catch(()=>show('msg',{m:u}));
+const A={
+  reset(){S=seed();toast('Sample data restored')},
+  empty(){S={...seed(),me:'',cur:'',mem:[],ven:[],ses:[]};toast('Started empty')},
+  tab(i){S.tab=i;S.open=false},menu(){show('menu')},mode(){S.org=!S.org;if(S.tab!=='sessions')S.tab='sessions';shut();toast(S.org?'Organiser view':'Member view')},
+  join(){S.tab='join';S.okCode=S.canOrg?'o':'m';if(S.f)shut()},recode(){S.tab='join';S.okCode=false;S.jc='';if(S.f)shut()},
+  newme(n){const id=uid();S.mem.push({id,n});A.pick(id)},
+  xx(i){clearTimeout(at0);if(armed===i){armed='';const [a,id]=i.split(':');return A[a](id)}armed=i;at0=setTimeout(()=>{armed='';render()},3500)},
+  pick(i){S.gate=false;S.me=i;S.org=S.canOrg=S.okCode==='o';S.tab='sessions';S.open=false;toast(`Hi ${M(i)}`);const g=S.go;S.go='';if(g)goTo(g)},
+  view(i){S.view=i;S.cm=today().slice(0,7);S.cd=today()},cmon(i){S.cm=monAdd(S.cm,i)},cday(d){S.cd=d},ctdy(){S.cm=today().slice(0,7);S.cd=today()},
+link(){copy(link(cur()),'Link copied')},invite(){copy(`Join our pickleball group: ${BASE}\nCode: ${S.code}`,'Invite copied')},
+  open(i){S.cur=i;S.open=true;scrollTo(0,0)},back(){S.open=false;scrollTo(0,0)},
+  new(i){const d=new Date(),v=S.ven.find(v=>!v.gone);d.setHours(d.getHours()+1,0,0,0);show('new',{s1:i&&i>today()?i+'T09:00':loc(d),s2:'',s3:'',vote:false,ven:v?.id||'',addV:!v})},
+  close(){shut()},
+  vote(i,j){const s=cur(),o=s.opts.find(o=>o.id===i);if(o.v[S.me]?.[0]===j)delete o.v[S.me];else o.v[S.me]=[j,S.n++]},
+  lock(i){show('det',detail(cur().opts.find(o=>o.id===i).s,{sid:S.cur,oid:i,ven:cur().ven}))},
+  edit(){const s=cur();show('det',{sid:s.id,start:s.start,ven:s.ven,courts:s.courts,hrs:s.hrs,cap:s.cap,rate:s.rate,by:s.by,capM:s.cap!==s.courts*6,byM:s.by!==sugBy(s.start,V(s.ven).pol)})},
+  in(){const s=cur();let p=s.ps.find(p=>p.m===S.me&&!p.g);if(!p){p={id:uid(),m:S.me,g:0,st:'',late:false,rel:''}}const r=enter(s,p);log(s,`${M(S.me)} ${r==='in'?'is in':'went to pending'}`);toast(r==='in'?"You're in":"You're pending")},
+  out(){const s=cur(),ps=s.ps.filter(p=>p.m===S.me&&p.st!=='out');if(!ps.length)s.ps.push({id:uid(),m:S.me,g:0,st:'out',late:false,rel:''});ps.forEach(p=>drop(s,p));log(s,`${M(S.me)} is out${ps.length>1?' with their guest':''}`)},
+  vw(i){S.vw=S.vw===i?'':i},
+  pickt(){const o=[...cur().opts].sort((a,b)=>yes(b).length-yes(a).length||(a.s<b.s?-1:1))[0];show('pickt',{opt:o.id})},
+  who(i){S.f.v.who=i;draw();$('f-cb').dataset.done=$('f-cb').value},
+  csess(){show('csess',{split:false,why:''})},why(x){S.f.v.why=x;draw()},
+  unoff(){const s=cur();s.off=false;s.why='';s.fin=false;log(s,`${M(S.me)} restored the session`);toast('Session restored')},
+  addp(){show('addp',{who:''})},
+  msgs(){const s=cur(),k=s.off?[['off']]:s.fin?[['pay']]:[['on','Session details'],...(left(s)>0?[['spot','Open spot']]:[])];k.length>1?show('msgs',{k}):A.msg(k[0][0])},
+  evote(){const s=cur(),v={ven:s.ven||'',ids:s.opts.map(o=>o.id)};s.opts.forEach(o=>v['o_'+o.id]=o.s);show('evote',v)},
+  oadd(){const v=S.f.v,id=uid();v['o_'+id]=v['o_'+v.ids.at(-1)]||'';v.ids.push(id);S.f.cal='';draw()},
+  orm(i){const v=S.f.v;v.ids=v.ids.filter(x=>x!==i);delete v['o_'+i];S.f.cal='';draw()},
+  rmg(i){const s=cur();drop(s,s.ps.find(p=>p.id===i));log(s,`${M(S.me)} removed a guest`)},
+  mout(i){const s=cur(),p=s.ps.find(p=>p.id===i),all=p.g?[p]:s.ps.filter(q=>q.m===p.m&&q.st!=='out');all.forEach(q=>drop(s,q));log(s,`${pn(p)} is out${all.length>1?' with their guest':''}`);toast(`${pn(p)} is out`)},
+  ok(i){const s=cur(),p=s.ps.find(p=>p.id===i);setIn(s,p);log(s,`${pn(p)} was approved`);toast(`${pn(p)} is in`)},
+  waive(i){const s=cur(),p=s.ps.find(p=>p.id===i);p.rel=p.rel?'':'waived';log(s,`${pn(p)}'s charge ${p.rel?'waived':'restored'}`);toast(`Now ${money(quote(s))} each`)},
+  usef(k){const v=S.f.v;if(k==='cap')v.capM=false;if(k==='by')v.byM=false;if(k==='rate')v.rate=V(v.ven).rate;draw()},
+  cal(n){const f=S.f;if(f.cal===n)f.cal='';else{f.cal=n;f.hl=false;f.mon=(f.v[n]||f.v.start||f.v.s1||today()).slice(0,7)}draw()},
+  mon(i){S.f.mon=monAdd(S.f.mon,i);draw()},
+  dpick(n,d){const f=S.f,v=f.v,t=v[n]?.slice(11,16)||v.s1?.slice(11,16)||'09:00';v[n]=n==='by'?d:d+'T'+t;if(n==='by')v.byM=true;f.cal='';draw();$('f-'+n)?.focus({preventScroll:true})},
+  tdy(){S.f.mon=today().slice(0,7);S.f.hl=true;draw()},
+  dclr(n){S.f.v[n]='';S.f.cal='';draw()},
+  place(p,i){const v=S.f.v,x=PLACES[i];v[p+'n']=x[0];v[p+'a']=x[1];draw();$('f-'+p+'rate').focus()},
+  clk(n){const [h,m]=S.f.v[n].slice(11,16).split(':').map(Number);S.f.cal='';draw();K={n,h:h%12||12,m,pm:h>=12,mode:'h',kb:false};clkDraw()},
+  cmode(x){K.mode=x;paint()},cap(x){K.pm=x==='p';paint()},
+  ckb(){if(K.kb&&!clkRead())return;K.kb=!K.kb;K.mode='h';clkDraw()},cno(){clkShut()},
+  cok(){if(K.kb&&!clkRead())return;const v=S.f.v,n=K.n;v[n]=v[n].slice(0,11)+pad(K.h%12+(K.pm?12:0))+':'+pad(K.m);clkShut();draw();$('t-'+n)?.focus({preventScroll:true})},
+  nvno(){S.f.v.addV=false;draw()},
+  nvok(){const v=S.f.v,n=(v.v_n||'').trim(),a=(v.v_a||'').trim(),e=venOk(n,a,v.v_rate??'',v.v_pol??'');if(e)return toast(e);const id=uid();S.ven.push({id,n,a,rate:+v.v_rate,pol:+v.v_pol});Object.assign(v,{ven:id,rate:+v.v_rate,addV:false,v_n:'',v_a:'',v_rate:'',v_pol:''});draw();toast(`${n} saved`)},
+  fin(){const s=cur();s.fin=!s.fin;log(s,`${M(S.me)} ${s.fin?'finalised':'reopened'} the cost`)},
+  msg(k){const s=cur(),u='\n'+link(s);let m;
+    if(k==='vote')m=`Pickleball${s.ven?' at '+V(s.ven).n:''}: which times suit?\n${s.opts.map(o=>`- ${day(o.s)}, ${tm(o.s)}`).join('\n')}\nPlease vote here:`;
+    if(k==='on')m=`Pickleball is on: ${when(s)}\n${V(s.ven).n}, ${V(s.ven).a}\n${by(s,'in').length} players in. ${spots(s)}.\nRSVP by ${dd(s.by)}:`;
+    if(k==='moved')m=`Pickleball has changed: ${when(s)}\n${V(s.ven).n}, ${V(s.ven).a}\nCan't make it? Update your RSVP by ${dd(s.by)}:`;
+    if(k==='revote')m=`Pickleball vote updated${s.ven?' at '+V(s.ven).n:''}:\n${s.opts.map(o=>`- ${day(o.s)}, ${tm(o.s)}`).join('\n')}\nPlease check your votes:`;
+    if(k==='off')return show('msg',{m:`Pickleball is cancelled: ${when(s)}\n${V(s.ven).n}\n${s.why?`Reason: ${s.why}\n`:''}${s.fin?`The court cost still applies: ${money(share(s))} each.\n`:''}Please remove it from your calendar.`});
+    if(k==='spot')m=`${left(s)===1?'A spot has':left(s)+' spots have'} opened for ${day(s.start)}, ${tm(s.start)}. Reply In on the app if you want to play:`;
+    if(k==='pay')m=`Pickleball on ${day(s.start)} came to ${money(share(s))} each.\nStill to pay: ${[...new Set(owers(s).map(p=>p.m))].filter(x=>!s.paid[x]).map(M).join(', ')||'nobody, all done'}.`;
+    show('msg',{m:m+u})},
+  form(i){if(i==='gcode'||i==='ocode')return show(i,{n:i==='gcode'?S.code:S.ocode});const [t,id]=i.split(':'),x=(t==='venue'?S.ven:S.mem).find(x=>x.id===id);show(t,x?{id,n:x.n,a:x.a,rate:x.rate,pol:x.pol}:{})},
+  arch(i){if(S.ven.filter(v=>!v.gone).length<2)return toast('Keep at least one venue');V(i).gone=true;toast('Venue archived')},
+  gone(i){S.mem.find(m=>m.id===i).gone=true;toast(`${M(i)} removed`)}
+};
+function setCode(v,k,o){const n=(v.n||'').trim();if(n.length<4)return toast('Use at least 4 characters');if(n.toLowerCase()===S[o].toLowerCase())return toast('The two codes must differ');S[k]=n;shut();toast('Code changed')}
+const t0=o=>o.map(x=>x.s).join();
+const F={
+  first(v){const n=v.n.trim();if(!n)return toast('Add your name');let m=names().find(m=>m.n.toLowerCase()===n.toLowerCase());if(!m){m={id:uid(),n};S.mem.push(m)}m.org=true;S.jc='';A.pick(m.id);render()},
+  pickt(v){A.lock(v.opt)},
+  csess(v){
+    const s=cur(),y=(v.why||'').trim();if(s.st==='vote'){S.ses=S.ses.filter(x=>x!==s);S.cur=S.ses.find(x=>x.st==='on')?.id;S.open=false;shut();return show('msg',{m:`Pickleball vote cancelled${s.ven?' at '+V(s.ven).n:''}: ${s.opts.map(o=>day(o.s)).join(', ')}${y?`\nReason: ${y}`:''}`})}
+    s.off=true;s.why=y;s.fin=!!v.split;log(s,`${M(S.me)} cancelled the session`);shut();scrollTo(0,0);A.msg('off')},
+  addp(v){
+    if(!v.who)return toast('Choose a player');if(v.who.startsWith('new:')){const id=uid();S.mem.push({id,n:v.who.slice(4)});v.who=id}const s=cur(),g=v.who==='g',id=g?S.me:v.who;
+    const p=!g&&s.ps.find(p=>p.m===id&&!p.g)||{id:uid(),m:id,g:g?1:0,st:'',late:false,rel:''},r=enter(s,p),n=g?'Guest':M(id);
+    log(s,`${M(S.me)} added ${g?'a guest':n}`);toast(`${n} is ${r==='in'?'in':'pending'}`);shut()},
+  evote(v){
+    if(v.addV)return toast('Save or cancel the new venue first');
+    const s=cur(),t=v.ids.map(id=>v['o_'+id]);if(new Set(t).size<t.length)return toast('Two times are the same');
+    if(v.ids.some(id=>v['o_'+id]<loc(new Date())&&s.opts.find(o=>o.id===id)?.s!==v['o_'+id]))return toast('Pick a future time');
+    const was=s.ven+t0(s.opts);s.ven=v.ven;s.opts=v.ids.map(id=>{const o=s.opts.find(o=>o.id===id),n=v['o_'+id];return o&&o.s===n?o:{id,s:n,v:{}}});
+    toast('Saved');shut();if(was!==s.ven+t0(s.opts)){s.log.unshift(`${M(S.me)} edited the vote`);A.msg('revote')}},
+  code(v){const c=v.code.trim().toLowerCase(),k=c===S.ocode.toLowerCase()?'o':c===S.code.toLowerCase()?'m':'';if(k){S.okCode=k;S.jc='';render()}else toast('That code does not match')},
+  new(v){if(v.addV)return toast('Save or cancel the new venue first');const nw=loc(new Date());if([v.s1,v.vote&&v.s2,v.vote&&v.s3].some(x=>x&&x<nw))return toast('Pick a future time');if(!v.vote&&!v.ven)return toast('Choose a venue');if(!v.vote)return show('det',detail(v.s1,{ven:v.ven}));const t=[...new Set([v.s1,v.s2,v.s3].filter(Boolean))];if(t.length<2)return toast('Add at least two times');const id=uid();S.ses.push({id,st:'vote',ven:v.ven,log:[],opts:t.map(s=>({id:uid(),s,v:{}}))});S.cur=id;S.open=true;S.tab='sessions';shut()},
+  det(v){
+    if(v.addV)return toast('Save or cancel the new venue first');
+    if(v.start<loc(new Date()))return toast('Pick a future time');
+    if(!v.ven)return toast('Choose a venue');if(!v.by)return toast('Pick an RSVP by date');if(v.by>v.start.slice(0,10))return toast('The RSVP date must be on or before the session day');
+    const I=Number.isInteger;if(!(I(+v.courts)&&+v.courts>=1&&+v.courts<=20))return toast('Courts must be between 1 and 20');if(!(+v.hrs>=2&&+v.hrs<=12))return toast('Hours must be between 2 and 12');if(!(I(+v.cap)&&+v.cap>=1&&+v.cap<=200))return toast('The limit must be a whole number from 1 to 200');if(v.rate===''||!(+v.rate>=0))return toast('Add the price per court hour');
+    const x={start:v.start,ven:v.ven,courts:+v.courts,hrs:+v.hrs,cap:+v.cap,rate:+v.rate,by:v.by,pol:V(v.ven).pol};let s=S.ses.find(s=>s.id===v.sid);
+    if(s?.st==='on'){if(x.courts<s.courts&&late(s).length)return show('cancel',{x,...Object.fromEntries(late(s).map(p=>[p.id,true]))});return saveEdit(s,x)}
+    const o=s?.opts.find(o=>o.id===v.oid);if(!s){s={id:uid()};S.ses.push(s)}
+    delete s.opts;Object.assign(s,x,{st:'on',fin:false,paid:{},ps:[],log:[`${M(S.me)} locked in the time`]});
+    if(o)Object.entries(o.v).filter(e=>e[1][0]==='y').sort((a,b)=>a[1][1]-b[1][1]).forEach(([m])=>enter(s,{id:uid(),m,g:0,st:'',late:false,rel:''}));
+    S.cur=s.id;S.open=true;S.tab='sessions';toast('Session locked in');shut();scrollTo(0,0)},
+  venue(v){const n=(v.n||'').trim(),a=(v.a||'').trim(),e=venOk(n,a,v.rate??'',v.pol??'');if(e)return toast(e);const x={n,a,rate:+v.rate,pol:+v.pol};if(v.id)Object.assign(V(v.id),x);else S.ven.push({id:uid(),...x});shut()},
+  member(v){const n=(v.n||'').trim();if(!n)return toast('Add a name');if(S.mem.some(m=>!m.gone&&m.id!==v.id&&m.n.toLowerCase()===n.toLowerCase()))return toast('That name is already taken');if(v.id)S.mem.find(m=>m.id===v.id).n=n;else S.mem.push({id:uid(),n});shut()},
+  gcode(v){setCode(v,'code','ocode')},ocode(v){setCode(v,'ocode','code')},
+  cancel(v){const s=cur();late(s).forEach(p=>{if(v[p.id])p.rel='court'});saveEdit(s,v.x)},
+  async msg(v){try{await navigator.clipboard.writeText(v.m);toast('Copied');shut()}catch{$('f-m').select();toast('Copy blocked. Copy the selected text.')}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.target.dataset?.cb)cbList(e.target);else if(!e.target.closest('.cb'))cbShut();
+  if(!b&&S?.f?.cal&&!e.target.closest('.dt')&&!/SELECT|OPTION/.test(e.target.tagName)&&e.target.closest('dialog')){
+  const id=e.target.id;S.f.cal='';draw();if(id&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))$(id)?.focus({preventScroll:true})}
+  if(!b||b.disabled)return;const a=b.dataset.a;if(a!=='xx'&&armed){armed='';clearTimeout(at0)}A[a](b.dataset.i,b.dataset.j);if(a==='close'||!b.dataset.a)return;if(b.closest('dialog'))save();else render()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;F[f](f==='code'?{code:$('f-code').value}:f==='first'?{n:$('f-code').value}:S.f.v)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cb){delete t.dataset.done;if(S.f)S.f.v.who='';return cbList(t)}if(t.id==='f-code'){S.jc=t.value;return}if(t.id==='pf'){S.pf=t.value;render();return $('pf').focus({preventScroll:true})}if(t.dataset.org){const m=S.mem.find(m=>m.id===t.dataset.org);if(!t.checked&&S.mem.filter(x=>x.org&&!x.gone).length<2){t.checked=true;return toast('Keep at least one organiser')}
+    m.org=t.checked;toast(`${m.n} is ${m.org?'now':'no longer'} an organiser`);if(!m.org&&m.id===S.me){S.org=S.canOrg=false;S.tab='sessions';render()}return save()}
+  if(t.dataset.paid){const i=t.id;cur().paid[t.dataset.paid]=t.checked;render();return $(i)?.focus({preventScroll:true})}
+  if(!S.f||!t.name)return;const v=S.f.v;
+  if(t.name==='ven'){if(t.value==='+')v.addV=true;else{v.addV=false;v.ven=t.value;v.rate=V(v.ven).rate??''}draw();return save()}
+  v[t.name]=t.type==='checkbox'?t.checked:t.value;
+  if(t.dataset.find!==undefined)find(t.dataset.find,t.value);
+  if(t.name==='vote')S.f.cal='';
+  if(t.name==='vote'&&!v.vote&&!v.ven)v.ven=S.ven.find(x=>!x.gone)?.id||'';
+  if(S.f.t==='det'){if(t.name==='cap')v.capM=t.value!==''&&+t.value!==+v.courts*6;if(t.name==='courts'){sugg();$('f-cap').value=v.cap}const H=hints();$('h-cap').innerHTML=H.cap;$('h-rate').innerHTML=H.rate}
+  save();if(t.name==='vote'){draw();$('f-vote').focus()}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset.cb){if(t.value)t.dataset.done=t.value;cbList(t);t.select();return}if(/numeric|decimal/.test(t.inputMode)){t.select();t.fresh=true}});
+/* Fit forms to the space the keyboard leaves */
+const vv=window.visualViewport,fit=()=>{const r=document.documentElement.style;r.setProperty('--vh',vv.height+'px');r.setProperty('--vt',vv.offsetTop+'px');const a=document.activeElement;if(a?.matches?.('dialog input,dialog textarea'))a.scrollIntoView({block:'center'})};
+if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',()=>document.documentElement.style.setProperty('--vt',vv.offsetTop+'px'))}
+/* The tap that focuses a box also moves the cursor, so select again once it ends */
+document.addEventListener('click',e=>{const t=e.target;if(t.fresh){t.fresh=false;t.select()}});
+document.addEventListener('keydown',e=>{
+  const L=$('cbl')&&[...$('cbl').querySelectorAll('button')],c=e.target.closest?.('.cb');
+  if(c&&L.length){const i=L.indexOf(e.target);
+    if(e.key==='ArrowDown'){e.preventDefault();L[Math.min(i+1,L.length-1)].focus()}
+    if(e.key==='ArrowUp'&&i>=0){e.preventDefault();(L[i-1]||$('f-cb')).focus()}
+    if(e.key==='Enter'&&i<0){const q=e.target.value.trim().toLowerCase(),n=L.find(b=>b.className==='new'),f=L.filter(b=>b!==n&&b.textContent.toLowerCase().startsWith(q)),m=f.length||!n?f:[n];if(q&&m.length===1&&!e.target.dataset.done){e.preventDefault();m[0].click()}else if(!(S.f?.v.who))e.preventDefault()}}});
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();if(S.f?.cal&&e.cancelable){S.f.cal='';draw()}else shut();setTimeout(sync,0)});
+$('dlg').addEventListener('close',()=>{if(S.f&&!$('dlg').open){S.f=null;render();setTimeout(sync,0)}});
+
+/* ---------- phone back button ----------
+   One history entry per open layer, so Back closes the top layer instead of leaving the app. */
+let depth=0,skip=false,st;
+try{history.scrollRestoration='manual'}catch{}
+const level=()=>(!S.gate&&(S.open||S.tab!=='sessions')?1:0)+(S.f?1:0)+(K||S.f?.cal?1:0);
+function sync(){
+  if(skip||!S)return;const n=level();
+  try{
+    if(n>depth)while(depth<n)history.pushState({d:++depth},'');
+    else if(n<depth){skip=true;const k=n-depth;depth=n;history.go(k);clearTimeout(st);st=setTimeout(()=>{skip=false},600)}
+  }catch{depth=n}
+}
+function closeTop(){
+  if(K)clkShut();else if(S.f?.cal){S.f.cal='';draw()}else if(S.f)shut();
+  else if(S.open){S.open=false;render();scrollTo(0,0)}else if(S.tab!=='sessions'&&!S.gate){S.tab='sessions';render()}
+}
+addEventListener('popstate',e=>{
+  const d=e.state?.d||0;
+  if(skip){skip=false;clearTimeout(st);depth=d;return sync()}
+  const n=depth-d;depth=d;for(let i=0;i<n;i++)closeTop();save();sync();
+});
+for(const x of ['click','submit','input','keydown'])document.addEventListener(x,()=>setTimeout(sync,0));
+/* ---------- session links ---------- */
+function goTo(id){S.f=null;if($('dlg').open)$('dlg').close();S.tab='sessions';if(S.ses.some(s=>s.id===id)){S.cur=id;S.open=true}else{S.open=false;toast('Session not found')}}
+function route(){const id=/^#session-([a-z0-9]+)$/.exec(location.hash)?.[1];if(!id)return;if(S.gate)S.go=id;else goTo(id)}
+addEventListener('hashchange',()=>{route();render();scrollTo(0,0);setTimeout(sync,0)});
+const start=d=>{let o=d?.S;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}S=o?.ses?o:seed();
+  /* Bring data saved by earlier versions up to date */
+  S.ses.forEach(s=>s.opts?.forEach(o=>{for(const k in o.v)if(o.v[k][0]==='m')delete o.v[k]}));if(/addp|cancel|gcode/.test(S.f?.t))S.f=null;S.ocode??='smash';if(!S.mem.some(m=>m.org))S.mem.forEach(m=>m.org=m.id==='m0'||m.id==='m8');if(S.okCode===true)S.okCode='m';
+  if(S.ven.some(v=>v.pol===undefined))S.f=null;if(S.tab==='join'&&!S.gate)S.tab='sessions';S.ven.forEach(v=>{v.rate??=25;v.pol??=24});S.ses.forEach(s=>{if(s.st==='on'){s.by=s.by.slice(0,10);s.pol??=V(s.ven).pol??24}});S.canOrg??=S.org;if(!S.v){S.v=7;S.gate=true;S.okCode=false;S.jc='';S.tab='join';S.open=false;S.f=null}if(!d?.S)route();render();draw();depth=history.state?.d||0;setTimeout(sync,0)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
