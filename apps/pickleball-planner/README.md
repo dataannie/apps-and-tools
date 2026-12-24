@@ -4,21 +4,21 @@
 
 | | |
 |---|---|
-| **Status** | 🚧 in progress |
+| **Status** | ✅ working |
 | **Tags** | `web`, `sports` |
 | **Stack** | HTML, JS modules, Cloudflare Workers, D1 |
 | **Added** | 2026-12-24 |
 
 ## What it does
 
-So far, people can join, vote on times and RSVP, and organisers can set up the group and its sessions:
+People join with a code, vote on times and RSVP. Organisers look after the sessions, venues and costs:
 
 - **Codes.** The member code opens the member view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer.
 - **Names.** Pick a name from the list. With the member code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and member views.
 - **Group tab.** Organisers can add, rename and remove members, choose who else is an organiser, and copy an invite with the app link and member code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
-- **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The address opens in Google Maps.
+- **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
 - **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept.
 - **Votes.** Organisers can offer 2 to 6 times, with or without a venue, and members answer Yes or No to each one. Changing a time clears its votes.
@@ -103,12 +103,25 @@ Cloudflare fills in the repository's name, so change it to `pickleball-planner`.
 |---|---|
 | `MEMBER_CODE` | The first member code |
 | `ORGANISER_CODE` | The first organiser code |
+| `GOOGLE_PLACES_KEY` | Optional. A Google key for venue suggestions |
 
 Each code needs at least 4 characters, and the two must differ. Capitals don't matter. Don't reuse a password.
 
 The app copies the codes to its database the first time someone enters one. After that, change them in the Group tab. Changing the secrets does nothing.
 
 Test links use the sample codes `dink` and `smash`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
+
+### Google Maps suggestions
+
+Without a key, venues are typed by hand and everything else works the same. To turn suggestions on:
+
+1. [Create a Google Cloud project](https://console.cloud.google.com/projectcreate) and [turn on billing](https://console.cloud.google.com/billing/linkedaccount). Google asks for a card.
+2. Enable [Places API (New)](https://console.cloud.google.com/apis/library/places.googleapis.com) for the project.
+3. In [Credentials](https://console.cloud.google.com/apis/credentials), create an API key. Under **API restrictions**, restrict it to **Places API (New)**.
+4. In the Cloudflare app's **Settings**, add the key as a **Secret** named `GOOGLE_PLACES_KEY`, then deploy.
+5. Set up a [budget alert](https://console.cloud.google.com/billing/budgets) if you want an email when Google charges anything.
+
+The app sends Google up to 300 requests a day, which stays under the 10,000 free requests a month. After that, venues are typed by hand until the next day. Only organisers can search, and the key never reaches a phone. Test links have no key, so they show no suggestions.
 
 ## Notes
 

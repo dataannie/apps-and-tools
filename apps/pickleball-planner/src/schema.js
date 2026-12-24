@@ -83,6 +83,10 @@ export const MIGRATIONS = [
 			wait_until INTEGER NOT NULL
 		)`,
 	],
+	[
+		// Requests to Google Places each day
+		`CREATE TABLE place_searches (day TEXT PRIMARY KEY, used INTEGER NOT NULL)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

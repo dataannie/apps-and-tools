@@ -3,6 +3,7 @@ import { Oops, json, readBody } from './http.js';
 import { finalise, setPaid } from './costs.js';
 import { addMember, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
 import { addPlayer, approve, removePlayer, rsvp, waive } from './players.js';
+import { address, suggest } from './places.js';
 import { cancelSession, restoreSession, saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
@@ -35,7 +36,7 @@ async function tidyDaily(db) {
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
 	if (who?.me) Object.assign(reply, { members: await members(db), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
-	if (who?.me && who.role === 'organiser') reply.venues = await venues(db);
+	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
 }
 
@@ -52,6 +53,12 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	// The change can affect the person making it, such as a new name
 	const after = await signedIn(db, request);
 	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, who: after }) : json({ ...(await all(db, env, after)), saved });
+};
+
+/* Only organisers can search for venues */
+const search = run => async ({ db, env, request, who }) => {
+	needOrganiser(who);
+	return json(await run(db, env, await readBody(request)));
 };
 
 /* A change any member can make */
@@ -99,6 +106,8 @@ const ROUTES = {
 	'POST /api/votes/cancel': change(({ db, body }) => cancelVote(db, body)),
 	'POST /api/votes/answer': own(answer),
 	'POST /api/venues/save': change(({ db, body }) => saveVenue(db, body)),
+	'POST /api/places/suggest': search(async (...ask) => ({ places: await suggest(...ask) })),
+	'POST /api/places/address': search(async (...ask) => ({ address: await address(...ask) })),
 	'POST /api/venues/archive': change(({ db, body }) => archiveVenue(db, body)),
 };
 

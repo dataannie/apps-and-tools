@@ -12,6 +12,7 @@ import * as votes from './votes.js';
 import * as share from './share.js';
 import { follow } from './links.js';
 import * as sessionForm from './session-form.js';
+import * as places from './places.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
 
@@ -60,6 +61,7 @@ const ACTIONS = {
 	...cancel.actions,
 	...share.actions,
 	...sessionForm.actions,
+	...places.actions,
 	...venues.actions,
 	...group.actions,
 	load,

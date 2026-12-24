@@ -2,3 +2,5 @@
 APP_ENV=test
 MEMBER_CODE=dink
 ORGANISER_CODE=smash
+# Optional. Turns on venue suggestions from Google Maps.
+# GOOGLE_PLACES_KEY=

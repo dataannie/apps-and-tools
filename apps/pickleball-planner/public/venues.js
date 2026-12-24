@@ -1,5 +1,6 @@
 import { btn, esc, toast } from './ui.js';
 import { app, send } from './state.js';
+import { placeBox } from './places.js';
 import { box, number, openForm, removeButton, saveForm, secondTap, values } from './form.js';
 
 const venue = id => app.S.venues.find(v => v.id === id);
@@ -15,7 +16,7 @@ export function venuesScreen() {
 }
 
 /* The boxes for a new venue inside another form */
-export const venueBoxes = v => `${box('newName', 'Name', v.newName, 'autocomplete="off" maxlength="60"')}
+export const venueBoxes = v => `${placeBox('newName', v.newName)}
 	${box('newAddress', 'Address', v.newAddress, 'autocomplete="off" maxlength="120"')}
 	<div class="pair">${number('newRate', '$ per court hour', v.newRate)}${number('newNotice', 'Notice to cancel (hrs)', v.newNotice)}</div>`;
 
@@ -24,7 +25,7 @@ export const actions = {
 	venue: id => {
 		editing = id;
 		const v = id ? venue(id) : {};
-		openForm('venue', id ? 'Edit venue' : 'Add a venue', `${box('name', 'Name', v.name, 'autocomplete="off" maxlength="60"')}
+		openForm('venue', id ? 'Edit venue' : 'Add a venue', `${placeBox('name', v.name)}
 			${box('address', 'Address', v.address, 'autocomplete="off" maxlength="120"')}
 			<div class="pair">${number('rate', '$ per court hour', v.rate)}${number('notice', 'Notice to cancel (hrs)', v.notice)}</div>`);
 	},
