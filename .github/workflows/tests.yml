@@ -1,0 +1,31 @@
+# Runs the tests of every app that has a test script.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run each app's tests
+        run: |
+          status=0
+          for pkg in apps/*/package.json; do
+            dir=$(dirname "$pkg")
+            if node -e 'process.exit(require(process.argv[1]).scripts?.test ? 0 : 1)' "./$pkg"; then
+              echo "::group::$dir"
+              (cd "$dir" && npm test) || status=1
+              echo "::endgroup::"
+            fi
+          done
+          exit $status
