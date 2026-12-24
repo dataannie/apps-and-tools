@@ -32,7 +32,14 @@ export const actions = {
 };
 export const forms = {
 	player: async () => {
-		if (!who) return toast('Choose a player');
+		if (!who) {
+			// Nothing was tapped in the list, so go by what is typed
+			const typed = $('name').value.trim(), found = lists.add(typed), known = found.filter(o => !o.fresh && !o.note);
+			const exact = known.find(o => o.text.toLowerCase() === typed.toLowerCase()), fresh = found.find(o => o.fresh), note = found.find(o => o.note);
+			const pick = exact ?? (known.length ? null : fresh);
+			if (!pick) return toast(!typed || known.length ? 'Choose a player' : note ? note.text : 'Ask an organiser to add them to the group');
+			actions.who(pick.i);
+		}
 		const name = who.guest ? 'Your guest' : $('name').value;
 		await saveForm('players/add', { session: app.open, ...who }, () => `${name} is ${app.S.saved === 'in' ? 'in' : 'pending'}`);
 	},
