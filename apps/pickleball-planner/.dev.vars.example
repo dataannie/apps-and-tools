@@ -1,0 +1,4 @@
+# Copy to .dev.vars to run the app on your computer. Each code needs at least 4 characters.
+APP_ENV=test
+MEMBER_CODE=dink
+ORGANISER_CODE=smash

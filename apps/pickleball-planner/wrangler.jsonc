@@ -21,7 +21,8 @@
 	],
 	// Test links, built from pull request branches. They don't inherit the variables or database above.
 	"previews": {
-		"vars": { "APP_ENV": "test" },
+		// Sample codes. The real ones are secrets, set in the Cloudflare dashboard.
+		"vars": { "APP_ENV": "test", "MEMBER_CODE": "dink", "ORGANISER_CODE": "smash" },
 		"d1_databases": [
 			{
 				"binding": "DB",

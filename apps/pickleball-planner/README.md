@@ -11,9 +11,19 @@
 
 ## What it does
 
-So far, the app opens on a phone, creates its database tables and shows if the database is connected.
+So far, people can join:
+
+- **Codes.** The member code opens the member view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer.
+- **Names.** Pick a name from the list. With the member code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
+- **Menu.** Tap your name to switch player, use another code, or switch between the organiser and member views.
+
+The phone remembers the name until browser data is cleared.
 
 [`docs/spec.md`](docs/spec.md) describes the full app. [`docs/prototype.html`](docs/prototype.html) shows the layout and flow. Download it and open it in a browser to click through it.
+
+## Live app
+
+https://pickleball-planner.dataannie.workers.dev
 
 ## How to run
 
@@ -22,11 +32,12 @@ You need Node 22.13 or later.
 ```bash
 cd apps/pickleball-planner
 npm install
+cp .dev.vars.example .dev.vars
 npm start
 # open http://localhost:8787
 ```
 
-This uses a database on your computer, not the ones on Cloudflare.
+This uses a database on your computer, not the ones on Cloudflare. The sample codes are in `.dev.vars`.
 
 ### Tests
 
@@ -64,11 +75,22 @@ All test links share the test database. The page shows "Test version" at the top
 | Preview command | `npx wrangler preview` |
 | Build watch paths | `apps/pickleball-planner/*` |
 
-The name must match the one in `wrangler.jsonc`, or the build fails.
+Cloudflare fills in the repository's name, so change it to `pickleball-planner`. It must match the name in `wrangler.jsonc`.
+
+5. In the app's **Settings**, find **Variables and Secrets** and add the two codes below. Choose the type **Secret** for each one, then deploy.
 
 ## Configuration
 
-There are no keys or codes yet. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
+| Secret | What it is |
+|---|---|
+| `MEMBER_CODE` | The first member code |
+| `ORGANISER_CODE` | The first organiser code |
+
+Each code needs at least 4 characters, and the two must differ. Capitals don't matter. Don't reuse a password.
+
+The app copies the codes to its database the first time someone enters one. Changing the secrets after that does nothing.
+
+Test links use the sample codes `dink` and `smash`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
 
 ## Notes
 
