@@ -45,12 +45,12 @@ test('any member can add another member, once', async () => {
 	assert.equal((await add(sam, id, { member: 'x' })).status, 404);
 });
 
-test('only organisers can add someone new to the group', async () => {
+test('anyone can add someone new, who joins the group too', async () => {
 	const { id, jo, members: [sam], now } = await session(4, ['Sam']);
-	assert.equal((await add(sam, id, { name: 'Lee' })).status, 403);
+	assert.equal((await add(sam, id, { name: 'Max' })).saved, 'in');
 	assert.equal((await add(jo, id, { name: ' Lee ' })).saved, 'in');
 	assert.equal((await add(jo, id, { name: 'sam' })).error, 'That name is already taken');
-	assert.deepEqual((await now()).in, ['Lee']);
+	assert.deepEqual((await now()).in, ['Max', 'Lee']);
 	assert.ok((await sam.me()).names.some(n => n.name === 'Lee'));
 });
 

@@ -84,10 +84,7 @@ export async function addPlayer(db, who, { session, guest, member, name }) {
 	const organiser = needName(who), s = await openSession(db, session, organiser);
 	let player = who.me;
 	if (!guest) {
-		if (name !== undefined) {
-			if (!organiser) throw new Oops(403, 'Only organisers can do that');
-			member = await addMember(db, name);
-		}
+		if (name !== undefined) member = await addMember(db, name);
 		player = await db.prepare('SELECT id, name FROM members WHERE id = ? AND removed = 0').bind(String(member)).first();
 		if (!player) throw new Oops(404, 'That name is no longer listed');
 	}

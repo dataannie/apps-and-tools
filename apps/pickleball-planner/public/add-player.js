@@ -1,5 +1,5 @@
 import { $, search, toast } from './ui.js';
-import { app, organiser } from './state.js';
+import { app } from './state.js';
 import { closeList, combo, lists } from './combo.js';
 import { openForm, saveForm } from './form.js';
 
@@ -13,7 +13,7 @@ lists.add = typed => {
 	return [
 		...(guest ? [{ text: 'Guest (you pay)', a: 'who', i: 'guest' }] : []),
 		...list.filter(n => !signedUp(n.id)).map(n => ({ text: n.name, a: 'who', i: 'member:' + n.id })),
-		...(add && organiser() ? [{ text: `Add "${add}"`, a: 'who', i: 'name:' + add, fresh: true }] : []),
+		...(add ? [{ text: `Add "${add}"`, a: 'who', i: 'name:' + add, fresh: true }] : []),
 		...(typed.trim() ? list.filter(n => signedUp(n.id)).map(n => ({ text: `${n.name} is already signed up`, note: true })) : []),
 	];
 };
@@ -37,7 +37,7 @@ export const forms = {
 			const typed = $('name').value.trim(), found = lists.add(typed), known = found.filter(o => !o.fresh && !o.note);
 			const exact = known.find(o => o.text.toLowerCase() === typed.toLowerCase()), fresh = found.find(o => o.fresh), note = found.find(o => o.note);
 			const pick = exact ?? (known.length ? null : fresh);
-			if (!pick) return toast(!typed || known.length ? 'Choose a player' : note ? note.text : 'Ask an organiser to add them to the group');
+			if (!pick) return toast(note && !known.length ? note.text : 'Choose a player');
 			actions.who(pick.i);
 		}
 		const name = who.guest ? 'Your guest' : $('name').value;
