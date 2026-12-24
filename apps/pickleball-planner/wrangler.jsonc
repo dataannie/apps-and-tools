@@ -1,0 +1,33 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "pickleball-planner",
+	"main": "src/worker.js",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": true,
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"run_worker_first": ["/api/*"]
+	},
+	// The real app, deployed from main
+	"vars": { "APP_ENV": "live" },
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "pickleball-planner",
+			"database_id": "00000000-0000-0000-0000-000000000001"
+		}
+	],
+	// Test links, built from pull request branches. They don't inherit the variables or database above.
+	"previews": {
+		"vars": { "APP_ENV": "test" },
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "pickleball-planner-test",
+				"database_id": "00000000-0000-0000-0000-000000000002"
+			}
+		]
+	}
+}
