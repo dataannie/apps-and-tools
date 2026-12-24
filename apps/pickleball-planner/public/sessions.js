@@ -98,7 +98,6 @@ function page(s) {
 	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${shareButtons(choices(s), edit ? btn('session', 'Edit', 'grow', s.id) : '')}
-		${s.cancelled && organiser() ? btn('restore', 'Restore session') : ''}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add player') : ''}
 		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
@@ -106,7 +105,7 @@ function page(s) {
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.out.length ? `<div class="card"><h2>Out</h2><p>${s.out.map(p => esc(p.name)).join(', ')}</p></div>` : ''}
 		${s.finalised ? paidCard(s) : ''}
-		${organiser() ? `<div class="card"><h2>Recent changes</h2><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>${btn('deleteForm', 'Delete session', 'hot')}` : ''}`;
+		${organiser() ? `<div class="card"><h2>Recent changes</h2><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>${s.cancelled ? btn('restore', 'Restore session') : ''}${btn('deleteForm', 'Delete session', 'hot')}` : ''}`;
 }
 
 const go = id => {
