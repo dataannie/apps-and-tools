@@ -18,10 +18,11 @@ test('an organiser creates a session and members can see it', async () => {
 	const { saved, sessions } = await jo.post('sessions/save', plan);
 	assert.deepEqual(sessions, [{
 		id: saved, start: plan.start, hours: 2, courts: 2, limit: 12, rate: 25, notice: 36, by: plan.by, finalised: false,
-		venue: { id: plan.venue, name: 'Example Hall', address: '1 Sample St, Brisbane QLD' }, players: [], pending: [], out: [],
+		venue: { id: plan.venue, name: 'Example Hall', address: '1 Sample St, Brisbane QLD' }, players: [], pending: [], out: [], changes: ['Jo created the session'],
 	}]);
-	assert.deepEqual((await sam.me()).sessions, sessions);
-	assert.equal((await env.DB.prepare('SELECT description FROM changes').first()).description, 'Jo created the session');
+	const [{ changes, ...seen }] = sessions;
+	assert.deepEqual(changes, ['Jo created the session']);
+	assert.deepEqual((await sam.me()).sessions, [seen]);
 });
 
 test('members and people without a name cannot change or see sessions', async () => {

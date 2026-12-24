@@ -1,19 +1,24 @@
 import { Oops, number } from './http.js';
 import { isDate, isTime, now, today } from '../public/dates.js';
 
-/* Every session, soonest first. Prices are in dollars here and in cents in the database. */
-export async function sessions(db) {
+/* Every session, soonest first. Prices are in dollars here and in cents in the database.
+   Only organisers get the latest changes to each one. */
+export async function sessions(db, organiser) {
 	const { results } = await db.prepare(
 		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
 	).all();
 	const { results: rsvps } = await db.prepare(
-		'SELECT r.id AS rsvp, r.session_id, r.status, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id WHERE r.guest = 0 ORDER BY r.seq',
+		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
 	).all();
-	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ rsvp, id, name }) => ({ rsvp, id, name }));
+	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ rsvp, id, name, guest }) => ({ rsvp, id, name, guest: !!guest }));
+	const { results: changes } = organiser ? await db.prepare(
+		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes) WHERE age <= 5 ORDER BY age`,
+	).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
 		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
-		players: list(s, 'in'), pending: list(s, 'pending'), out: list(s, 'out'),
+		players: list(s, 'in'), pending: list(s, 'pending'), out: list(s, 'out').filter(p => !p.guest),
+		...(organiser && { changes: changes.filter(c => c.session_id === s.id).map(c => c.description) }),
 	}));
 }
 

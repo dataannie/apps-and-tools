@@ -1,7 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
-import { approve, rsvp } from './players.js';
+import { addPlayer, approve, removePlayer, rsvp } from './players.js';
 import { saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, saveVote, votes } from './votes.js';
@@ -22,7 +22,7 @@ function prepare(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { sessions: await sessions(db), votes: await votes(db, who.me) });
+	if (who?.me) Object.assign(reply, { sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
 	if (who?.me && who.role === 'organiser') reply.venues = await venues(db);
 	return reply;
 }
@@ -42,6 +42,12 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	return inGroup && now?.role === 'organiser' ? showGroup({ db, env, who: now }) : json({ ...(await all(db, env, now)), saved });
 };
 
+/* A change any member can make */
+const own = run => async ({ db, env, request, who }) => {
+	const saved = await run(db, who, await readBody(request));
+	return json({ ...(await all(db, env, who)), saved });
+};
+
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
 	'POST /api/code': async ({ db, env, request }) => {
@@ -56,16 +62,12 @@ const ROUTES = {
 	'POST /api/members/remove': change(({ db, who, body }) => removeMember(db, who, body), true),
 	'POST /api/codes': change(({ db, env, who, body }) => changeCode(db, env, who, body), true),
 	'POST /api/sessions/save': change(({ db, who, body }) => saveSession(db, who, body)),
-	'POST /api/rsvp': async ({ db, env, request, who }) => {
-		await rsvp(db, who, await readBody(request));
-		return json(await all(db, env, who));
-	},
+	'POST /api/rsvp': own(rsvp),
+	'POST /api/players/add': own(addPlayer),
+	'POST /api/players/remove': own(removePlayer),
 	'POST /api/players/approve': change(({ db, who, body }) => approve(db, who, body)),
 	'POST /api/votes/save': change(({ db, who, body }) => saveVote(db, who, body)),
-	'POST /api/votes/answer': async ({ db, env, request, who }) => {
-		await answer(db, who, await readBody(request));
-		return json(await all(db, env, who));
-	},
+	'POST /api/votes/answer': own(answer),
 	'POST /api/venues/save': change(({ db, body }) => saveVenue(db, body)),
 	'POST /api/venues/archive': change(({ db, body }) => archiveVenue(db, body)),
 };

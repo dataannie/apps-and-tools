@@ -14,10 +14,12 @@ export async function group(db, env) {
 	return { codes: await codes(db, env), members: results.map(m => ({ ...m, organiser: !!m.organiser })) };
 }
 
+/* Returns the new member's id */
 export async function addMember(db, name) {
 	const id = crypto.randomUUID();
 	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, name) VALUES (?, ?)').bind(id, cleanName(name)).run();
 	if (!meta.changes) throw new Oops(409, 'That name is already taken');
+	return id;
 }
 
 const listed = async (db, id) => {
