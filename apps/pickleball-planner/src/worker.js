@@ -1,6 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
+import { saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
@@ -16,39 +17,45 @@ function prepare(db) {
 	return ready.get(db);
 }
 
-/* The organiser tabs. Each reply has everything the tab shows. */
-const TABS = {
-	group: ({ db, env }) => group(db, env),
-	venues: ({ db }) => venues(db),
-};
-const show = tab => async ({ db, env, who }) => {
+/* Everything the page shows, for the person asking */
+async function all(db, env, who) {
+	const reply = await state(db, env, who);
+	if (who?.me) reply.sessions = await sessions(db);
+	if (who?.me && who.role === 'organiser') reply.venues = await venues(db);
+	return reply;
+}
+
+/* Only organisers see the Group tab's details, and only the requests that need them get them */
+async function showGroup({ db, env, who }) {
 	needOrganiser(who);
-	return json({ ...(await state(db, env, who)), [tab]: await TABS[tab]({ db, env }) });
-};
-const change = (tab, run) => async ({ db, env, request, who }) => {
+	return json({ ...(await all(db, env, who)), group: await group(db, env) });
+}
+
+/* A change only organisers can make. saved is the id of what was added or changed, if there is one. */
+const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	needOrganiser(who);
-	await run({ db, env, who, body: await readBody(request) });
+	const saved = await run({ db, env, who, body: await readBody(request) });
 	// The change can affect the person making it, such as a new name
 	const now = await signedIn(db, request);
-	return now?.role === 'organiser' ? show(tab)({ db, env, who: now }) : json(await state(db, env, now));
+	return inGroup && now?.role === 'organiser' ? showGroup({ db, env, who: now }) : json({ ...(await all(db, env, now)), saved });
 };
 
 const ROUTES = {
-	'GET /api/me': async ({ db, env, who }) => json(await state(db, env, who)),
+	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
-		return json(await state(db, env, who), 200, { 'Set-Cookie': cookie });
+		return json(await all(db, env, who), 200, { 'Set-Cookie': cookie });
 	},
-	'POST /api/name': async ({ db, env, request, who }) => json(await state(db, env, await pickName(db, who, await readBody(request)))),
-	'GET /api/group': show('group'),
-	'POST /api/members/add': change('group', ({ db, body }) => addMember(db, body.name)),
-	'POST /api/members/rename': change('group', ({ db, body }) => renameMember(db, body)),
-	'POST /api/members/organiser': change('group', ({ db, body }) => setOrganiser(db, body)),
-	'POST /api/members/remove': change('group', ({ db, who, body }) => removeMember(db, who, body)),
-	'POST /api/codes': change('group', ({ db, env, who, body }) => changeCode(db, env, who, body)),
-	'GET /api/venues': show('venues'),
-	'POST /api/venues/save': change('venues', ({ db, body }) => saveVenue(db, body)),
-	'POST /api/venues/archive': change('venues', ({ db, body }) => archiveVenue(db, body)),
+	'POST /api/name': async ({ db, env, request, who }) => json(await all(db, env, await pickName(db, who, await readBody(request)))),
+	'GET /api/group': showGroup,
+	'POST /api/members/add': change(({ db, body }) => addMember(db, body.name), true),
+	'POST /api/members/rename': change(({ db, body }) => renameMember(db, body), true),
+	'POST /api/members/organiser': change(({ db, body }) => setOrganiser(db, body), true),
+	'POST /api/members/remove': change(({ db, who, body }) => removeMember(db, who, body), true),
+	'POST /api/codes': change(({ db, env, who, body }) => changeCode(db, env, who, body), true),
+	'POST /api/sessions/save': change(({ db, who, body }) => saveSession(db, who, body)),
+	'POST /api/venues/save': change(({ db, body }) => saveVenue(db, body)),
+	'POST /api/venues/archive': change(({ db, body }) => archiveVenue(db, body)),
 };
 
 export default {

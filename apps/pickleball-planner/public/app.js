@@ -43,7 +43,7 @@ const ACTIONS = {
 	...group.actions,
 	load,
 	tab: async id => {
-		if (id !== 'sessions' && !(await send(id))) return;
+		if (!(await send(id === 'group' ? 'group' : 'me'))) return;
 		app.tab = id;
 		app.render();
 		scrollTo(0, 0);

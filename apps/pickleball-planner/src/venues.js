@@ -1,4 +1,4 @@
-import { Oops } from './http.js';
+import { Oops, number } from './http.js';
 
 /* Saved venues. Prices are in dollars here and in cents in the database. */
 export async function venues(db) {
@@ -8,13 +8,7 @@ export async function venues(db) {
 
 const text = (value, limit) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, limit) : '');
 
-/* A number from a form box, or null if it is empty, not a number or outside the limits */
-function number(value, max) {
-	const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
-	return n >= 0 && n <= max ? n : null;
-}
-
-/* Add a venue, or change the one with this id. Sessions keep the price and notice they were created with. */
+/* Add a venue, or change the one with this id. Returns its id. Sessions keep the price and notice they were created with. */
 export async function saveVenue(db, body) {
 	const name = text(body.name, 60), address = text(body.address, 120), rate = number(body.rate, 1000), notice = number(body.notice, 720);
 	if (!name || !address) throw new Oops(400, 'Add a venue name and address');
@@ -22,13 +16,15 @@ export async function saveVenue(db, body) {
 	if (notice === null) throw new Oops(400, 'Add the cancellation notice, up to 720 hours');
 	const cents = Math.round(rate * 100);
 	if (!body.id) {
+		const id = crypto.randomUUID();
 		await db.prepare('INSERT INTO venues (id, name, address, rate_cents, notice_hours) VALUES (?, ?, ?, ?, ?)')
-			.bind(crypto.randomUUID(), name, address, cents, notice).run();
-		return;
+			.bind(id, name, address, cents, notice).run();
+		return id;
 	}
 	const { meta } = await db.prepare('UPDATE venues SET name = ?, address = ?, rate_cents = ?, notice_hours = ? WHERE id = ? AND archived = 0')
 		.bind(name, address, cents, notice, String(body.id)).run();
 	if (!meta.changes) throw new Oops(404, 'That venue is no longer listed');
+	return String(body.id);
 }
 
 export async function archiveVenue(db, { id }) {

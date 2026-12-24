@@ -14,3 +14,9 @@ export async function readBody(request) {
 	if (!body || typeof body !== 'object') throw new Oops(400, 'Something went wrong');
 	return body;
 }
+
+/* A number from a form box, or null if it is empty, not a number or outside the limits */
+export function number(value, max) {
+	const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
+	return n >= 0 && n <= max ? n : null;
+}
