@@ -58,7 +58,7 @@ test('an organiser can delete any session, with everything in it', async () => {
 	assert.equal((await sam.post('sessions/delete', { session: id })).status, 403);
 	await jo.post('sessions/cancel', { session: id, split: true });
 	assert.deepEqual((await jo.post('sessions/delete', { session: id })).sessions.map(s => s.id), [other]);
-	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM rsvps').first()).n, 0);
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM rsvps WHERE session_id = ?').bind(id).first()).n, 0);
 	assert.equal((await jo.post('sessions/delete', { session: id })).status, 404);
 	const { saved: vote } = await jo.post('votes/save', { times: [at(3), at(4)] });
 	assert.equal((await jo.post('sessions/delete', { session: vote })).status, 404);

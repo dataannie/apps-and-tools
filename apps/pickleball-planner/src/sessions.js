@@ -33,7 +33,7 @@ const whole = (value, max) => {
 	return Number.isInteger(n) && n >= 1 ? n : null;
 };
 
-/* Create a session, or change the one with this id. Returns its id.
+/* Create a session, or change the one with this id. Returns its id. Whoever creates a session is In.
    With time, the id is a vote's and this locks in that time. The price and notice are kept with the session, so later changes to the venue don't affect it. */
 export async function saveSession(db, who, body) {
 	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = whole(body.limit, 200), rate = number(body.rate, 1000);
@@ -58,6 +58,7 @@ export async function saveSession(db, who, body) {
 			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, notice_hours, rsvp_by, id, status)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'on')`).bind(...details),
 			db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(id, `${who.me.name} created the session`),
+			db.prepare("INSERT INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'in')").bind(crypto.randomUUID(), id, who.me.id),
 		]);
 		return id;
 	}

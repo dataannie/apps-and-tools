@@ -5,12 +5,13 @@ export const day = n => addDays(today(), n);
 export const at = n => ({ start: day(n) + 'T09:00' });
 const names = list => list.map(p => (p.guest ? p.name + ' guest' : p.name));
 
-/* Jo's group with a session, and people who have joined the group */
+/* Jo's group with a session that has no players yet, and people who have joined the group */
 export async function session(limit, people) {
 	const { env, jo } = await group();
 	const { saved: venue } = await jo.post('venues/save', { name: 'Example Hall', address: '1 Sample St, Brisbane QLD', rate: 25, notice: 36 });
 	const plan = { venue, start: day(10) + 'T09:00', hours: 2, courts: 2, limit, rate: 25, by: day(7) };
 	const { saved: id } = await jo.post('sessions/save', plan);
+	await env.DB.prepare('DELETE FROM rsvps').run();
 	const members = [];
 	for (const n of people) members.push(await join(env, n));
 	const say = (p, answer) => p.post('rsvp', { session: id, answer });

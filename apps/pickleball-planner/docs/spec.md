@@ -42,6 +42,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - The venue list includes "Add new venue". Typing a name shows Google Maps suggestions that fill in the name and address, and an address can also be typed by hand. Saving it selects the venue and keeps everything already filled in.
 - Tapping a number opens the phone's number pad with the old value selected. This covers courts, hours, player limit and price.
 - Dates and times read "Mon 28 Dec, 6:30pm-8:30pm". Minutes and am or pm always show.
+- The organiser who creates a session is In by default and can change to Out. A session locked in from a vote uses the votes instead.
 - The price per court hour fills in from the venue and can be changed for one session. Later changes to the venue's price or notice do not affect sessions already created.
 
 ### Editing a session
