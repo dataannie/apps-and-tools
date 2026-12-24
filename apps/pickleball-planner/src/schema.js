@@ -1,0 +1,89 @@
+/* Database tables. Each entry in MIGRATIONS runs once per database, in order.
+   Add a new entry to change the tables. Never edit one that has been deployed. */
+export const MIGRATIONS = [
+	[
+		`CREATE TABLE members (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			organiser INTEGER NOT NULL DEFAULT 0,
+			removed INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE UNIQUE INDEX members_name ON members (name COLLATE NOCASE) WHERE removed = 0`,
+		`CREATE TABLE venues (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			address TEXT NOT NULL,
+			rate_cents INTEGER NOT NULL,
+			notice_hours REAL NOT NULL,
+			archived INTEGER NOT NULL DEFAULT 0
+		)`,
+		// starts_at and rsvp_by are Brisbane time, such as 2027-01-02T09:00 and 2026-12-31
+		`CREATE TABLE sessions (
+			id TEXT PRIMARY KEY,
+			status TEXT NOT NULL CHECK (status IN ('vote', 'on', 'cancelled')),
+			venue_id TEXT REFERENCES venues (id),
+			starts_at TEXT,
+			hours REAL,
+			courts INTEGER,
+			player_limit INTEGER,
+			rate_cents INTEGER,
+			notice_hours REAL,
+			rsvp_by TEXT,
+			finalised INTEGER NOT NULL DEFAULT 0,
+			cancel_reason TEXT NOT NULL DEFAULT ''
+		)`,
+		`CREATE TABLE time_options (
+			id TEXT PRIMARY KEY,
+			session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+			starts_at TEXT NOT NULL
+		)`,
+		`CREATE INDEX time_options_session ON time_options (session_id)`,
+		// seq keeps the order people voted in
+		`CREATE TABLE votes (
+			seq INTEGER PRIMARY KEY AUTOINCREMENT,
+			option_id TEXT NOT NULL REFERENCES time_options (id) ON DELETE CASCADE,
+			member_id TEXT NOT NULL REFERENCES members (id),
+			answer TEXT NOT NULL CHECK (answer IN ('yes', 'no')),
+			UNIQUE (option_id, member_id)
+		)`,
+		// seq keeps the order people joined in. A guest's member_id is their host.
+		`CREATE TABLE rsvps (
+			seq INTEGER PRIMARY KEY AUTOINCREMENT,
+			id TEXT NOT NULL UNIQUE,
+			session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+			member_id TEXT NOT NULL REFERENCES members (id),
+			guest INTEGER NOT NULL DEFAULT 0,
+			status TEXT NOT NULL CHECK (status IN ('in', 'pending', 'out')),
+			late INTEGER NOT NULL DEFAULT 0,
+			released TEXT NOT NULL DEFAULT '' CHECK (released IN ('', 'filled', 'court', 'waived')),
+			paid INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE UNIQUE INDEX rsvps_member ON rsvps (session_id, member_id) WHERE guest = 0`,
+		`CREATE INDEX rsvps_session ON rsvps (session_id)`,
+		`CREATE TABLE changes (
+			seq INTEGER PRIMARY KEY AUTOINCREMENT,
+			session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+			description TEXT NOT NULL
+		)`,
+		`CREATE INDEX changes_session ON changes (session_id)`,
+	],
+];
+
+const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
+
+/* Bring a database up to date. Safe to run from two requests at once: the version row goes in
+   first, so the slower batch fails as a whole and the other one's result stands. */
+export async function migrate(db, migrations = MIGRATIONS) {
+	await db.prepare('CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)').run();
+	for (let v = (await version(db)) + 1; v <= migrations.length; v++) {
+		try {
+			await db.batch([
+				db.prepare('INSERT INTO schema_versions (version) VALUES (?)').bind(v),
+				...migrations[v - 1].map(sql => db.prepare(sql)),
+			]);
+		} catch (err) {
+			if ((await version(db)) < v) throw err;
+		}
+	}
+	return version(db);
+}

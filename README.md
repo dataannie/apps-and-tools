@@ -39,6 +39,7 @@ apps-and-tools/
 | App | Description | Status | Tags | Stack |
 |-----|-------------|--------|------|-------|
 | [baking-calculator](apps/baking-calculator/) | Offline phone PWA for scaling bread recipes, blending flour protein and logging bakes | 🚧 in progress | `web` `cooking` | HTML, JS modules, IndexedDB, service worker |
+| [pickleball-planner](apps/pickleball-planner/) | Phone app for a pickleball group to vote on times, RSVP and split court costs | 🚧 in progress | `web` `sports` | HTML, JS modules, Cloudflare Workers, D1 |
 
 **Status key:** 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived
 
@@ -46,6 +47,9 @@ apps-and-tools/
 
 Pushing to `main` publishes the `apps/` folder to GitHub Pages. Each app is at
 `https://dataannie.github.io/apps-and-tools/<app-name>/`.
+
+Apps with a `wrangler.jsonc` run on Cloudflare instead, and Pages leaves them out. Each one's
+README has its setup steps.
 
 ## Ideas backlog
 

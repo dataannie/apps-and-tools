@@ -1,0 +1,14 @@
+/* Bebas Neue for the page title only. Inter for everything else: 16px, and 14px for hints and labels. */
+@font-face{font-family:"Bebas Neue";src:url(/fonts/bebas-neue-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--bg:#EFF6F1;--court:#0B5D52;--ball:#D6E832;--ball-dark:#525900;--ink:#14241F;--hot:#B83A26;--hot-bg:#F9E4DF;--card:#fff;--line:#D7E4DD;--soft:#566861}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:400 36px/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em;color:var(--court);margin:0}
+p{margin:0}
+header{padding:16px}
+main{max-width:1200px;margin:auto;padding:0 16px 32px;display:grid;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+#test{background:var(--ball);color:var(--ball-dark);font-size:14px;font-weight:700;text-align:center;padding:4px 16px}
