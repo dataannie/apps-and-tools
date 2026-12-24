@@ -15,11 +15,12 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - Saved venues with name, address, usual price and cancellation notice
 - Cost per person and paid ticks
 - Copy-to-group-chat messages and an add to calendar button
+- Host mode: drawing rounds, scores, a timer and a live view for players
 
 **Not in version 1**
 
 - An automatic waitlist
-- Rotating partners and matchups (the existing matchup app may be combined later)
+- Rankings or statistics from the scores
 - Taking payments, or balances carried between sessions
 - Phone notifications
 - Booking courts through a venue's system
@@ -31,7 +32,8 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 3. **Lock in.** The organiser picks a time and sets the venue, courts, length, player limit, cost and RSVP-by date. Yes voters become In, in the order they voted, up to the limit.
 4. **RSVP.** Everyone else answers In or Out. Anyone over the limit goes to Pending.
 5. **Adjust.** The organiser adds a court, extends the hours, raises the limit, approves pending players or cancels a court.
-6. **Play and settle.** The organiser finalises the cost, shares the amount each person owes and ticks off who has paid.
+6. **Play.** An organiser can host the session, which draws the rounds and shows everyone their court.
+7. **Settle.** The organiser finalises the cost, shares the amount each person owes and ticks off who has paid.
 
 ## Rules
 
@@ -112,6 +114,39 @@ The end of the RSVP-by date is the cutoff.
 - Waiving a charge spreads that share across everyone else. The organiser sees the new amount straight away and can undo it.
 - Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". After that it shows the real split as an estimate until the organiser finalises it.
 
+### Hosting
+
+- An organiser hosts a planner session or an ad hoc one. A planner session fills in its number of courts and the players who are In. Changes made while hosting don't affect RSVPs or costs.
+- An ad hoc session starts empty, belongs to the day it was started, and has no RSVPs or costs. Everyone in the group can see it.
+- One phone hosts at a time. Another organiser can take over, and the first phone goes back to viewing.
+- Hosting carries on without reception. The hosting phone keeps every change and sends them when it can. If someone else took over in the meantime, those changes are lost.
+
+### Drawing a round
+
+- Courts are filled to seat the most players. Doubles is preferred when doubles and singles seat the same number.
+- The players with the fewest games play first. Between equals, whoever rested most recently plays, then it is random.
+- Someone who joins late or comes back from a break is credited with enough games to be level with the group. The credit isn't shown as games played.
+- Players are arranged to keep repeat partners and repeat opponents low. Repeat partners count for more.
+- Every game counts towards who has partnered whom, so partners switched for a second game are remembered in the next draw.
+- Removing a court during a round sends its players back to resting, with no game counted, unless the court has a score.
+
+| Skill levels | What the draw does |
+| --- | --- |
+| Off | Ignores levels |
+| Even teams | Gives each court two sides of about the same total level |
+| Similar levels | Puts players of about the same level on a court |
+
+- Levels go from 1 to 3, and a player without one counts as 2. They only affect who shares a court, never how many games someone gets.
+- A member's level is remembered for their next session. A visitor's isn't.
+
+### Scores and timer
+
+- A court can record up to 5 games in a round, each with its own partners. The winners start on the winning score, and any whole number up to 99 can be used, since timed rounds can end early. Ties are allowed.
+- The winning score is 11, 15, 21 or a number the host picks. Games are won by 2 up to 15 and by 1 from 21, unless the host changes it.
+- A court with a score can't be swapped or shuffled until the score is cleared.
+- The timer counts down from 12 minutes by default, and can be started, paused, reset and changed. At zero it rings a bell for 2 seconds and vibrates if the phone can. A new round resets it and waits for Start.
+- The bell needs the app open on the screen. The screen stays on while the timer runs and in full screen.
+
 ## Screens
 
 The app is designed for phones first, with the main action on each screen reachable in one tap. Text is kept short: labels and messages say what something does or what to do next, and nothing else. Venue addresses open in Google Maps. The phone's back button closes the top layer (clock or calendar, then form, then session or tab) and leaves the app only from the Sessions list.
@@ -121,8 +156,13 @@ The app is designed for phones first, with the main action on each screen reacha
 | Join | One code box for the member or organiser code, then a searchable drop-down of names in alphabetical order. The organiser code lists organisers only. No sessions or menu until a name is picked | Enter the code, then pick a name or add one from the search |
 | Sessions | Upcoming sessions, soonest first, then open votes, then past sessions with the most recent first. A List / Calendar switch shows a month view instead, with the date circled in green when the viewer is signed up (In, Pending or voted Yes) and a gold dot under it when they are not. Past sessions use lighter shades and cancelled ones a grey dot. Upcoming cards show players signed up and the member's own status. Past cards show Attended or Not attended, the number of players, and a label of Owing or Paid with the amount, guests included; organisers also see how many are unpaid. Attended means the person was In when it took place. A drop-down filters past sessions: Not cancelled (default), Attended, Not attended, Cancelled or All. An organiser removes a no-show from the player list | Open a session; in the calendar, tap a day to see its sessions, or for organisers start a new one |
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
-| Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. No court allocations | RSVP, add other players, add to calendar |
+| Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any | See courts, RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
+| Courts (player) | Their own court, partner and opponents, or that they are resting. This round and the last one below, with their row highlighted. It checks for changes every 10 seconds | Full screen. Everything else is view only |
+| Host: Rounds | Round number, timer and controls at the top. This round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
+| Host: Players | Each player with their games and rests | Add, rename, remove, In or out, levels, sort, first names only |
+| Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
+| Full screen | Every court with names as large as fit, the timer and who is resting. The new round number shows for a moment | Tap to show the controls, which hide after 7 seconds. Players see only Exit |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current member and organiser codes at the top, then member names with organisers ticked | Change either code, copy an invite (app link and member code), add, rename or remove a member, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
@@ -179,6 +219,7 @@ Picking a name is not proof of identity, so a member could change someone else's
 - Votes and RSVPs
 - Venue names, addresses, prices and cancellation notice
 - Session times, court costs, late dropouts, waivers and paid ticks
+- Hosted rounds, scores, visitor names and skill levels
 
 **Never stored**
 
@@ -193,7 +234,8 @@ Picking a name is not proof of identity, so a member could change someone else's
 - Repeated wrong codes are slowed down, counted for each home or mobile network.
 - Removing an organiser, or taking the role away from one, sets a new organiser code in the same step.
 - The page asks search engines not to list it, and uses no ads or tracking.
-- Sessions are deleted 6 months after they are played.
+- Skill levels are sent to organisers' phones only.
+- Sessions and their rounds are deleted 6 months after they are played.
 - Venues should be public courts, not private homes.
 
 ## Build and hosting
@@ -210,7 +252,7 @@ Cloudflare Workers with its D1 database is the suggested home, because one free 
 - Supabase is a workable alternative, but it [pauses free projects after a quiet week](https://supabase.com/docs/guides/platform/paused-projects). That is a poor fit for occasional sessions.
 - The free web address is enough to start. A custom domain is optional and costs extra.
 
-The database needs seven small tables: members, venues, sessions, time options, votes, RSVPs and changes. Keeping member names in their own table leaves room to share them with the matchup app later.
+The main tables are members, venues, sessions, time options, votes, RSVPs, changes and hosted sessions. A hosted session is one row, with its players, courts and rounds kept together as JSON.
 
 Free plan limits were checked on 24 December 2026.
 
@@ -237,6 +279,11 @@ Free plan limits were checked on 24 December 2026.
 - [ ] Cutting a court after RSVPs close asks which late dropouts to let off.
 - [ ] A member without the organiser code cannot change a session or its cost.
 - [ ] Two people taking the last spot at once cannot both be confirmed.
+- [ ] Hosting a planner session starts with its courts and the players who are In.
+- [ ] A player's page shows a new round within 10 seconds, without refreshing.
+- [ ] Someone who arrives late plays about as often as everyone else from then on.
+- [ ] A host can draw a round and reopen the app without reception, and players see it once reception is back.
+- [ ] Two phones cannot host the same session at once.
 
 ## Decisions made
 

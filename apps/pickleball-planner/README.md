@@ -1,6 +1,6 @@
 # Pickleball Planner
 
-> A phone app for a pickleball group to vote on times, see who is playing, manage extra players and split court costs.
+> A phone app for a pickleball group to vote on times, see who is playing, split court costs and run the rounds on the day.
 
 | | |
 |---|---|
@@ -36,7 +36,24 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.
 - **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
-- **Old sessions.** A session is deleted 6 months after it is played.
+- **Old sessions.** A session and its rounds are deleted 6 months after it is played.
+
+### Host mode
+
+An organiser runs the rounds from their phone, and everyone else sees their court on their own.
+
+- **Starting.** Open a session and tap **Host this session** to start with its courts and the players who are In. Or tap **Host ad hoc session** on the Sessions tab to start with an empty list. An ad hoc session has no RSVPs or costs.
+- **Players.** Add members, visitors, a pasted list of names or numbered players. Visitors don't join the group. Untick **In** for someone who is late or taking a break.
+- **Courts.** Each court is doubles or singles, and can have its own number or name. Untick **Use** to leave one out.
+- **Drawing a round.** The players with the fewest games go first, then whoever rested most recently, then at random. Courts are arranged to keep repeat partners and opponents low. Someone who arrives late or comes back from a break starts level with the group.
+- **Skill levels.** Players can have a level from 1 to 3. **Even teams** gives each court two sides of about the same total level. **Similar levels** puts people of about the same level together. Levels never change how many games someone gets. Only organisers see them, and members keep theirs for next time.
+- **Running a round.** Swap players, switch partners on one court or shuffle all the courts. A court with a score is locked until the score is cleared. The next round is drawn when the host taps **New round**.
+- **Scores.** Tap the winners, then the other side's score. Games go to 11, 15, 21 or another score, and are won by 1 or 2. A court can have up to 5 games in a round, with different partners.
+- **Timer.** The countdown starts at 12 minutes, which can be changed. It rings a bell for 2 seconds at zero, on the hosting phone and on any device in full screen. The app has to be open on the screen for it to ring. A new round resets it.
+- **Full screen.** The courts fill a phone, tablet or TV. Tap to show the controls, and they hide again after a few seconds.
+- **What players see.** Their own court, partner and opponents, then this round and the last one. The page is view only and updates within about 10 seconds.
+- **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back.
+- **Changing hosts.** One phone hosts at a time. Another organiser can open the session and tap **Host from this phone**.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
@@ -129,4 +146,5 @@ The app sends Google up to 300 requests a day, which stays under the 10,000 free
 ## Notes
 
 - **Database tables.** The server creates and updates the tables itself, on the first request after a deploy. To change them, add an entry to `MIGRATIONS` in [`src/schema.js`](src/schema.js). Don't edit an entry that has been deployed.
+- **App files on the phone.** [`public/sw.js`](public/sw.js) keeps a copy of the app's files so it opens without reception. Add any new file in `public/` to its list. A test checks this.
 - **Fonts.** Bebas Neue and Inter are in `public/fonts/` with their licences, so phones don't contact Google to load them.
