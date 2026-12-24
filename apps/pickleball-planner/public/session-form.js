@@ -6,36 +6,50 @@ import { openClock } from './clock.js';
 import { callDay, nextHour, rsvpBy, showDay, today } from './dates.js';
 import { venueBoxes } from './venues.js';
 
-/* The session form. f holds what is in the boxes, byHand the suggestions replaced by hand, old the session
-   being edited, and adding is true while a new venue is typed into the form. */
-let f, byHand, old, adding;
+/* The form for a session or a vote. f holds what is in the boxes, byHand the suggestions replaced by hand,
+   and adding is true while a new venue is typed into the form. old is the session being edited. vote is the
+   vote being edited, or being locked in when time is set. voting is true while the form offers several times. */
+let f, byHand, old, vote, time, voting, adding;
 
+const MAX_TIMES = 6;
 const PER_COURT = 6;
 const suggestedLimit = () => (f.courts > 0 ? Math.floor(f.courts) * PER_COURT : '');
 const suggestedBy = () => {
-	const by = f.venue ? rsvpBy(f.start, venue().notice) : '';
+	const v = venue(), by = v ? rsvpBy(f.start, v.notice) : '';
 	return by >= today() ? by : '';
 };
-/* The venue picked. A session keeps the notice it was created with, and its venue may be archived. */
+/* The venue picked. A session keeps the notice it was created with. The form's own venue may be archived. */
 function venue() {
-	const saved = app.S.venues.find(v => v.id === f.venue);
-	return f.venue === old?.venue.id ? { rate: old.rate, ...saved, notice: old.notice } : saved;
+	const own = old ? { ...old.venue, rate: old.rate } : vote?.venue, saved = app.S.venues.find(v => v.id === f.venue);
+	return f.venue === own?.id ? { ...own, ...saved, ...(old && { notice: old.notice }) } : saved;
 }
 
-export function openSession(session) {
-	old = session;
+function open(what) {
+	({ old, vote, time, voting = false } = what);
 	closeCalendar();
-	const [first] = app.S.venues;
-	adding = !old && !first;
+	byHand = {};
+	const first = (vote ?? old)?.venue ?? app.S.venues[0];
+	adding = !first && !voting;
 	if (old) {
 		f = { ...old, venue: old.venue.id };
 		byHand = { limit: f.limit !== suggestedLimit(), rate: f.rate !== venue().rate, by: f.by !== rsvpBy(f.start, old.notice) };
 	} else {
-		f = { start: nextHour(), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12, rate: first?.rate ?? '' };
-		byHand = {};
-		f.by = suggestedBy();
+		f = { start: time?.start ?? nextHour(), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
+		suggest('rate', 'by');
+		if (voting) Object.assign(f, { venue: vote.venue?.id ?? '', times: vote.times.map(({ id, start }) => ({ id, start })) });
 	}
 	draw();
+}
+export const openSession = session => open({ old: session });
+export const openVote = v => open({ vote: v, voting: true });
+export const lockIn = (v, t) => open({ vote: v, time: t });
+
+/* The date boxes are start, by, and a number for each time in a vote */
+const dateIn = box => (box in f ? f[box] : f.times[box].start);
+function setDate(box, value) {
+	if (box in f) f[box] = value;
+	else f.times[box].start = value;
+	if (box === 'start') suggest('by');
 }
 
 /* Fill in the suggestions, except those replaced by hand */
@@ -54,17 +68,28 @@ function hints() {
 	};
 }
 
-function draw() {
-	const hint = hints(), hinted = (name, input) => `<div>${input}<div class="hint" id="hint-${name}">${hint[name]}</div></div>`;
-	const list = !old || app.S.venues.some(v => v.id === old.venue.id) ? app.S.venues : [old.venue, ...app.S.venues];
-	const option = (id, name, on) => `<option value="${esc(id)}" ${on ? 'selected' : ''}>${esc(name)}</option>`;
-	redraw(() => openForm('session', old ? 'Edit session' : 'New session', `${dateBox('start', 'Start', f.start)}
-		<label>Venue<select name="venue">${list.map(v => option(v.id, v.name, v.id === f.venue && !adding)).join('')}${option('+', '+ Add new venue', adding)}</select></label>
+function venueBox() {
+	const own = (old ?? vote)?.venue, list = !own || app.S.venues.some(v => v.id === own.id) ? app.S.venues : [own, ...app.S.venues];
+	const option = (id, name) => `<option value="${esc(id)}" ${(adding ? '+' : f.venue) === id ? 'selected' : ''}>${esc(name)}</option>`;
+	return `<label>Venue<select name="venue">${voting ? option('', 'Not decided yet') : ''}${list.map(v => option(v.id, v.name)).join('')}${option('+', '+ Add new venue')}</select></label>
 		${adding ? `<div class="new-venue"><h2>New venue</h2>${venueBoxes(f)}
-			<div class="row">${f.venue ? btn('venueShut', 'Cancel venue', 'grow') : ''}${btn('venueSave', 'Save venue', 'on grow')}</div></div>` : ''}
-		<div class="pair top">${number('courts', 'Courts', f.courts, 'numeric')}${number('hours', 'Hours', f.hours)}
-			${hinted('limit', number('limit', 'Player limit', f.limit, 'numeric'))}${hinted('rate', number('rate', '$ per court hour', f.rate))}</div>
-		${dateBox('by', 'RSVP by', f.by, { dateOnly: true, hint: hint.by })}`, old ? 'Save' : 'Create session'));
+			<div class="row">${f.venue || voting ? btn('venueShut', 'Cancel venue', 'grow') : ''}${btn('venueSave', 'Save venue', 'on grow')}</div></div>` : ''}`;
+}
+
+const timeBoxes = () => f.times.map((t, i) => `<div>${dateBox(String(i), `Time ${i + 1}`, t.start)}${f.times.length > 2 ? btn('timeRemove', 'Remove', 'link', i, `Remove time ${i + 1}`) : ''}</div>`).join('')
+	+ (f.times.length < MAX_TIMES ? btn('timeAdd', 'Add a time') : '');
+
+function details() {
+	const hint = hints(), hinted = (name, input) => `<div>${input}<div class="hint" id="hint-${name}">${hint[name]}</div></div>`;
+	return `<div class="pair top">${number('courts', 'Courts', f.courts, 'numeric')}${number('hours', 'Hours', f.hours)}
+		${hinted('limit', number('limit', 'Player limit', f.limit, 'numeric'))}${hinted('rate', number('rate', '$ per court hour', f.rate))}</div>
+		${dateBox('by', 'RSVP by', f.by, { dateOnly: true, hint: hint.by })}`;
+}
+
+function draw() {
+	const [title, save] = old ? ['Edit session', 'Save'] : time ? ['Lock in session', 'Lock in'] : vote ? ['Edit vote', 'Save'] : ['New session', voting ? 'Start vote' : 'Create session'];
+	const choice = old || vote ? '' : `<label class="tick"><input type="checkbox" name="voting" ${voting ? 'checked' : ''}>Let the group vote on times</label>`;
+	redraw(() => openForm('session', title, voting ? choice + timeBoxes() + venueBox() : `${dateBox('start', 'Start', f.start)}${choice}${venueBox()}${details()}`, save));
 }
 
 const pickVenue = id => {
@@ -77,7 +102,7 @@ let picking = '';
 export const actions = {
 	calendar: name => {
 		picking = name;
-		openCalendar(name, f[name] || f.start);
+		openCalendar(name, dateIn(name) || f.start);
 		draw();
 		$('form').querySelector('.month')?.scrollIntoView({ block: 'nearest' });
 	},
@@ -94,20 +119,26 @@ export const actions = {
 		if (picking === 'by') {
 			f.by = d;
 			byHand.by = true;
-		} else {
-			f.start = d + f.start.slice(10);
-			suggest('by');
-		}
+		} else setDate(picking, d + (dateIn(picking) || f.times[0].start || f.start).slice(10));
 		draw();
 	},
-	clock: () => {
+	clock: box => {
 		closeCalendar();
 		draw();
-		openClock(f.start.slice(11), time => {
-			f.start = f.start.slice(0, 11) + time;
-			suggest('by');
+		openClock(dateIn(box).slice(11), t => {
+			setDate(box, dateIn(box).slice(0, 11) + t);
 			draw();
 		});
+	},
+	timeAdd: () => {
+		closeCalendar();
+		f.times.push({ start: '' });
+		draw();
+	},
+	timeRemove: i => {
+		closeCalendar();
+		f.times.splice(i, 1);
+		draw();
 	},
 	use: name => {
 		byHand[name] = false;
@@ -128,9 +159,10 @@ export const actions = {
 };
 export const forms = {
 	session: () => {
-		if (adding) return toast(f.venue ? 'Save or cancel the new venue first' : 'Save the new venue first');
-		const { start, venue, courts, hours, limit, rate, by } = f;
-		return saveForm('sessions/save', { id: old?.id, start, venue, courts, hours, limit, rate, by }, old ? 'Saved' : 'Session created', () => (app.open = app.S.saved));
+		if (adding) return toast(f.venue || voting ? 'Save or cancel the new venue first' : 'Save the new venue first');
+		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved);
+		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show);
+		return saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show);
 	},
 };
 
@@ -142,6 +174,19 @@ $('form').addEventListener('input', e => {
 		adding = true;
 		return draw();
 	}
+	if (name === 'voting') {
+		voting = e.target.checked;
+		closeCalendar();
+		if (voting) f.times = [{ start: f.start }, { start: '' }];
+		else {
+			setDate('start', f.times[0].start);
+			f.venue ||= app.S.venues[0]?.id ?? '';
+			suggest('rate');
+		}
+		adding = !voting && !f.venue;
+		draw();
+		return $('form').querySelector('[name=voting]').focus();
+	}
 	f[name] = value;
 	if (name === 'limit') byHand.limit = value !== '' && +value !== suggestedLimit();
 	if (name === 'rate') byHand.rate = value !== '' && +value !== venue()?.rate;
@@ -149,6 +194,7 @@ $('form').addEventListener('input', e => {
 		suggest('limit');
 		e.target.form.elements.limit.value = f.limit;
 	}
+	if (voting) return;
 	// Leave the box being typed in alone
 	const hint = hints();
 	for (const n of ['limit', 'rate']) $('hint-' + n).innerHTML = hint[n];

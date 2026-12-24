@@ -4,6 +4,7 @@ import { app, joining, organiser, send } from './state.js';
 import * as join from './join.js';
 import * as clock from './clock.js';
 import * as sessions from './sessions.js';
+import * as votes from './votes.js';
 import * as sessionForm from './session-form.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
@@ -29,7 +30,7 @@ app.render = () => {
 	const { S } = app, at = joining(), menu = !at && organiser();
 	// Venues and Group need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
-	const page = !at && app.tab === 'sessions' && S.sessions.some(s => s.id === app.open);
+	const page = !at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open);
 	$('back').hidden = !page;
 	$('title').hidden = page;
 	$('test').hidden = !S.test;
@@ -47,6 +48,7 @@ const ACTIONS = {
 	...join.actions,
 	...clock.actions,
 	...sessions.actions,
+	...votes.actions,
 	...sessionForm.actions,
 	...venues.actions,
 	...group.actions,
@@ -59,7 +61,7 @@ const ACTIONS = {
 		scrollTo(0, 0);
 	},
 };
-const FORMS = { ...join.forms, ...sessionForm.forms, ...venues.forms, ...group.forms };
+const FORMS = { ...join.forms, ...sessionForm.forms, ...votes.forms, ...venues.forms, ...group.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');

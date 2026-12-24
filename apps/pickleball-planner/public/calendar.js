@@ -9,7 +9,7 @@ export function dateBox(name, label, value, { dateOnly, hint = '' } = {}) {
 	const open = at.box === name;
 	return `<div class="date" role="group" aria-label="${label}"><span class="label">${label}</span><div class="row">
 		<button type="button" data-a="calendar" data-i="${name}" class="grow" aria-expanded="${open}">${value ? showDay(value) : 'Pick a date'}</button>
-		${dateOnly ? '' : btn('clock', showTime(value), 'grow', name, `${label} time, ${showTime(value)}`)}</div>
+		${dateOnly || !value ? '' : btn('clock', showTime(value), 'grow', name, `${label} time, ${showTime(value)}`)}</div>
 		${open ? month(value.slice(0, 10)) : ''}<div class="hint" id="hint-${name}">${hint}</div></div>`;
 }
 
