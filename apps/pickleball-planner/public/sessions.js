@@ -23,11 +23,12 @@ function payLabel(s) {
 	return !me ? '' : me.paid ? pill(`Paid ${cents(me.amount)}`, 'yes') : pill(`Owing ${cents(me.amount)}`, 'owing');
 }
 const attended = s => (mine(s) === 'players' ? 'Attended' : 'Not attended');
-const label = s => (isPast(s) || s.finalised ? payLabel(s) : pill(...LABELS[mine(s)]));
+const label = s => (s.cancelled ? payLabel(s) || pill('Cancelled') : isPast(s) || s.finalised ? payLabel(s) : pill(...LABELS[mine(s)]));
+const unpaidNote = s => (organiser() && s.finalised ? `, ${unpaid(s).length ? `${unpaid(s).length} unpaid` : 'all paid'}` : '');
 function summary(s) {
+	if (s.cancelled) return s.finalised ? `Cancelled${unpaidNote(s)}` : `${plural(s.players.length, 'player')} signed up`;
 	if (!isPast(s)) return `${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}`;
-	const n = unpaid(s).length;
-	return `${attended(s)}, ${plural(s.players.length, 'player')}${organiser() && s.finalised ? `, ${n ? `${n} unpaid` : 'all paid'}` : ''}`;
+	return `${attended(s)}, ${plural(s.players.length, 'player')}${unpaidNote(s)}`;
 }
 
 const left = s => s.limit - s.players.length;
@@ -78,9 +79,9 @@ export function sessionsScreen() {
 const WHY = { '': 'Owes a share', filled: 'Spot filled', court: 'Court cancelled', waived: 'Waived' };
 
 function costCard(s) {
-	const past = isPast(s), fixed = closed(s) || s.finalised;
+	const past = isPast(s) || s.cancelled, fixed = closed(s) || s.finalised;
 	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : `${s.players.length} of ${plural(s.limit, 'player')}`}</h2><b>${cents(quote(s))} each${fixed ? '' : ' if full'}</b></div>
-		<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${past ? attended(s) : spots(s)}</span>${s.finalised ? payLabel(s) : fixed ? '<span>Estimate</span>' : ''}</div>
+		<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${s.cancelled ? '' : past ? attended(s) : spots(s)}</span>${s.finalised ? payLabel(s) : fixed ? '<span>Estimate</span>' : ''}</div>
 		${organiser() ? `<p class="soft">${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)} = ${cents(total(s))}</p>
 			${fixed ? btn('finalise', s.finalised ? 'Reopen cost' : 'Finalise cost', s.finalised ? '' : 'go') : ''}` : ''}</div>`;
 }
@@ -89,13 +90,14 @@ const paidCard = s => `<div class="card"><h2>Who has paid</h2><ul>${payers(s).ma
 	${organiser() ? `<label class="tick"><input type="checkbox" data-paid="${p.id}" aria-label="${esc(p.name)} has paid" ${p.paid ? 'checked' : ''}>Paid</label>` : `<span class="${p.paid ? 'soft' : 'hot'}">${p.paid ? 'Paid' : 'Not yet'}</span>`}</li>`).join('')}</ul></div>`;
 
 function page(s) {
-	const call = callDay(s.start, s.notice), edit = organiser() && !s.finalised, open = !s.finalised && !isPast(s);
+	const call = callDay(s.start, s.notice), edit = organiser() && !s.finalised && !s.cancelled, open = !s.finalised && !s.cancelled && !isPast(s);
 	const remove = p => (edit || (open && p.guest && p.id === app.S.me.id) ? removeButton('removePlayer', p.rsvp, called(p, s)) : '');
 	const approve = (p, i) => (edit && left(s) > 0 ? btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${called(p, s)}`) : '');
-	return `<div><h1>${when(s)}</h1><p>${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
+	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${edit ? btn('session', 'Edit', '', s.id) : ''}
-		${costCard(s)}
+		${s.cancelled && organiser() ? btn('restore', 'Restore session') : ''}
+		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add player') : ''}
 		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
 		${s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
@@ -125,6 +127,11 @@ export const actions = {
 		app.render();
 		const s = session(app.open);
 		toast(`${called(s.players.find(p => p.rsvp === rsvp), s)} is in`);
+	},
+	restore: async () => {
+		if (!(await send('sessions/restore', { session: app.open }))) return;
+		app.render();
+		toast('Session restored');
 	},
 	finalise: async () => {
 		const finalised = !session(app.open).finalised;

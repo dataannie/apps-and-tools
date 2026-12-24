@@ -79,3 +79,9 @@ export async function answer(db, who, body) {
 		WHERE o.id = ?3 AND NOT EXISTS (SELECT 1 FROM votes WHERE option_id = ?3 AND member_id = ?1 AND answer = ?2)`,
 	).bind(who.me.id, body.answer, option).run();
 }
+
+/* A cancelled vote is removed, with its times and answers */
+export async function cancelVote(db, { vote }) {
+	const { meta } = await db.prepare("DELETE FROM sessions WHERE id = ? AND status = 'vote'").bind(String(vote)).run();
+	if (!meta.changes) throw new Oops(404, 'That vote is no longer open');
+}

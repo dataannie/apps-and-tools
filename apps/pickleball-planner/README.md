@@ -27,6 +27,7 @@ So far, people can join, vote on times and RSVP, and organisers can set up the g
 - **Guests and other members.** Anyone signed up can add guests, and any member can add another member. Each guest takes one spot and leaves if their host does. Organisers can also add someone new, remove players, and see the latest changes to each session.
 - **Late dropouts.** Someone who drops out after the RSVP-by date owes a share, unless another player takes the spot. An organiser can waive the charge. If they cut a court, the app asks which late dropouts to let off.
 - **Costs.** The court cost is split between the players, rounded up to the next 5 cents, and hosts pay for their guests. After the RSVP-by date, an organiser finalises the cost and ticks off who has paid. The app doesn't take payments.
+- **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
 
 The phone remembers the name until the code changes or browser data is cleared.
 

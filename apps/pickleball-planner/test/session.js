@@ -2,6 +2,7 @@ import { group, join } from './phone.js';
 import { addDays, today } from '../public/dates.js';
 
 export const day = n => addDays(today(), n);
+export const at = n => ({ start: day(n) + 'T09:00' });
 const names = list => list.map(p => (p.guest ? p.name + ' guest' : p.name));
 
 /* Jo's group with a session, and people who have joined the group */

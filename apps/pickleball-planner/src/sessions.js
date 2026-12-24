@@ -1,11 +1,12 @@
 import { Oops, number } from './http.js';
+import { log } from './players.js';
 import { isDate, isTime, now, today } from '../public/dates.js';
 
 /* Every session, soonest first. Prices are in dollars here and in cents in the database.
    Only organisers get the latest changes to each one. */
 export async function sessions(db, organiser) {
 	const { results } = await db.prepare(
-		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
+		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status <> 'vote' ORDER BY s.starts_at`,
 	).all();
 	const { results: rsvps } = await db.prepare(
 		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
@@ -16,7 +17,7 @@ export async function sessions(db, organiser) {
 	).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
-		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
+		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
 		players: list(s, r => r.status === 'in'), pending: list(s, r => r.status === 'pending'),
 		out: list(s, r => r.status === 'out' && !r.late && !r.guest),
 		paid: [...new Set(rsvps.filter(r => r.session_id === s.id && r.paid).map(r => r.id))],
@@ -84,3 +85,20 @@ const playersFromVotes = (db, time, limit, id, OPEN) => db.prepare(
 	FROM (SELECT v.member_id, ROW_NUMBER() OVER (ORDER BY v.seq) AS place FROM votes v JOIN members m ON m.id = v.member_id AND m.removed = 0
 		WHERE v.option_id = ? AND v.answer = 'yes') WHERE EXISTS (SELECT 1 FROM sessions WHERE ${OPEN}) ORDER BY place`,
 ).bind(id, limit, time, id);
+
+/* Cancel a session, and keep it so it can be restored. Nobody owes anything unless split is set, which finalises the cost. */
+export async function cancelSession(db, who, { session, reason, split }) {
+	const id = String(session), why = typeof reason === 'string' ? reason.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+	const { meta } = await db.prepare(`UPDATE sessions SET status = 'cancelled', cancel_reason = ?1,
+		finalised = ?2 AND EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?3 AND (status = 'in' OR (late = 1 AND released = '')))
+		WHERE id = ?3 AND status = 'on' AND finalised = 0`).bind(why, split ? 1 : 0, id).run();
+	if (!meta.changes) throw new Oops(409, "That session can't be cancelled now");
+	await log(db, id, `${who.me.name} cancelled the session`);
+}
+
+export async function restoreSession(db, who, { session }) {
+	const id = String(session);
+	const { meta } = await db.prepare("UPDATE sessions SET status = 'on', cancel_reason = '', finalised = 0 WHERE id = ? AND status = 'cancelled'").bind(id).run();
+	if (!meta.changes) throw new Oops(409, 'That session is already on');
+	await log(db, id, `${who.me.name} restored the session`);
+}

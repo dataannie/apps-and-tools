@@ -7,10 +7,10 @@ export const box = (n, label, value = '', more = 'autocomplete="off"') =>
 /* Opens the phone's number pad */
 export const number = (n, label, value, mode = 'decimal') => box(n, label, value, `inputmode="${mode}" autocomplete="off" maxlength="7"`);
 
-/* Open a form. name says which entry of FORMS saves it. */
-export function openForm(name, title, boxes, save = 'Save') {
+/* Open a form. name says which entry of FORMS saves it, and keep is the button that closes it. */
+export function openForm(name, title, boxes, save = 'Save', { keep = 'Cancel', look = 'go' } = {}) {
 	$('form').innerHTML = `<form data-f="${name}" novalidate><h2>${title}</h2>${boxes}
-		<div class="row foot">${btn('shut', 'Cancel', 'grow')}<button class="go grow">${save}</button></div></form>`;
+		<div class="row foot">${btn('shut', keep, 'grow')}<button class="${look} grow">${save}</button></div></form>`;
 	if ($('form').open) return;
 	$('form').showModal();
 	// Leave the keyboard closed until a box is tapped

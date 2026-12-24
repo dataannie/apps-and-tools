@@ -1,0 +1,27 @@
+import { $, btn, esc } from './ui.js';
+import { app } from './state.js';
+import { box, openForm, saveForm, values } from './form.js';
+import { addHours, callDay, now, showDay, showRange, today } from './dates.js';
+
+/* Confirm before cancelling the session or vote being looked at */
+const REASONS = ['Not enough players', 'Weather', 'Court unavailable'];
+const session = () => app.S.sessions.find(s => s.id === app.open);
+
+export const actions = {
+	cancelForm: () => {
+		const s = session(), what = s ? 'session' : 'vote';
+		const tooLate = s && (callDay(s.start, s.notice) < today() || addHours(s.start, -s.notice) < now());
+		openForm('cancel', `Cancel ${what}?`, `${s ? `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>` : ''}
+			${tooLate ? '<label class="tick"><input type="checkbox" name="split">Still split the court cost</label>' : ''}
+			${box('reason', 'Reason (optional)', '', 'autocomplete="off" maxlength="80"')}
+			<div class="picks">${REASONS.map(r => btn('reason', r, '', r)).join('')}</div>`, `Cancel ${what}`, { keep: 'Keep', look: 'hot' });
+	},
+	reason: text => ($('form').querySelector('[name=reason]').value = text),
+};
+export const forms = {
+	cancel: () => {
+		const { reason, split } = values();
+		if (session()) return saveForm('sessions/cancel', { session: app.open, reason, split: !!split }, 'Session cancelled');
+		return saveForm('votes/cancel', { vote: app.open }, 'Vote cancelled', () => (app.open = ''));
+	},
+};

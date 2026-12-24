@@ -5,6 +5,7 @@ import * as join from './join.js';
 import * as clock from './clock.js';
 import * as sessions from './sessions.js';
 import * as addPlayer from './add-player.js';
+import * as cancel from './cancel.js';
 import * as votes from './votes.js';
 import * as sessionForm from './session-form.js';
 import * as venues from './venues.js';
@@ -51,6 +52,7 @@ const ACTIONS = {
 	...sessions.actions,
 	...votes.actions,
 	...addPlayer.actions,
+	...cancel.actions,
 	...sessionForm.actions,
 	...venues.actions,
 	...group.actions,
@@ -63,7 +65,7 @@ const ACTIONS = {
 		scrollTo(0, 0);
 	},
 };
-const FORMS = { ...join.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...venues.forms, ...group.forms };
+const FORMS = { ...join.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...venues.forms, ...group.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');

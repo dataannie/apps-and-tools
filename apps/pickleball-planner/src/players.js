@@ -8,7 +8,8 @@ const WAITING = "EXISTS (SELECT 1 FROM rsvps WHERE session_id = s.id AND status 
 const OWES = "status <> 'in' AND late = 1 AND released = ''";
 const SIGNED_UP = "EXISTS (SELECT 1 FROM rsvps WHERE session_id = s.id AND member_id = ?2 AND guest = 0 AND status IN ('in', 'pending'))";
 
-const log = (db, session, text) => db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(session, text).run();
+/* Add to a session's recent changes */
+export const log = (db, session, text) => db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(session, text).run();
 const called = p => (p.guest ? `${p.name}'s guest` : p.name);
 
 /* A session whose players can still change. Organisers can also correct one that has been played. */

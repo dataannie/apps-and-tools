@@ -18,6 +18,8 @@ button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radi
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
 .link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:14px;font-weight:400;color:var(--court);text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{min-height:36px;padding:4px 12px;font-weight:400}
 .hot{color:var(--hot)}
 .soft,.hint{color:var(--soft)}
 label,.hint{font-size:14px}
