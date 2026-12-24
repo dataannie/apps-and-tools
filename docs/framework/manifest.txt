@@ -1,0 +1,22 @@
+# Files owned by the framework. A framework upgrade replaces these, and
+# removes any the new version no longer has. Everything else in a project
+# belongs to the project and upgrades never touch it, including CLAUDE.md,
+# README.md, docs/team.md, .framework.yml, .claude/settings.json,
+# ci.yml, deploy.yml and the product code.
+#
+# One path per line. "dir/**" means everything under dir; "*" matches
+# within one path segment.
+docs/framework/**
+docs/upgrades/**
+docs/roles.md
+docs/team-template.md
+.claude/skills/team-setup/**
+.claude/skills/setup/**
+.claude/skills/standup/**
+.claude/skills/sprint-planning/**
+.claude/skills/sprint-review/**
+.claude/skills/backlog-grooming/**
+.github/workflows/needs-parent.yml
+.github/workflows/framework-*.yml
+tools/framework.py
+tests/test_framework_tool.py

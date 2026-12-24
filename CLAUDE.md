@@ -1,5 +1,15 @@
 # CLAUDE.md
 
+@docs/framework/agent-rules.md
+
+## Project rules
+
+Rules for this repo only go below. Framework upgrades never change this file.
+
+### Code
+
+This section replaces the framework's Code section. Apps are not Python by default. Each app lives in `apps/<app-name>/` and uses its own stack. Run an app's tests with that app's own test command, for example `npm test` in `apps/baking-calculator/`. Commit messages follow the framework's conventional commit format with the Task number, for example `feat: add reset icon (#42)`.
+
 Guidance for Claude when working in this repository.
 
 ## What this repo is

@@ -1,0 +1,20 @@
+# The sprint review schedule. This file belongs to the project, so framework
+# upgrades never change it. /setup writes it with the team's day, time and
+# timezone, usually just before the review meeting at the end of the sprint.
+# GitHub moves the run for daylight saving. Days are cron days of the week
+# (0 is Sunday). Delete this file to stop the scheduled deck.
+name: Sprint review
+
+on:
+  schedule:
+    - cron: "0 9 * * 5"
+      timezone: "Australia/Brisbane"
+
+permissions:
+  contents: read
+  issues: read
+  discussions: write
+
+jobs:
+  review:
+    uses: ./.github/workflows/framework-review.yml

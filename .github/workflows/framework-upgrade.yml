@@ -1,0 +1,125 @@
+# Opens a pull request that upgrades this project to a framework version
+# (issue #47). Run it by hand from the Actions tab once a release has been
+# assessed; in tracking mode the Framework check workflow also calls it.
+# It never merges: a human reviews and merges the pull request.
+#
+# Needs a FRAMEWORK_TOKEN secret: a fine-grained token that can read the
+# framework repo and write contents, pull requests, issues and workflows in
+# this one. GITHUB_TOKEN can't change workflow files, and pull requests it
+# opens don't run CI. See docs/framework/upgrading.md.
+name: Framework upgrade
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to upgrade to, for example 1.3.0. Leave empty for the latest release."
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        required: false
+        type: string
+    secrets:
+      FRAMEWORK_TOKEN:
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: framework-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.FRAMEWORK_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.FRAMEWORK_TOKEN || github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Work out the versions
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$(python tools/framework.py is-framework-repo "$GITHUB_REPOSITORY")" = true ]; then
+            echo "This is the framework repo itself; nothing to upgrade."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          source="$(python tools/framework.py config source)"
+          installed="$(cat docs/framework/VERSION 2>/dev/null || echo 0.0.0)"
+          target="${INPUT_VERSION#v}"
+          if [ -z "$target" ]; then
+            target="$(gh release view --repo "$source" --json tagName --jq .tagName)"; target="${target#v}"
+          fi
+          if ! python tools/framework.py newer "$installed" "$target"; then
+            echo "Already on v$installed; v$target is not newer."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "Upgrading v$installed to v$target from $source"
+          { echo "go=true"; echo "source=$source"; echo "installed=$installed"; echo "target=$target"; } >> "$GITHUB_OUTPUT"
+
+      - name: Replace the framework files
+        if: steps.v.outputs.go == 'true'
+        env:
+          SOURCE: ${{ steps.v.outputs.source }}
+          INSTALLED: ${{ steps.v.outputs.installed }}
+          TARGET: ${{ steps.v.outputs.target }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${SOURCE}.git"
+          git clone -q --depth 1 --branch "v$TARGET" "$url" "$RUNNER_TEMP/new"
+          old=()
+          if git clone -q --depth 1 --branch "v$INSTALLED" "$url" "$RUNNER_TEMP/old" 2>/dev/null; then
+            old=(--old "$RUNNER_TEMP/old")
+          fi
+          python "$RUNNER_TEMP/new/tools/framework.py" upgrade --new "$RUNNER_TEMP/new" "${old[@]}" --body "$RUNNER_TEMP/body.md"
+
+      - name: Open or update the upgrade pull request
+        if: steps.v.outputs.go == 'true'
+        env:
+          TARGET: ${{ steps.v.outputs.target }}
+        run: |
+          set -euo pipefail
+          title="Upgrade framework to v$TARGET"
+          gh label create framework-upgrade --force --color 5319e7 --description "A framework release to assess or adopt" > /dev/null
+
+          issue="$(gh issue list --state open --label framework-upgrade --json number,title \
+            --jq "map(select(.title == \"$title\"))[0].number // empty")"
+          if [ -z "$issue" ]; then
+            body="$(printf 'Adopt framework v%s in this project. The upgrade pull request carries the impact assessment.\n\nOpened by the Framework upgrade workflow.' "$TARGET")"
+            issue="$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" -f type=Task -f 'labels[]=framework-upgrade' --jq .number \
+              || gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" -f 'labels[]=framework-upgrade' --jq .number)"
+            parent="$(python tools/framework.py config upgrade_parent)"
+            if [ -n "$parent" ]; then
+              id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" --jq .id)"
+              gh api "repos/$GITHUB_REPOSITORY/issues/$parent/sub_issues" -F sub_issue_id="$id" > /dev/null || echo "Couldn't link #$issue to #$parent"
+            fi
+          fi
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No framework files change; nothing to open."; exit 0
+          fi
+          branch="feature/$issue-framework-v$TARGET"
+          git switch -c "$branch"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "chore: upgrade framework to v$TARGET (#$issue)"
+          git push -q --force origin "$branch"
+
+          { printf 'Closes #%s\n\n' "$issue"; cat "$RUNNER_TEMP/body.md"; } > "$RUNNER_TEMP/pr.md"
+          pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            gh pr create --head "$branch" --title "chore: upgrade framework to v$TARGET (#$issue)" --body-file "$RUNNER_TEMP/pr.md"
+          fi

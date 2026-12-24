@@ -1,0 +1,46 @@
+# Labels open issues that should have a parent but don't (issue #12).
+# GitHub can't block an issue without a parent, so this flags it instead.
+name: Flag issues without a parent
+
+on:
+  issues:
+    types: [opened, reopened, edited]
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: needs-parent
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # "Create sub-issue" links the parent a moment after the issue is opened.
+      - if: github.event_name == 'issues'
+        run: sleep 30
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const LABEL = 'needs-parent';
+            const { owner, repo } = context.repo;
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', per_page: 100,
+            });
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+              const type = issue.type?.name ?? null;
+              const needsParent = type !== 'Epic' && !issue.parent_issue_url;
+              const hasLabel = issue.labels.some(l => (l.name ?? l) === LABEL);
+              if (needsParent && !hasLabel) {
+                await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: [LABEL] });
+                core.info(`#${issue.number}: added ${LABEL}`);
+              } else if (!needsParent && hasLabel) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: issue.number, name: LABEL });
+                core.info(`#${issue.number}: removed ${LABEL}`);
+              }
+            }

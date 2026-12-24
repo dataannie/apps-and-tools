@@ -1,0 +1,110 @@
+# Backlog grooming (ceremony): posts a report of stale, unready, oversized,
+# duplicate and orphaned items to the long-running "Backlog grooming"
+# Discussion, ready for the product owner and /backlog-grooming. It has no
+# schedule of its own:
+# - on demand: run it from the Actions tab, or use /backlog-grooming
+# - scheduled: the project's grooming.yml, which /setup writes from
+#   docs/framework/templates/grooming.yml, calls it weekly, and it posts only
+#   when the last report is grooming_every_sprints weeks old
+# Does nothing when ceremony_grooming is off in .framework.yml. Estimates need
+# project_number in .framework.yml and a FRAMEWORK_TOKEN secret that can read
+# the project. See docs/framework/ceremonies.md.
+name: Framework grooming
+
+on:
+  workflow_call:
+    secrets:
+      FRAMEWORK_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  discussions: write
+
+concurrency:
+  group: framework-grooming
+  cancel-in-progress: false
+
+jobs:
+  grooming:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        run: |
+          if python3 tools/framework.py ceremony grooming >/dev/null; then post=true; else post=false; fi
+          echo "post=$post" >> "$GITHUB_OUTPUT"
+      - id: discussion
+        if: steps.gate.outputs.post == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { repository } = await github.graphql(
+              `query($owner: String!, $repo: String!) {
+                 repository(owner: $owner, name: $repo) {
+                   id
+                   discussions(first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) {
+                     nodes { id title createdAt comments(last: 1) { nodes { createdAt } } }
+                   }
+                   discussionCategories(first: 25) { nodes { id name } }
+                 }
+               }`, { owner, repo });
+            const existing = repository.discussions.nodes.find(d => d.title === 'Backlog grooming');
+            const category = repository.discussionCategories.nodes.find(c => c.name === 'General');
+            if (!existing && !category) {
+              core.setFailed("Discussions are off or there is no 'General' category. Turn on Discussions in the repository settings, then run this workflow again.");
+              return;
+            }
+            core.setOutput('id', existing ? existing.id : '');
+            core.setOutput('last', existing ? (existing.comments.nodes[0]?.createdAt ?? existing.createdAt) : '');
+            core.setOutput('repo_id', repository.id);
+            core.setOutput('category_id', category ? category.id : '');
+      - id: report
+        if: steps.gate.outputs.post == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOARD_TOKEN: ${{ secrets.FRAMEWORK_TOKEN }}
+          LAST: ${{ steps.discussion.outputs.last }}
+          # A called workflow sees its caller's event, so this is true for grooming.yml's schedule.
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: |
+          args=("$GITHUB_REPOSITORY")
+          if [ "$SCHEDULED" = "true" ]; then args+=(--last "$LAST"); fi
+          project=$(python3 tools/framework.py config project_number)
+          if [ -n "$project" ] && [ -n "$BOARD_TOKEN" ]; then
+            if GH_TOKEN="$BOARD_TOKEN" gh project item-list "$project" --owner "$GITHUB_REPOSITORY_OWNER" --limit 500 --format json > "$RUNNER_TEMP/board.json"; then
+              args+=(--project-items "$RUNNER_TEMP/board.json")
+            else
+              echo "::warning::Couldn't read project $project, so the report has no estimates."
+            fi
+          fi
+          status=0
+          python3 tools/framework.py grooming "${args[@]}" > "$RUNNER_TEMP/grooming.md" || status=$?
+          if [ "$status" = 3 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          printf '\nRun `/backlog-grooming` in Claude Code to work through this with the product owner.\n' >> "$RUNNER_TEMP/grooming.md"
+          exit "$status"
+      - if: steps.gate.outputs.post == 'true' && steps.report.outputs.skip != 'true'
+        uses: actions/github-script@v7
+        env:
+          SUMMARY_FILE: ${{ runner.temp }}/grooming.md
+          DISCUSSION_ID: ${{ steps.discussion.outputs.id }}
+          REPO_ID: ${{ steps.discussion.outputs.repo_id }}
+          CATEGORY_ID: ${{ steps.discussion.outputs.category_id }}
+        with:
+          script: |
+            const body = require('fs').readFileSync(process.env.SUMMARY_FILE, 'utf8');
+            if (process.env.DISCUSSION_ID) {
+              await github.graphql(
+                `mutation($id: ID!, $body: String!) { addDiscussionComment(input: {discussionId: $id, body: $body}) { comment { id } } }`,
+                { id: process.env.DISCUSSION_ID, body });
+              return;
+            }
+            await github.graphql(
+              `mutation($repo: ID!, $category: ID!, $title: String!, $body: String!) {
+                 createDiscussion(input: {repositoryId: $repo, categoryId: $category, title: $title, body: $body}) { discussion { id } }
+               }`,
+              { repo: process.env.REPO_ID, category: process.env.CATEGORY_ID, title: 'Backlog grooming',
+                body: 'This discussion holds the backlog grooming reports.\n\n' + body });

@@ -1,0 +1,50 @@
+# Gated release profile: when a hotfix/* pull request merges into main, open a
+# pull request from main into every open release/* branch, so the fix isn't
+# lost at the next release (issue #67). A human merges each one once the hotfix
+# has proven stable. In the trunk profile this does nothing.
+name: Framework hotfix back-merge
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  backmerge:
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'hotfix/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "profile=$(python3 tools/framework.py config release_profile trunk)" >> "$GITHUB_OUTPUT"
+      - if: steps.p.outputs.profile == 'gated'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const branches = await github.paginate(github.rest.repos.listBranches, { owner, repo, per_page: 100 });
+            const open = branches.map(b => b.name).filter(n => n.startsWith('release/'));
+            const part = [...(pr.body ?? '').matchAll(/\bpart of\s+#(\d+)/gi)].map(m => `Part of #${m[1]}`);
+            for (const release of open) {
+              const existing = await github.rest.pulls.list({ owner, repo, state: 'open', base: release, head: `${owner}:main` });
+              if (existing.data.length) { core.info(`Back-merge into ${release} already open`); continue; }
+              try {
+                const { data } = await github.rest.pulls.create({
+                  owner, repo, base: release, head: 'main',
+                  title: `fix: back-merge hotfix ${pr.head.ref} into ${release} (#${pr.number})`,
+                  body: [
+                    `Brings the hotfix from #${pr.number} (\`${pr.head.ref}\`) into \`${release}\` so it isn't lost at the next release.`,
+                    '', ...part, '',
+                    'A human merges this once the hotfix has proven stable in production.',
+                  ].join('\n'),
+                });
+                core.info(`Opened #${data.number} into ${release}`);
+              } catch (e) {
+                core.warning(`Could not open a back-merge into ${release}: ${e.message}`);
+              }
+            }

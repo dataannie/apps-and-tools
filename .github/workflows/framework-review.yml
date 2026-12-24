@@ -1,0 +1,113 @@
+# Sprint review (ceremony): builds a slide deck of the stories with work merged
+# in the sprint, renders it as PDF and PowerPoint for stakeholders without a
+# GitHub account, and notes the run in the long-running "Sprint review"
+# Discussion. It has no schedule of its own:
+# - on demand: run it from the Actions tab, or use /sprint-review
+# - scheduled: the project's review.yml, which /setup writes from
+#   docs/framework/templates/review.yml, calls it at the end of each sprint
+# Does nothing when ceremony_review is off in .framework.yml.
+# See docs/framework/ceremonies.md.
+name: Framework review
+
+on:
+  workflow_call:
+    inputs:
+      since:
+        description: "First day of the sprint (YYYY-MM-DD). Default: 7 days ago"
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "First day of the sprint (YYYY-MM-DD). Default: 7 days ago"
+        type: string
+        default: ""
+      label:
+        description: "The sprint's name for the title slide"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  issues: read
+  discussions: write
+
+concurrency:
+  group: framework-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        run: |
+          if python3 tools/framework.py ceremony review >/dev/null; then post=true; else post=false; fi
+          echo "post=$post" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.post == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          mkdir -p review
+          args=("$GITHUB_REPOSITORY")
+          if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
+          if [ -n "$LABEL" ]; then args+=(--label "$LABEL"); fi
+          python3 tools/framework.py review "${args[@]}" > review/sprint-review.md
+      - if: steps.gate.outputs.post == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.gate.outputs.post == 'true'
+        run: |
+          npx --yes @marp-team/marp-cli@4 review/sprint-review.md --pdf -o review/sprint-review.pdf
+          npx --yes @marp-team/marp-cli@4 review/sprint-review.md --pptx -o review/sprint-review.pptx
+      - id: upload
+        if: steps.gate.outputs.post == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sprint-review
+          path: review/
+          retention-days: 30
+      - if: steps.gate.outputs.post == 'true'
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const TITLE = 'Sprint review';
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = [
+              `The sprint review deck is ready: [download it](${process.env.ARTIFACT_URL}) as PDF, PowerPoint or Markdown (kept for 30 days, from [this run](${run})).`,
+              '',
+              'Edit the PowerPoint or the Markdown before the demo if you need to, then share it with stakeholders. Use `/sprint-review` in Claude Code to turn their feedback into backlog items.',
+            ].join('\n');
+            const { repository } = await github.graphql(
+              `query($owner: String!, $repo: String!) {
+                 repository(owner: $owner, name: $repo) {
+                   id
+                   discussions(first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { id title } }
+                   discussionCategories(first: 25) { nodes { id name } }
+                 }
+               }`, { owner, repo });
+            const existing = repository.discussions.nodes.find(d => d.title === TITLE);
+            if (existing) {
+              await github.graphql(
+                `mutation($id: ID!, $body: String!) { addDiscussionComment(input: {discussionId: $id, body: $body}) { comment { id } } }`,
+                { id: existing.id, body });
+              return;
+            }
+            const category = repository.discussionCategories.nodes.find(c => c.name === 'General');
+            if (!category) {
+              core.warning(`Discussions are off, so nothing was posted. The deck is at ${process.env.ARTIFACT_URL}`);
+              return;
+            }
+            await github.graphql(
+              `mutation($repo: ID!, $category: ID!, $title: String!, $body: String!) {
+                 createDiscussion(input: {repositoryId: $repo, categoryId: $category, title: $title, body: $body}) { discussion { id } }
+               }`,
+              { repo: repository.id, category: category.id, title: TITLE,
+                body: 'This discussion holds the sprint review decks and the feedback that came back.\n\n' + body });

@@ -1,0 +1,24 @@
+# In the gated release profile, main is production and only takes pull
+# requests from release/* or hotfix/* branches (issue #66). In the trunk
+# profile this check passes. Make "Main source" a required check on main,
+# if your plan supports branch rules; see docs/framework/release-profiles.md.
+name: Main source
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+jobs:
+  main-source:
+    name: Main source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: python tools/framework.py check-main-source "$BASE" "$HEAD"

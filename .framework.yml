@@ -1,0 +1,51 @@
+# How this project takes framework updates. Upgrades never change this file;
+# the product owner does. The installed version is in docs/framework/VERSION.
+#
+# source:       the framework repo, as owner/name
+# mode:         pinned   - stay on this version; each new release opens an
+#                          issue to assess, and nothing else happens until a
+#                          human runs the upgrade
+#               tracking - each new minor or patch release opens an issue,
+#                          then an upgrade pull request after notice_days;
+#                          majors are treated as pinned
+# notice_days:  tracking only: days between the announcement and the
+#               upgrade pull request
+# release_profile: trunk - a story's pull request merges to main, which deploys
+#               gated - stories merge into release/* (pre-production); main is
+#               production and only takes release/* or hotfix/* (docs/framework/release-profiles.md)
+# release_cadence: continuous (trunk), or for gated: sprint, feature or on-demand
+# agent_start:  what an agent does with a request for new work
+#               plan-only  - create the stories and Tasks, then stop; it
+#                            builds a story when a person asks for it
+#               autonomous - create them and carry on to build
+# upgrade_parent: the issue number of the User Story that framework upgrade
+#               Tasks go under (leave empty to set the parent by hand)
+source: dataannie/scrum-agents-poc
+mode: pinned
+notice_days: 7
+upgrade_parent:
+release_profile: trunk
+release_cadence: continuous
+agent_start: plan-only
+# ceremonies: each is on or off. All are off by default and set by /setup.
+#               standup, planning, review, retro, grooming
+#               The standup is off, on-demand or scheduled; its days and time
+#               are in .github/workflows/standup.yml when scheduled. Planning is
+#               also off, on-demand or scheduled (.github/workflows/planning.yml)
+# project_number: the GitHub Project board's number, for planning velocity
+#               The review is also off, on-demand or scheduled (.github/workflows/review.yml)
+# review_feedback_url: where stakeholders send review feedback (a form or document link)
+# standup_skip_quiet: on - post nothing if the board hasn't changed since the last standup
+# ceremony_timezone: the timezone schedules run in (IANA name)
+#               Grooming is also off, on-demand or scheduled (.github/workflows/grooming.yml)
+# grooming_every_sprints: how many sprints between scheduled grooming reports (2 to 4)
+ceremony_standup: on-demand
+standup_skip_quiet: off
+ceremony_planning: off
+project_number:
+ceremony_review: off
+review_feedback_url:
+ceremony_retro: off
+ceremony_grooming: off
+ceremony_timezone: Australia/Brisbane
+grooming_every_sprints: 4
