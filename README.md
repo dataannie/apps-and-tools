@@ -17,8 +17,20 @@ apps-and-tools/
 │   └── app-template/      # Starter README to copy for a new app
 ├── ideas/
 │   └── IDEAS.md           # Backlog of ideas not built yet
-├── .claude/settings.json  # Claude Code plugins enabled for this repo (pstack)
-├── .github/workflows/     # pages.yml publishes apps/ to GitHub Pages
+├── docs/
+│   ├── framework/         # Scrum framework guides and agent rules
+│   ├── upgrades/          # Guides for major framework upgrades
+│   ├── roles.md           # Roles a project can have
+│   ├── team-template.md   # Blank team charter
+│   └── team.md            # Team charter for this repo
+├── tools/
+│   └── framework.py       # Commands the framework's skills and workflows use
+├── tests/                 # Tests for tools/framework.py
+├── .claude/
+│   ├── settings.json      # Claude Code plugins enabled for this repo (pstack)
+│   └── skills/            # Scrum skills, such as /standup and /sprint-planning
+├── .github/workflows/     # Pages deploy, app tests and the framework's workflows
+├── .framework.yml         # Scrum framework settings
 ├── LICENSE                # MIT
 ├── CLAUDE.md              # Instructions for Claude when working in this repo
 └── README.md              # This file: the index of everything
