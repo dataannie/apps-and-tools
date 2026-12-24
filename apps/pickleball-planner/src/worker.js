@@ -7,7 +7,7 @@ import { address, suggest } from './places.js';
 import { cancelSession, deleteSession, restoreSession, saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
-import { calendarFile } from '../public/event.js';
+import { calendarFile } from './event.js';
 import { now, today } from '../public/dates.js';
 import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
@@ -67,14 +67,14 @@ const own = run => async ({ db, env, request, who }) => {
 	return json({ ...(await all(db, env, who)), saved });
 };
 
-/* An iPhone opens this file as an entry to add to its calendar */
+/* An iPhone opens this file as an entry to add to its calendar. Other devices download it. */
 async function calendar({ db, request, who }) {
 	if (!who?.me) throw new Oops(401, 'Enter the code first');
 	const { origin, searchParams } = new URL(request.url), id = searchParams.get('session');
 	const session = (await sessions(db)).find(s => s.id === id && !s.cancelled);
 	if (!session) throw new Oops(404, 'Session not found');
 	return new Response(calendarFile(session, `${origin}/#session-${id}`, now()), {
-		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="pickleball.ics"', 'Cache-Control': 'no-store' },
+		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `inline; filename="pickleball-${session.start.slice(0, 10)}.ics"`, 'Cache-Control': 'no-store' },
 	});
 }
 

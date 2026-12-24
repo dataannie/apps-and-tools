@@ -1,15 +1,10 @@
-import { addHours } from './dates.js';
+import { addHours } from '../public/dates.js';
 
-/* A session as a calendar entry. The server uses this file too. */
+/* A session as a calendar file */
 const place = ({ venue }) => [venue.name, venue.address].filter(Boolean).join(', ');
 const name = s => `Pickleball @ ${s.venue.name}`;
 /* 2027-01-02T09:00 becomes 20270102T090000 */
 const stamp = time => time.replace(/[-:]/g, '') + '00';
-
-export const googleLink = (s, link) => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
-	action: 'TEMPLATE', text: name(s), details: `RSVP: ${link}`, location: place(s),
-	dates: `${stamp(s.start)}/${stamp(addHours(s.start, s.hours))}`, ctz: 'Australia/Brisbane',
-});
 
 /* Lines in a calendar file hold up to 75 bytes, and longer ones carry on after a space */
 function fold(line) {
