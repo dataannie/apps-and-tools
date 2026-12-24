@@ -91,6 +91,9 @@ function costCard(s) {
 const paidCard = s => `<div class="card"><h2>Who has paid</h2><ul>${payers(s).map(p => `<li><span class="grow">${esc(p.name)}${p.shares > 1 ? ` <span class="soft">(${p.shares} shares)</span>` : ''}</span><span>${cents(p.amount)}</span>
 	${organiser() ? `<label class="tick"><input type="checkbox" data-paid="${p.id}" aria-label="${esc(p.name)} has paid" ${p.paid ? 'checked' : ''}>Paid</label>` : `<span class="${p.paid ? 'soft' : 'hot'}">${p.paid ? 'Paid' : 'Not yet'}</span>`}</li>`).join('')}</ul></div>`;
 
+/* Recent changes stay closed until tapped */
+let showChanges = false;
+
 function page(s) {
 	const call = callDay(s.start, s.notice), edit = organiser() && !s.finalised && !s.cancelled, open = !s.finalised && !s.cancelled && !isPast(s);
 	const remove = p => (edit || (open && p.guest && p.id === app.S.me.id) ? removeButton('removePlayer', p.rsvp, called(p, s)) : '');
@@ -105,10 +108,11 @@ function page(s) {
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.out.length ? `<div class="card"><h2>Out</h2><p>${s.out.map(p => esc(p.name)).join(', ')}</p></div>` : ''}
 		${s.finalised ? paidCard(s) : ''}
-		${organiser() ? `<div class="card"><h2>Recent changes</h2><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>${s.cancelled ? btn('restore', 'Restore session') : ''}${btn('deleteForm', 'Delete session', 'hot')}` : ''}`;
+		${organiser() ? `<details class="card" id="changes" ${showChanges ? 'open' : ''}><summary>Recent changes</summary><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>${s.cancelled ? btn('restore', 'Restore session') : ''}${btn('deleteForm', 'Delete session', 'hot')}` : ''}`;
 }
 
 const go = id => {
+	showChanges = false;
 	app.open = id;
 	app.render();
 	scrollTo(0, 0);
@@ -162,3 +166,7 @@ document.addEventListener('change', async e => {
 	app.render();
 	document.querySelector(`[data-paid="${member}"]`)?.focus({ preventScroll: true });
 });
+// This event doesn't bubble, so catch it on the way down
+document.addEventListener('toggle', e => {
+	if (e.target.id === 'changes') showChanges = e.target.open;
+}, true);
