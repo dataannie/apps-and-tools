@@ -30,7 +30,7 @@ heavy architecture.
 - Code genuinely reused by two or more apps goes in `shared/`. Don't put
   something there speculatively.
 - New app READMEs start from `templates/app-template/README.md`.
-- Unbuilt ideas go in `ideas/IDEAS.md`, not as empty app folders.
+- Unbuilt app ideas are GitHub issues with the `idea` label, not empty app folders.
 
 ## Keeping the README up to date (required)
 
@@ -45,9 +45,18 @@ remove, or materially change an app, update `README.md` in the same change:**
 4. Remove the `_None yet_` placeholder row once the first app exists.
 5. If the repo layout changes, update the **Repository layout** tree too.
 
-When the user shares a new idea without asking for it to be built, add it to
-`ideas/IDEAS.md` using the format in that file. When an idea is built, remove it
-from `IDEAS.md` and add it to the README table.
+## App ideas
+
+When the user shares an idea for a new app without asking for it to be built,
+create an Epic with the `idea` label. Sharing the idea is the approval for that
+Epic. Search for an existing issue first. The title is the idea's name, and the
+body is a short description with suggested tags. Don't add Features, Stories or
+Tasks until the user asks to plan or build it.
+
+When an idea is built, remove the `idea` label, plan the work under the same
+Epic and add the app to the README table.
+
+An idea for an existing app is a User Story under that app's Feature.
 
 ## Per-app README
 
