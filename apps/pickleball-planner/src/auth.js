@@ -2,7 +2,8 @@ import { Oops } from './http.js';
 
 const COOKIE = '__Host-planner';
 const YEAR = 365 * 24 * 60 * 60;
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const FREE_TRIES = 5;
 
 const hash = async text =>
@@ -24,23 +25,34 @@ export async function codes(db, env) {
 	return { member: saved.member_code, organiser: saved.organiser_code };
 }
 
-/* After 5 wrong codes, each further one doubles the wait: 30 seconds, 1 minute, up to an hour */
-async function checkTries(db, client, now) {
-	const row = await db.prepare('SELECT wait_until FROM code_tries WHERE client = ?').bind(client).first();
-	const wait = Math.ceil(((row?.wait_until ?? 0) - now) / 60000);
-	if (wait > 0) throw new Oops(429, `Too many tries. Wait ${wait} minute${wait > 1 ? 's' : ''}.`);
+/* Who is trying codes. One home or mobile customer has a whole block of IPv6 addresses, so those count as one. */
+export function network(ip) {
+	if (!ip.includes(':')) return ip;
+	const [start, end] = ip.split('::').map(part => (part ? part.split(':') : []));
+	const all = end ? [...start, ...Array(Math.max(0, 8 - start.length - end.length)).fill('0'), ...end] : start;
+	return all.slice(0, 3).map(part => parseInt(part, 16).toString(16)).join(':');
 }
 
-async function countWrong(db, client, now) {
+/* Count a try before the code is checked, so tries sent at the same moment can't share one count.
+   The 5th one starts a wait, and each further one doubles it: 30 seconds, 1 minute, up to an hour. Returns the wait's end. */
+async function countTry(db, client, now) {
 	await db.prepare('DELETE FROM code_tries WHERE last_at < ?').bind(now - DAY).run();
-	const { wrong } = await db.prepare(
-		`INSERT INTO code_tries (client, wrong, last_at, wait_until) VALUES (?, 1, ?, 0)
-		ON CONFLICT (client) DO UPDATE SET wrong = wrong + 1, last_at = excluded.last_at RETURNING wrong`,
-	).bind(client, now).first();
-	if (wrong < FREE_TRIES) return;
-	const wait = Math.min(30000 * 2 ** (wrong - FREE_TRIES), 60 * 60 * 1000);
-	await db.prepare('UPDATE code_tries SET wait_until = ? WHERE client = ?').bind(now + wait, client).run();
+	const row = await db.prepare(
+		`INSERT INTO code_tries (client, wrong, last_at, wait_until) VALUES (?1, 1, ?2, 0)
+		ON CONFLICT (client) DO UPDATE SET wrong = wrong + 1, last_at = ?2,
+			wait_until = CASE WHEN wrong + 1 < ?3 THEN 0 ELSE ?2 + MIN(30000 * (1 << MIN(wrong + 1 - ?3, 7)), ?4) END
+		WHERE wait_until <= ?2 RETURNING wait_until`,
+	).bind(client, now, FREE_TRIES, HOUR).first();
+	if (row) return row.wait_until;
+	const { wait_until: until } = (await db.prepare('SELECT wait_until FROM code_tries WHERE client = ?').bind(client).first()) ?? { wait_until: now };
+	const wait = Math.max(1, Math.ceil((until - now) / 60000));
+	throw new Oops(429, `Too many tries. Wait ${wait} minute${wait > 1 ? 's' : ''}.`);
 }
+
+/* A right code doesn't count as a try. The organiser code also clears the wrong ones before it. */
+const uncount = (db, client, role, wait) => (role === 'organiser'
+	? db.prepare('DELETE FROM code_tries WHERE client = ?').bind(client)
+	: db.prepare('UPDATE code_tries SET wrong = wrong - 1, wait_until = CASE wait_until WHEN ?2 THEN 0 ELSE wait_until END WHERE client = ?1').bind(client, wait));
 
 const tokenIn = request => (request.headers.get('Cookie') ?? '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
 
@@ -77,17 +89,13 @@ export async function state(db, env, who) {
 
 /* Check a code and start a sign-in. Returns the cookie to set. */
 export async function enterCode(db, env, request, { code }, now = Date.now()) {
-	const client = await hash(request.headers.get('CF-Connecting-IP') ?? 'local');
-	await checkTries(db, client, now);
-	const set = await codes(db, env);
+	const client = await hash(network(request.headers.get('CF-Connecting-IP') ?? 'local'));
+	const set = await codes(db, env), wait = await countTry(db, client, now);
 	const role = typeof code !== 'string' ? '' : sameCode(code, set.organiser) ? 'organiser' : sameCode(code, set.member) ? 'member' : '';
-	if (!role) {
-		await countWrong(db, client, now);
-		throw new Oops(403, 'That code does not match');
-	}
+	if (!role) throw new Oops(403, 'That code does not match');
 	const raw = crypto.randomUUID() + crypto.randomUUID(), token = await hash(raw), old = tokenIn(request);
 	await db.batch([
-		db.prepare('DELETE FROM code_tries WHERE client = ?').bind(client),
+		uncount(db, client, role, wait),
 		db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(old ? await hash(old) : ''),
 		db.prepare('INSERT INTO sign_ins (token, role) VALUES (?, ?)').bind(token, role),
 	]);

@@ -63,9 +63,32 @@ test('two organisers cannot remove each other at once', async () => {
 	await jo.post('members/organiser', { id: sam.id, organiser: true });
 	await sam.code('volley');
 	await sam.name({ id: sam.id });
-	await Promise.all([jo.post('members/remove', { id: sam.id }), sam.post('members/remove', { id: me.id })]);
+	await Promise.all([jo.post('members/remove', { id: sam.id, code: 'topspin' }), sam.post('members/remove', { id: me.id, code: 'backhand' })]);
 	const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE organiser = 1 AND removed = 0').first();
 	assert.equal(n, 1);
+});
+
+test('removing an organiser, or taking the role away, needs a new organiser code', async () => {
+	for (const [path, left] of [['members/remove', ['Jo*', 'Kat*']], ['members/organiser', ['Jo*', 'Kat*', 'Sam']]]) {
+		const { env, jo } = await group(), sam = await join(env, 'Sam'), kat = await join(env, 'Kat');
+		for (const p of [sam, kat]) {
+			await jo.post('members/organiser', { id: p.id, organiser: true });
+			await p.code('volley');
+			await p.name({ id: p.id });
+		}
+		const drop = code => jo.post(path, { id: sam.id, organiser: false, code });
+		for (const code of [undefined, '', 'abc', 'VOLLEY', 'Rally']) assert.ok((await drop(code)).status >= 400, `${path} ${code}`);
+		assert.deepEqual(list(await jo.get('group')), ['Jo*', 'Kat*', 'Sam*']);
+		assert.equal((await sam.me()).role, 'organiser');
+
+		const r = await drop(' Backhand ');
+		assert.deepEqual(list(r), left);
+		assert.equal(r.group.codes.organiser, 'Backhand');
+		assert.equal(r.role, 'organiser');
+		for (const p of [sam, kat]) assert.equal((await p.me()).role, '');
+		assert.equal((await sam.code('volley')).status, 403);
+		assert.equal((await kat.code('backhand')).role, 'organiser');
+	}
 });
 
 test('you cannot remove yourself, and a removed member has to pick a name again', async () => {
