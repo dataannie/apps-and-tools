@@ -25,12 +25,13 @@ export function redraw(draw) {
 }
 export const values = () => Object.fromEntries(new FormData($('form').querySelector('form')));
 
-/* done is the message to show, or a function that returns it. then runs before the page is drawn again */
-export async function saveForm(path, body, done, then) {
+/* done is the message to show, or a function that returns it. then runs before the page is drawn again, and next after it */
+export async function saveForm(path, body, done, then, next) {
 	if (!(await send(path, body))) return;
 	then?.();
 	$('form').close();
 	app.render();
+	next?.();
 	toast(typeof done === 'function' ? done() : done);
 }
 

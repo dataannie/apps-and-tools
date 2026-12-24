@@ -5,6 +5,7 @@ import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, owes, payers, quote, total, unpaid } from './costs.js';
 import { cents, left, plural, spots } from './words.js';
+import { choices } from './messages.js';
 import { shareButtons } from './share.js';
 import { votePage } from './votes.js';
 import { openSession } from './session-form.js';
@@ -89,7 +90,7 @@ function page(s) {
 	const approve = (p, i) => (edit && left(s) > 0 ? btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${called(p, s)}`) : '');
 	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
-		${shareButtons(edit ? btn('session', 'Edit', 'grow', s.id) : '')}
+		${shareButtons(choices(s), edit ? btn('session', 'Edit', 'grow', s.id) : '')}
 		${s.cancelled && organiser() ? btn('restore', 'Restore session') : ''}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add player') : ''}

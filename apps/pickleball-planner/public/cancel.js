@@ -1,6 +1,7 @@
 import { $, btn, esc } from './ui.js';
 import { app } from './state.js';
 import { box, openForm, saveForm, values } from './form.js';
+import { offer } from './share.js';
 import { addHours, callDay, now, showDay, showRange, today } from './dates.js';
 
 /* Confirm before cancelling the session or vote being looked at */
@@ -21,7 +22,9 @@ export const actions = {
 export const forms = {
 	cancel: () => {
 		const { reason, split } = values();
-		if (session()) return saveForm('sessions/cancel', { session: app.open, reason, split: !!split }, 'Session cancelled');
-		return saveForm('votes/cancel', { vote: app.open }, 'Vote cancelled', () => (app.open = ''));
+		if (session()) return saveForm('sessions/cancel', { session: app.open, reason, split: !!split }, 'Session cancelled', null, () => offer('off'));
+		// The vote is gone once it's cancelled, so keep it for the message
+		const vote = { ...app.S.votes.find(v => v.id === app.open), reason: reason.trim() };
+		return saveForm('votes/cancel', { vote: app.open }, 'Vote cancelled', () => (app.open = ''), () => offer('unvote', vote));
 	},
 };

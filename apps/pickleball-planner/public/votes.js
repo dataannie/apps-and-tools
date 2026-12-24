@@ -25,7 +25,7 @@ function row(t) {
 }
 
 export const votePage = v => `<div><h1>Which times suit?</h1><p>${v.venue ? `${esc(v.venue.name)}<br>${mapLink(v.venue)}` : 'Venue not decided'}</p></div>
-	${shareButtons(organiser() ? btn('voteEdit', 'Edit', 'grow') : '')}
+	${shareButtons(['vote'], organiser() ? btn('voteEdit', 'Edit', 'grow') : '')}
 	<div class="card"><ul class="times">${v.times.map(row).join('')}</ul></div>
 	${organiser() ? btn('voteLock', 'Lock in a time', 'go') : ''}`;
 

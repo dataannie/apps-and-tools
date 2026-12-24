@@ -1,9 +1,13 @@
 import { $, btn, esc, toast } from './ui.js';
-import { app } from './state.js';
+import { app, organiser } from './state.js';
+import { openForm } from './form.js';
 import { linkTo } from './links.js';
+import { choices, message } from './messages.js';
+
+const current = () => [...app.S.sessions, ...app.S.votes].find(s => s.id === app.open);
 
 /* The buttons at the top of a session or vote */
-export const shareButtons = (edit = '') => `<div class="row share">${btn('copyLink', 'Copy link', 'grow')}${edit}</div>`;
+export const shareButtons = (kinds, edit = '') => `<div class="row share">${organiser() && kinds.length ? btn('message', 'Message', 'grow') : ''}${btn('copyLink', 'Copy link', 'grow')}${edit}</div>`;
 
 /* Copy text, or show it to be copied by hand if the browser won't allow it */
 export async function copy(text, done) {
@@ -17,6 +21,32 @@ export async function copy(text, done) {
 	}
 }
 
+/* Show a message for the group chat, which can be changed before copying it */
+export function offer(kind, x = current()) {
+	openForm('message', 'Group chat message', `<textarea name="message" rows="8" aria-label="Message">${esc(message(kind, x, linkTo(x.id)))}</textarea>`, 'Copy', { keep: 'Close' });
+}
+
+const NAMES = { on: 'Session details', spot: 'Open spot' };
 export const actions = {
 	copyLink: () => copy(linkTo(app.open), 'Link copied'),
+	message: () => {
+		const x = current(), kinds = x.times ? ['vote'] : choices(x);
+		if (kinds.length === 1) return offer(kinds[0]);
+		$('form').innerHTML = `<div class="stack"><h2>Message</h2>${kinds.map(k => btn('offer', NAMES[k], '', k)).join('')}${btn('shut', 'Cancel', 'link')}</div>`;
+		$('form').showModal();
+	},
+	offer: kind => offer(kind),
+};
+export const forms = {
+	message: async () => {
+		const text = $('form').querySelector('textarea');
+		try {
+			await navigator.clipboard.writeText(text.value);
+			$('form').close();
+			toast('Copied');
+		} catch {
+			text.select();
+			toast('Copy blocked. Copy the selected text.');
+		}
+	},
 };

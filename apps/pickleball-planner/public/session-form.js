@@ -5,6 +5,7 @@ import { closeCalendar, dateBox, markToday, openCalendar, turnMonth } from './ca
 import { openClock } from './clock.js';
 import { callDay, nextHour, rsvpBy, showDay, today } from './dates.js';
 import { owes } from './costs.js';
+import { offer } from './share.js';
 import { venueBoxes } from './venues.js';
 
 /* The form for a session or a vote. f holds what is in the boxes, byHand the suggestions replaced by hand,
@@ -161,14 +162,22 @@ export const actions = {
 		pickVenue(app.S.saved);
 	},
 };
+/* When and where. A change to these is worth telling the group. */
+const plan = x => x && JSON.stringify([x.start, x.hours, x.venue?.id, x.times?.map(t => t.start)]);
 let saveCut;
 export const forms = {
 	release: () => saveCut({ release: [...$('form').querySelectorAll('[name=release]:checked')].map(b => b.value) }),
 	session: () => {
 		if (adding) return toast(f.venue || voting ? 'Save or cancel the new venue first' : 'Save the new venue first');
-		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved);
-		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show);
-		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show);
+		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved), before = plan(old ?? vote);
+		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show, () => {
+			const now = app.S.votes.find(v => v.id === id);
+			if (now && plan(now) !== before) offer('revote', now);
+		});
+		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show, () => {
+			const now = old && app.S.sessions.find(s => s.id === id);
+			if (now && plan(now) !== before) offer('moved', now);
+		});
 		const late = old?.late.filter(owes) ?? [];
 		if (!late.length || !(courts < old.courts)) return save();
 		// Cutting a court can let late dropouts off

@@ -30,6 +30,7 @@ So far, people can join, vote on times and RSVP, and organisers can set up the g
 - **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
 - **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and cancelled ones are hidden at first. The phone's back button closes whatever is on top, one step at a time.
 - **Session links.** Each session and vote has its own link. Someone new enters the code and picks a name first, then lands on the session.
+- **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
