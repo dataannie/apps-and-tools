@@ -19,6 +19,13 @@ export function groupScreen() {
 /* ---------- forms ---------- */
 let editing = {};
 
+/* Removing another organiser, or taking the role away, needs a new organiser code */
+function dropForm(id, path, title, save, done) {
+	editing = { id, path, done };
+	openForm('drop', title, `${box('code', 'New organiser code', '', 'autocomplete="off" autocapitalize="none" maxlength="40"')}
+		<p class="hint">${esc(member(id).name)} knows the current code. Give the new one to the other organisers, who have to enter it.</p>`, save);
+}
+
 export const actions = {
 	shut: () => $('form').close(),
 	invite: () => copy(`Join our pickleball group: ${location.origin}\nCode: ${app.S.group.codes.member}`, 'Invite copied'),
@@ -31,8 +38,9 @@ export const actions = {
 		openForm('newcode', `Change ${which} code`, box('code', 'Code', app.S.group.codes[which], 'autocomplete="off" autocapitalize="none" maxlength="40"'), 'Change code');
 	},
 	remove: async id => {
+		const { name, organiser } = member(id);
+		if (organiser) return dropForm(id, 'members/remove', `Remove ${esc(name)}`, 'Remove', `${name} removed`);
 		if (!secondTap(id)) return;
-		const { name } = member(id);
 		if (await send('members/remove', { id })) toast(`${name} removed`);
 		app.render();
 	},
@@ -44,6 +52,10 @@ export const forms = {
 		if (!name.trim()) return toast('Add a name');
 		return saveForm(id ? 'members/rename' : 'members/add', { id, name }, id ? 'Saved' : `${name.trim()} added`);
 	},
+	drop: () => {
+		const { id, path, done } = editing, { code } = values();
+		return code.trim() ? saveForm(path, { id, code, organiser: false }, done) : toast('Add a new organiser code');
+	},
 	newcode: () => saveForm('codes', { which: editing.which, ...values() }, 'Code changed'),
 };
 
@@ -51,6 +63,11 @@ document.addEventListener('change', async e => {
 	const id = e.target.dataset.organiser;
 	if (!id) return;
 	const { name } = member(id), organiser = e.target.checked;
+	if (!organiser && id !== app.S.me.id) {
+		// The tick stays until the new code is saved
+		e.target.checked = true;
+		return dropForm(id, 'members/organiser', `Make ${esc(name)} a member`, 'Save', `${name} is no longer an organiser`);
+	}
 	if (await send('members/organiser', { id, organiser })) toast(`${name} is ${organiser ? 'now' : 'no longer'} an organiser`);
 	if (!app.S.group) app.tab = 'sessions';
 	app.render();

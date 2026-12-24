@@ -40,35 +40,61 @@ export async function renameMember(db, { id, name }) {
 /* The count is part of each write, so two organisers can't remove each other at the same moment */
 const NOT_LAST = '(organiser = 0 OR (SELECT COUNT(*) FROM members WHERE organiser = 1 AND removed = 0) > 1)';
 
-export async function setOrganiser(db, { id, organiser }) {
-	await listed(db, id);
+export async function setOrganiser(db, env, who, { id, organiser, code }) {
+	const member = await listed(db, id);
+	if (!organiser && member.organiser && id !== who.me.id) return dropOrganiser(db, env, who, member.id, 'organiser = 0', code);
 	const { meta } = organiser
 		? await db.prepare('UPDATE members SET organiser = 1 WHERE id = ?').bind(String(id)).run()
 		: await db.prepare(`UPDATE members SET organiser = 0 WHERE id = ? AND ${NOT_LAST}`).bind(String(id)).run();
 	if (!meta.changes) throw new Oops(409, 'Keep at least one organiser');
 }
 
-export async function removeMember(db, who, { id }) {
+export async function removeMember(db, env, who, { id, code }) {
 	if (id === who.me.id) throw new Oops(409, "You can't remove yourself");
-	await listed(db, id);
+	const member = await listed(db, id);
+	if (member.organiser) return dropOrganiser(db, env, who, member.id, 'removed = 1, organiser = 0', code);
 	const { meta } = await db.prepare(`UPDATE members SET removed = 1, organiser = 0 WHERE id = ? AND ${NOT_LAST}`).bind(String(id)).run();
 	if (!meta.changes) throw new Oops(409, 'Keep at least one organiser');
 }
 
-/* Change a code and sign out everyone who used the old one, except the organiser changing it */
-export async function changeCode(db, env, who, { which, code }) {
+/* The new code without spaces around it, and the two codes in use now */
+async function newCode(db, env, which, code) {
 	if (!Object.hasOwn(KEYS, which)) throw new Oops(400, 'Something went wrong');
 	const value = typeof code === 'string' ? code.trim() : '';
 	if (value.length < 4) throw new Oops(400, 'Use at least 4 characters');
 	if (value.length > 40) throw new Oops(400, 'Use 40 characters or fewer');
-	const set = await codes(db, env), other = which === 'member' ? 'organiser' : 'member';
-	if (sameCode(value, set[other])) throw new Oops(409, 'The two codes must differ');
+	const set = await codes(db, env);
+	if (sameCode(value, set[which === 'member' ? 'organiser' : 'member'])) throw new Oops(409, 'The two codes must differ');
+	return { value, set };
+}
+
+/* Save a code if it differs from the other one. more is a further check, with its values after the first three. */
+const saveCode = (db, which, value, more = '', ...values) => db.prepare(
+	`UPDATE settings SET value = ?1 WHERE key = ?2 AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ?3 AND LOWER(value) = LOWER(?1)) ${more}`,
+).bind(value, KEYS[which], KEYS[which === 'member' ? 'organiser' : 'member'], ...values);
+
+/* Sign out everyone who used the old code, except the organiser changing it */
+const signOut = (db, who, which, value) => db.prepare('DELETE FROM sign_ins WHERE role = ? AND token <> ? AND EXISTS (SELECT 1 FROM settings WHERE key = ? AND value = ?)')
+	.bind(which, who.token, KEYS[which], value);
+
+export async function changeCode(db, env, who, { which, code }) {
+	const { value, set } = await newCode(db, env, which, code);
 	if (value === set[which]) return;
-	const [{ meta }] = await db.batch([
-		db.prepare('UPDATE settings SET value = ?1 WHERE key = ?2 AND NOT EXISTS (SELECT 1 FROM settings WHERE key = ?3 AND LOWER(value) = LOWER(?1))')
-			.bind(value, KEYS[which], KEYS[other]),
-		db.prepare('DELETE FROM sign_ins WHERE role = ? AND token <> ? AND EXISTS (SELECT 1 FROM settings WHERE key = ? AND value = ?)')
-			.bind(which, who.token, KEYS[which], value),
-	]);
+	const [{ meta }] = await db.batch([saveCode(db, which, value), signOut(db, who, which, value)]);
 	if (!meta.changes) throw new Oops(409, 'The two codes must differ');
+}
+
+/* Remove another organiser, or take the role away. They know the organiser code, so it changes in the same step.
+   The code only changes if they are still an organiser and not the last one, and the rest only happens if the code changed. */
+async function dropOrganiser(db, env, who, id, update, code) {
+	if (code === undefined) throw new Oops(409, 'Add a new organiser code');
+	const { value, set } = await newCode(db, env, 'organiser', code);
+	if (sameCode(value, set.organiser)) throw new Oops(409, 'Use a different code from the current one');
+	const [{ meta }] = await db.batch([
+		saveCode(db, 'organiser', value, `AND EXISTS (SELECT 1 FROM members WHERE id = ?4 AND organiser = 1 AND removed = 0)
+			AND (SELECT COUNT(*) FROM members WHERE organiser = 1 AND removed = 0) > 1`, id),
+		db.prepare(`UPDATE members SET ${update} WHERE id = ? AND EXISTS (SELECT 1 FROM settings WHERE key = 'organiser_code' AND value = ?) AND ${NOT_LAST}`).bind(id, value),
+		signOut(db, who, 'organiser', value),
+	]);
+	if (!meta.changes) throw new Oops(409, 'The organisers have changed. Try again.');
 }

@@ -124,7 +124,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. No court allocations | RSVP, add a player or guest, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
-| Group (organiser) | Current member and organiser codes at the top, then member names with organisers ticked | Change either code, copy an invite (app link and member code), add, rename or remove a member, make someone an organiser |
+| Group (organiser) | Current member and organiser codes at the top, then member names with organisers ticked | Change either code, copy an invite (app link and member code), add, rename or remove a member, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
 ### Visual style
 
@@ -187,6 +187,7 @@ Picking a name is not proof of identity, so a member could change someone else's
 
 - Codes are checked on the server. They are stored in readable form so organisers can see them in the Group tab, and are never sent to members' phones. They should not be reused from anywhere else.
 - Repeated wrong codes are slowed down, counted for each home or mobile network.
+- Removing an organiser, or taking the role away from one, sets a new organiser code in the same step.
 - The page asks search engines not to list it, and uses no ads or tracking.
 - Sessions are deleted 6 months after they are played.
 - Venues should be public courts, not private homes.
