@@ -1,5 +1,6 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
+import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -14,6 +15,15 @@ function prepare(db) {
 	return ready.get(db);
 }
 
+/* A change made in the Group tab. Replies with everything that tab shows. */
+const groupChange = change => async ({ db, env, request, who }) => {
+	needOrganiser(who);
+	await change({ db, env, who, body: await readBody(request) });
+	// The change can affect the person making it, such as a new name
+	const now = await signedIn(db, request);
+	return json({ ...(await state(db, env, now)), ...(now?.role === 'organiser' && { group: await group(db, env) }) });
+};
+
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await state(db, env, who)),
 	'POST /api/code': async ({ db, env, request }) => {
@@ -21,6 +31,15 @@ const ROUTES = {
 		return json(await state(db, env, who), 200, { 'Set-Cookie': cookie });
 	},
 	'POST /api/name': async ({ db, env, request, who }) => json(await state(db, env, await pickName(db, who, await readBody(request)))),
+	'GET /api/group': async ({ db, env, who }) => {
+		needOrganiser(who);
+		return json({ ...(await state(db, env, who)), group: await group(db, env) });
+	},
+	'POST /api/members/add': groupChange(({ db, body }) => addMember(db, body.name)),
+	'POST /api/members/rename': groupChange(({ db, body }) => renameMember(db, body)),
+	'POST /api/members/organiser': groupChange(({ db, body }) => setOrganiser(db, body)),
+	'POST /api/members/remove': groupChange(({ db, who, body }) => removeMember(db, who, body)),
+	'POST /api/codes': groupChange(({ db, env, who, body }) => changeCode(db, env, who, body)),
 };
 
 export default {
