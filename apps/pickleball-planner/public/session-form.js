@@ -4,6 +4,7 @@ import { box, number, openForm, redraw, saveForm, values } from './form.js';
 import { closeCalendar, dateBox, markToday, openCalendar, turnMonth } from './calendar.js';
 import { openClock } from './clock.js';
 import { callDay, nextHour, rsvpBy, showDay, today } from './dates.js';
+import { owes } from './costs.js';
 import { venueBoxes } from './venues.js';
 
 /* The form for a session or a vote. f holds what is in the boxes, byHand the suggestions replaced by hand,
@@ -165,7 +166,7 @@ export const forms = {
 		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved);
 		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show);
 		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show);
-		const late = old?.late.filter(p => p.released === '') ?? [];
+		const late = old?.late.filter(owes) ?? [];
 		if (!late.length || !(courts < old.courts)) return save();
 		// Cutting a court can let late dropouts off
 		saveCut = save;

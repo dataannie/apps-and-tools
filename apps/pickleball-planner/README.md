@@ -26,6 +26,7 @@ So far, people can join, vote on times and RSVP, and organisers can set up the g
 - **RSVPs.** Members answer In or Out. When a session is full, or others are already pending, In means pending. An organiser approves pending players when there is a spot. Changing the player limit never moves or removes anyone.
 - **Guests and other members.** Anyone signed up can add guests, and any member can add another member. Each guest takes one spot and leaves if their host does. Organisers can also add someone new, remove players, and see the latest changes to each session.
 - **Late dropouts.** Someone who drops out after the RSVP-by date owes a share, unless another player takes the spot. An organiser can waive the charge. If they cut a court, the app asks which late dropouts to let off.
+- **Costs.** The court cost is split between the players, rounded up to the next 5 cents, and hosts pay for their guests. After the RSVP-by date, an organiser finalises the cost and ticks off who has paid. The app doesn't take payments.
 
 The phone remembers the name until the code changes or browser data is cleared.
 

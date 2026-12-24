@@ -3,6 +3,7 @@ import { app, organiser, send } from './state.js';
 import { removeButton, secondTap } from './form.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
+import { closed, owes, payers, quote, total, unpaid } from './costs.js';
 import { voteCard, votePage } from './votes.js';
 import { openSession } from './session-form.js';
 
@@ -14,10 +15,20 @@ const size = s => `${plural(s.hours, 'hr')}, ${plural(s.courts, 'court')}`;
 const isMe = p => p.id === app.S.me.id && !p.guest;
 /* This person's own answer: in, pending, out or nothing yet */
 const mine = s => ['players', 'pending', 'out'].find(k => s[k].some(isMe)) ?? (s.late.some(isMe) ? 'out' : '');
-/* Dropped out late, and still owes a share */
-const owes = p => p.released === '';
 const LABELS = { players: ["You're in", 'yes'], pending: ['Pending'], out: ["You're out"], '': ['RSVP', 'ask'] };
-const label = s => (!isPast(s) || ['players', 'pending'].includes(mine(s)) ? pill(...LABELS[mine(s)]) : '');
+const cents = c => '$' + (c / 100).toFixed(2);
+/* What this person owes or has paid, once the cost is finalised */
+function payLabel(s) {
+	const me = s.finalised && payers(s).find(p => p.id === app.S.me.id);
+	return !me ? '' : me.paid ? pill(`Paid ${cents(me.amount)}`, 'yes') : pill(`Owing ${cents(me.amount)}`, 'owing');
+}
+const attended = s => (mine(s) === 'players' ? 'Attended' : 'Not attended');
+const label = s => (isPast(s) || s.finalised ? payLabel(s) : pill(...LABELS[mine(s)]));
+function summary(s) {
+	if (!isPast(s)) return `${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}`;
+	const n = unpaid(s).length;
+	return `${attended(s)}, ${plural(s.players.length, 'player')}${organiser() && s.finalised ? `, ${n ? `${n} unpaid` : 'all paid'}` : ''}`;
+}
 
 const left = s => s.limit - s.players.length;
 const spots = s => (left(s) > 0 ? `${plural(left(s), 'spot')} left` : left(s) < 0 ? `${-left(s)} over the limit` : 'Full') + (s.pending.length ? `, ${s.pending.length} pending` : '');
@@ -50,7 +61,7 @@ function rsvpCard(s) {
 }
 
 const card = s => `<button type="button" class="card session" data-a="open" data-i="${s.id}"><b>${when(s)}</b><span>${esc(s.venue.name)}</span>
-	<span class="last"><span class="soft">${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}</span>${label(s)}</span></button>`;
+	<span class="last"><span class="soft">${summary(s)}</span>${label(s)}</span></button>`;
 
 export function sessionsScreen() {
 	const s = session(app.open);
@@ -66,21 +77,31 @@ export function sessionsScreen() {
 
 const WHY = { '': 'Owes a share', filled: 'Spot filled', court: 'Court cancelled', waived: 'Waived' };
 
+function costCard(s) {
+	const past = isPast(s), fixed = closed(s) || s.finalised;
+	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : `${s.players.length} of ${plural(s.limit, 'player')}`}</h2><b>${cents(quote(s))} each${fixed ? '' : ' if full'}</b></div>
+		<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${past ? attended(s) : spots(s)}</span>${s.finalised ? payLabel(s) : fixed ? '<span>Estimate</span>' : ''}</div>
+		${organiser() ? `<p class="soft">${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)} = ${cents(total(s))}</p>
+			${fixed ? btn('finalise', s.finalised ? 'Reopen cost' : 'Finalise cost', s.finalised ? '' : 'go') : ''}` : ''}</div>`;
+}
+
+const paidCard = s => `<div class="card"><h2>Who has paid</h2><ul>${payers(s).map(p => `<li><span class="grow">${esc(p.name)}${p.shares > 1 ? ` <span class="soft">(${p.shares} shares)</span>` : ''}</span><span>${cents(p.amount)}</span>
+	${organiser() ? `<label class="tick"><input type="checkbox" data-paid="${p.id}" aria-label="${esc(p.name)} has paid" ${p.paid ? 'checked' : ''}>Paid</label>` : `<span class="${p.paid ? 'soft' : 'hot'}">${p.paid ? 'Paid' : 'Not yet'}</span>`}</li>`).join('')}</ul></div>`;
+
 function page(s) {
 	const call = callDay(s.start, s.notice), edit = organiser() && !s.finalised, open = !s.finalised && !isPast(s);
 	const remove = p => (edit || (open && p.guest && p.id === app.S.me.id) ? removeButton('removePlayer', p.rsvp, called(p, s)) : '');
 	const approve = (p, i) => (edit && left(s) > 0 ? btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${called(p, s)}`) : '');
-	const total = Math.round(s.courts * s.hours * s.rate * 100) / 100;
 	return `<div><h1>${when(s)}</h1><p>${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${edit ? btn('session', 'Edit', '', s.id) : ''}
-		<div class="card"><h2>${s.players.length} of ${plural(s.limit, 'player')}</h2><p class="${left(s) < 0 ? 'hot' : 'soft'}">${spots(s)}</p>
-		${organiser() ? `<p class="soft">${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)} = ${money(total)}</p>` : ''}</div>
+		${costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add player') : ''}
 		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
 		${s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.out.length ? `<div class="card"><h2>Out</h2><p>${s.out.map(p => esc(p.name)).join(', ')}</p></div>` : ''}
+		${s.finalised ? paidCard(s) : ''}
 		${organiser() ? `<div class="card"><h2>Recent changes</h2><ul>${s.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}`;
 }
 
@@ -105,11 +126,17 @@ export const actions = {
 		const s = session(app.open);
 		toast(`${called(s.players.find(p => p.rsvp === rsvp), s)} is in`);
 	},
+	finalise: async () => {
+		const finalised = !session(app.open).finalised;
+		if (!(await send('sessions/finalise', { session: app.open, finalised }))) return;
+		app.render();
+		toast(finalised ? 'Cost finalised' : 'Cost reopened');
+	},
 	waive: async rsvp => {
 		const waive = owes(session(app.open).late.find(p => p.rsvp === rsvp));
 		if (!(await send('players/waive', { rsvp, waive }))) return;
 		app.render();
-		toast(waive ? 'Charge waived' : 'Charge restored');
+		toast(`Now ${cents(quote(session(app.open)))} each`);
 	},
 	removePlayer: async rsvp => {
 		if (!secondTap(rsvp)) return;
@@ -119,3 +146,11 @@ export const actions = {
 	},
 	session: id => openSession(session(id)),
 };
+
+document.addEventListener('change', async e => {
+	const member = e.target.dataset.paid;
+	if (!member) return;
+	await send('sessions/paid', { session: app.open, member, paid: e.target.checked });
+	app.render();
+	document.querySelector(`[data-paid="${member}"]`)?.focus({ preventScroll: true });
+});

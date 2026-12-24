@@ -8,7 +8,7 @@ export async function sessions(db, organiser) {
 		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
 	).all();
 	const { results: rsvps } = await db.prepare(
-		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
+		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
 	).all();
 	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
 	const { results: changes } = organiser ? await db.prepare(
@@ -19,6 +19,7 @@ export async function sessions(db, organiser) {
 		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
 		players: list(s, r => r.status === 'in'), pending: list(s, r => r.status === 'pending'),
 		out: list(s, r => r.status === 'out' && !r.late && !r.guest),
+		paid: [...new Set(rsvps.filter(r => r.session_id === s.id && r.paid).map(r => r.id))],
 		// Dropped out after RSVPs closed. released says why they no longer owe: filled, court or waived.
 		late: list(s, r => r.status !== 'in' && r.late),
 		...(organiser && { changes: changes.filter(c => c.session_id === s.id).map(c => c.description) }),
