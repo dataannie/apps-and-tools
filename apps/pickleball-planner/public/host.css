@@ -53,3 +53,33 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .winner{display:flex;align-items:center;gap:8px}
 .winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px}
 
+/* Full screen */
+.full{padding-left:0!important}
+.full header,.full #test{display:none}
+.full main{max-width:none;padding:0;display:block}
+#full{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;gap:clamp(4px,1vmin,10px);background:var(--bg);
+	padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#full .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:0 6px}
+#full .turn{display:flex;align-items:center;gap:8px}
+#full h1,#full .clock{font-size:clamp(32px,7vmin,72px)}
+#full .bar{display:flex;flex-wrap:wrap;gap:8px}
+#full .bar button{flex:1 1 auto;padding:8px 10px}
+#full .timer{grid-template-columns:auto repeat(3,auto)}
+#full .timer button{padding:8px 12px}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;grid-template-columns:repeat(var(--across,1),minmax(0,1fr));grid-auto-rows:calc((100% - (var(--down,1) - 1)*8px)/var(--down,1))}
+.grid article{display:flex;flex-direction:column;min-height:0;background:var(--court);border-radius:16px;padding:0 5px 5px;overflow:hidden}
+.grid h2{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:8px;color:#fff;font:400 clamp(20px,4.6vmin,46px)/1.25 "Bebas Neue",Impact,sans-serif;letter-spacing:.05em;padding:3px 6px}
+.grid h2 button{justify-self:start;min-height:36px;padding:4px 12px;border:0;background:#ffffff2e;color:#fff;font:700 clamp(14px,2.2vmin,20px) Inter,system-ui,sans-serif;letter-spacing:0}
+.grid h2>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid h2>:last-child{justify-self:end}
+.grid .points{font-size:1em}
+.grid .sides{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;justify-items:stretch;border-radius:12px;overflow:hidden}
+.grid .team{container-type:size;display:grid;place-items:center;min-height:0;font-weight:700;border:0 solid #C98A00}
+.grid .team.won{border-width:4px;border-radius:12px}
+.grid .team>span{font-size:min(calc(92cqw/var(--widest,12)),62cqh);line-height:1.1;white-space:nowrap}
+.grid .team .name{font-size:max(16px,.6em);min-height:0;padding:.15em .5em;margin:0 .15em}
+.off{background:#E7E1D2;border-radius:12px;padding:6px 14px;font-weight:700;font-size:clamp(16px,3.6vmin,34px);line-height:1.35}
+.off>span{font-weight:400;color:#5B4E33;margin-right:8px}
+.flash{position:fixed;inset:0;display:grid;place-items:center;background:var(--court);color:#fff;font:400 24vmin/1 "Bebas Neue",Impact,sans-serif;pointer-events:none;animation:flash 2.6s forwards}
+@keyframes flash{0%,65%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.flash{animation-timing-function:step-end}}
