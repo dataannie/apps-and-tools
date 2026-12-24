@@ -121,7 +121,8 @@ form>.tick,.ticks{margin:-8px 0}
 .key span{display:flex;align-items:center;gap:8px}
 .key .circle{width:14px;height:14px;background:none;border:2.5px solid var(--court)}
 .share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.share>:last-child:nth-child(odd){grid-column:1/-1}
+.share>:only-child{grid-column:1/-1}
+.share:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
 .switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
 .switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
 .switch .on{background:var(--card);color:var(--ink)}
