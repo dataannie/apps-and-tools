@@ -213,9 +213,12 @@ $('form').addEventListener('input', e => {
 });
 /* Tapping elsewhere in the form closes the calendar */
 $('form').addEventListener('click', e => {
+	if (!e.target.closest('.date')) hideCalendar();
+});
+export function hideCalendar() {
 	const open = $('form').querySelector('.month');
-	if (!open || e.target.closest('.date')) return;
 	closeCalendar();
+	if (!open) return;
 	open.closest('.date').querySelector('[data-a=calendar]').setAttribute('aria-expanded', 'false');
 	open.remove();
-});
+}

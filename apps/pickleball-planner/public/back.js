@@ -1,0 +1,67 @@
+import { $ } from './ui.js';
+import { app, joining } from './state.js';
+import { at } from './calendar.js';
+import { hideCalendar } from './session-form.js';
+
+/* The phone's back button. Each open layer (a session or tab, then a form, then a calendar or clock) has one
+   entry in the browser's history, so Back closes the top layer instead of leaving the app. */
+let depth = 0, ours = false, timer;
+
+const calendar = () => $('form').open && at.box;
+const layers = () => (app.S?.me && (app.step || app.open || app.tab !== 'sessions') ? 1 : 0)
+	+ ($('form').open || $('menu').open ? 1 : 0) + ($('clock').open || calendar() ? 1 : 0);
+
+function closeTop() {
+	if ($('clock').open) return $('clock').close();
+	if (calendar()) return hideCalendar();
+	if ($('form').open) return $('form').close();
+	if ($('menu').open) return $('menu').close();
+	if (joining()) app.step = '';
+	else if (app.open) app.open = '';
+	else app.tab = 'sessions';
+	app.render();
+	scrollTo(0, 0);
+}
+
+/* Match the history to the layers that are open. ours marks a step back made here, not by the person. */
+function sync() {
+	if (ours) return;
+	const n = layers();
+	if (n > depth) while (depth < n) history.pushState({ depth: ++depth }, '');
+	else if (n < depth) {
+		ours = true;
+		history.go(n - depth);
+		depth = n;
+		// In case the browser never reports the step
+		timer = setTimeout(() => (ours = false), 600);
+	}
+}
+
+export function start() {
+	depth = history.state?.depth ?? 0;
+	const soon = () => setTimeout(sync, 0);
+	addEventListener('popstate', e => {
+		const now = e.state?.depth ?? 0;
+		if (ours) {
+			ours = false;
+			clearTimeout(timer);
+			depth = now;
+		} else {
+			const steps = depth - now;
+			depth = now;
+			for (let i = 0; i < steps; i++) closeTop();
+		}
+		soon();
+	});
+	document.addEventListener('click', soon);
+	const watch = new MutationObserver(soon);
+	for (const id of ['form', 'menu', 'clock']) watch.observe($(id), { attributes: true, attributeFilter: ['open'] });
+	watch.observe($('app'), { childList: true });
+	// Some phones close a form themselves when Back is pressed. An open calendar goes first.
+	$('form').addEventListener('cancel', e => {
+		if (!calendar() || !e.cancelable) return;
+		e.preventDefault();
+		hideCalendar();
+	});
+	soon();
+}

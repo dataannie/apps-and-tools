@@ -1,5 +1,6 @@
 import { $, btn, esc } from './ui.js';
 import { api } from './api.js';
+import { start } from './back.js';
 import { app, joining, organiser, send } from './state.js';
 import * as join from './join.js';
 import * as clock from './clock.js';
@@ -82,6 +83,7 @@ async function load() {
 	try {
 		app.S = await api('me');
 		app.render();
+		start();
 	} catch (err) {
 		$('title').textContent = 'Sessions';
 		$('app').innerHTML = `<div class="card"><p>${esc(err.message)}</p>${btn('load', 'Try again')}</div>`;
