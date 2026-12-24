@@ -16,7 +16,7 @@
 		{
 			"binding": "DB",
 			"database_name": "pickleball-planner",
-			"database_id": "00000000-0000-0000-0000-000000000001"
+			"database_id": "b1221526-b011-4124-9dce-7412965a4485"
 		}
 	],
 	// Test links, built from pull request branches. They don't inherit the variables or database above.
@@ -26,7 +26,7 @@
 			{
 				"binding": "DB",
 				"database_name": "pickleball-planner-test",
-				"database_id": "00000000-0000-0000-0000-000000000002"
+				"database_id": "3490f2d9-c70e-4618-904b-2c5388494a3e"
 			}
 		]
 	}
