@@ -5,8 +5,6 @@ import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, current, owes, payers, quote, share, total, unpaid } from './costs.js';
 import { cents, left, plural, spots } from './words.js';
-import { googleLink } from './event.js';
-import { linkTo } from './links.js';
 import { choices } from './messages.js';
 import { shareButtons } from './share.js';
 import { votePage } from './votes.js';
@@ -52,10 +50,7 @@ const ordered = list => {
 const names = (title, s, list, more) => `<div class="card"><h2>${title} (${list.length})</h2>
 	${list.length ? `<ol>${list.map((p, i) => `<li><span class="grow">${esc(called(p, s))}</span>${more(p, i)}</li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}</div>`;
 
-/* An iPhone gets a file it can add to its own calendar. iPads call themselves Macs, but have a touch screen. */
-const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
-const calendarButton = s => (apple() ? `<a class="btn" href="/api/calendar?session=${s.id}">Add to calendar</a>`
-	: `<a class="btn" href="${esc(googleLink(s, linkTo(s.id)))}" target="_blank" rel="noopener">Add to calendar</a>`);
+const calendarButton = s => `<a class="btn" href="/api/calendar?session=${s.id}">Add to calendar</a>`;
 
 function rsvpCard(s) {
 	const at = mine(s), going = at === 'players' || at === 'pending';
@@ -100,8 +95,7 @@ function page(s) {
 	const approve = (p, i) => (edit && left(s) > 0 ? btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${called(p, s)}`) : '');
 	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit && call ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
-		${open ? calendarButton(s) : ''}
-		${shareButtons(choices(s), edit ? btn('session', 'Edit', 'grow', s.id) : '')}
+		${shareButtons(choices(s), edit ? btn('session', 'Edit', '', s.id) : '', open ? calendarButton(s) : '')}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
 		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}

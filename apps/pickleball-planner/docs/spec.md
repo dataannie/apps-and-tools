@@ -227,7 +227,7 @@ Free plan limits were checked on 24 December 2026.
 - [ ] Adding a venue while creating a session keeps the details already entered.
 - [ ] Each situation in the dropout table gives the listed result.
 - [ ] $100 split between 12 shows $8.35 each.
-- [ ] Add to calendar works on iPhone and Android, with an address that opens in maps.
+- [ ] Add to calendar gives a calendar file on iPhone, Android and computers, with an address that opens in maps.
 - [ ] The organiser code does not work for someone who is not marked as an organiser.
 - [ ] Cutting a court after RSVPs close asks which late dropouts to let off.
 - [ ] A member without the organiser code cannot change a session or its cost.
