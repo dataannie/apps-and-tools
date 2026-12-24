@@ -18,7 +18,7 @@ const FILTERS = {
 const none = text => `<p class="soft">${text}</p>`;
 
 export function browseScreen() {
-	const choice = (id, text) => `<button type="button" data-a="view" data-i="${id}" class="${view === id ? 'on' : ''}" aria-pressed="${view === id}">${text}</button>`;
+	const choice = (id, text) => `<button type="button" data-a="show" data-i="${id}" class="${view === id ? 'on' : ''}" aria-pressed="${view === id}">${text}</button>`;
 	return `<div class="stack">${organiser() ? btn('session', 'New session', 'go') : ''}
 		<div class="switch" role="group" aria-label="View">${choice('list', 'List')}${choice('month', 'Calendar')}</div>${view === 'list' ? list() : monthView()}</div>`;
 }
@@ -70,10 +70,10 @@ const redraw = (a, i) => {
 	document.querySelector(`[data-a="${a}"][data-i="${i}"]`)?.focus({ preventScroll: true });
 };
 export const actions = {
-	view: id => {
+	show: id => {
 		view = id;
 		showToday();
-		redraw('view', id);
+		redraw('show', id);
 	},
 	turn: by => {
 		month = addMonths(month, by);
