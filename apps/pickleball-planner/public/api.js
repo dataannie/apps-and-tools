@@ -7,6 +7,6 @@ export async function api(path, body) {
 	} catch {
 		throw new Error("Can't connect. Check your connection and try again.");
 	}
-	if (!res.ok) throw new Error(data.error);
+	if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status });
 	return data;
 }
