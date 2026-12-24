@@ -1,5 +1,6 @@
 import { $, btn, esc, toast } from './ui.js';
 import { app, send } from './state.js';
+import { copy } from './share.js';
 import { box, openForm, removeButton, saveForm, secondTap, values } from './form.js';
 
 const byName = (a, b) => a.name.localeCompare(b.name);
@@ -17,17 +18,6 @@ export function groupScreen() {
 
 /* ---------- forms ---------- */
 let editing = {};
-
-async function copy(text, done) {
-	try {
-		await navigator.clipboard.writeText(text);
-		toast(done);
-	} catch {
-		$('form').innerHTML = `<div class="stack"><h2>Copy this text</h2><textarea id="value" rows="4" readonly aria-label="Text to copy">${esc(text)}</textarea>${btn('shut', 'Close')}</div>`;
-		$('form').showModal();
-		$('value').select();
-	}
-}
 
 export const actions = {
 	shut: () => $('form').close(),

@@ -1,19 +1,29 @@
 import { Oops, number } from './http.js';
+import { log } from './players.js';
 import { isDate, isTime, now, today } from '../public/dates.js';
 
-/* Every session, soonest first. Prices are in dollars here and in cents in the database. */
-export async function sessions(db) {
+/* Every session, soonest first. Prices are in dollars here and in cents in the database.
+   Only organisers get the latest changes to each one. */
+export async function sessions(db, organiser) {
 	const { results } = await db.prepare(
-		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status = 'on' ORDER BY s.starts_at`,
+		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status <> 'vote' ORDER BY s.starts_at`,
 	).all();
 	const { results: rsvps } = await db.prepare(
-		'SELECT r.id AS rsvp, r.session_id, r.status, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id WHERE r.guest = 0 ORDER BY r.seq',
+		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
 	).all();
-	const list = (s, status) => rsvps.filter(r => r.session_id === s.id && r.status === status).map(({ rsvp, id, name }) => ({ rsvp, id, name }));
+	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
+	const { results: changes } = organiser ? await db.prepare(
+		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes) WHERE age <= 5 ORDER BY age`,
+	).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
-		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, venue: { id: s.venue_id, name: s.name, address: s.address },
-		players: list(s, 'in'), pending: list(s, 'pending'), out: list(s, 'out'),
+		notice: s.notice_hours, by: s.rsvp_by, finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
+		players: list(s, r => r.status === 'in'), pending: list(s, r => r.status === 'pending'),
+		out: list(s, r => r.status === 'out' && !r.late && !r.guest),
+		paid: [...new Set(rsvps.filter(r => r.session_id === s.id && r.paid).map(r => r.id))],
+		// Dropped out after RSVPs closed. released says why they no longer owe: filled, court or waived.
+		late: list(s, r => r.status !== 'in' && r.late),
+		...(organiser && { changes: changes.filter(c => c.session_id === s.id).map(c => c.description) }),
 	}));
 }
 
@@ -50,11 +60,15 @@ export async function saveSession(db, who, body) {
 		]);
 		return id;
 	}
+	// Cutting a court can let late dropouts off
+	const letOff = courts < old.courts && Array.isArray(body.release) ? body.release.map(String) : [];
 	// The checks are part of each write, in case another organiser locks in a time or finalises the cost at the same moment
 	const OPEN = `id = ? AND status = '${status}' AND finalised = 0`;
 	const [{ meta }] = await db.batch([
 		db.prepare(`INSERT INTO changes (session_id, description) SELECT id, ? FROM sessions WHERE ${OPEN}`)
 			.bind(`${who.me.name} ${body.time ? 'locked in the time' : 'edited the session'}`, id),
+		...letOff.map(player => db.prepare(`UPDATE rsvps SET released = 'court' WHERE id = ? AND session_id IN (SELECT id FROM sessions WHERE ${OPEN})
+			AND status <> 'in' AND late = 1 AND released = ''`).bind(player, id)),
 		...(body.time ? [playersFromVotes(db, String(body.time), limit, id, OPEN)] : []),
 		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
 			WHERE ${OPEN}`).bind(...details),
@@ -71,3 +85,26 @@ const playersFromVotes = (db, time, limit, id, OPEN) => db.prepare(
 	FROM (SELECT v.member_id, ROW_NUMBER() OVER (ORDER BY v.seq) AS place FROM votes v JOIN members m ON m.id = v.member_id AND m.removed = 0
 		WHERE v.option_id = ? AND v.answer = 'yes') WHERE EXISTS (SELECT 1 FROM sessions WHERE ${OPEN}) ORDER BY place`,
 ).bind(id, limit, time, id);
+
+/* Cancel a session, and keep it so it can be restored. Nobody owes anything unless split is set, which finalises the cost. */
+export async function cancelSession(db, who, { session, reason, split }) {
+	const id = String(session), why = typeof reason === 'string' ? reason.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+	const { meta } = await db.prepare(`UPDATE sessions SET status = 'cancelled', cancel_reason = ?1,
+		finalised = ?2 AND EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?3 AND (status = 'in' OR (late = 1 AND released = '')))
+		WHERE id = ?3 AND status = 'on' AND finalised = 0`).bind(why, split ? 1 : 0, id).run();
+	if (!meta.changes) throw new Oops(409, "That session can't be cancelled now");
+	await log(db, id, `${who.me.name} cancelled the session`);
+}
+
+export async function restoreSession(db, who, { session }) {
+	const id = String(session);
+	const { meta } = await db.prepare("UPDATE sessions SET status = 'on', cancel_reason = '', finalised = 0 WHERE id = ? AND status = 'cancelled'").bind(id).run();
+	if (!meta.changes) throw new Oops(409, 'That session is already on');
+	await log(db, id, `${who.me.name} restored the session`);
+}
+
+/* Delete a session for good. Its players and changes go with it. */
+export async function deleteSession(db, { session }) {
+	const { meta } = await db.prepare("DELETE FROM sessions WHERE id = ? AND status <> 'vote'").bind(String(session)).run();
+	if (!meta.changes) throw new Oops(404, 'That session is no longer listed');
+}

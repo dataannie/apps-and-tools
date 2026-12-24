@@ -15,9 +15,12 @@ main{max-width:1200px;margin:auto;padding:0 16px 32px;display:grid;gap:20px}
 h2{font-size:16px;font-weight:700;line-height:1.5;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25;cursor:pointer}
+.btn{display:inline-grid;place-items:center;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font-weight:700;line-height:1.25;text-align:center;text-decoration:none}
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
 .link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:14px;font-weight:400;color:var(--court);text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks button{min-height:36px;padding:4px 12px;font-weight:400}
 .hot{color:var(--hot)}
 .soft,.hint{color:var(--soft)}
 label,.hint{font-size:14px}
@@ -26,7 +29,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 label{display:grid;gap:4px}
 .row{display:flex;gap:8px}.grow{flex:1}
 input,select{width:100%;min-height:46px;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;background:var(--card);font-size:16px}
-.combo{display:grid;gap:4px}
+.combo,.place{display:grid;gap:4px}
 .arrow{position:relative}
 .arrow::after{content:"";position:absolute;right:16px;top:17px;width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
 .options{max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:2px}
@@ -65,6 +68,8 @@ textarea{width:100%;padding:8px 12px;border:1px solid #8AA096;border-radius:12px
 .last{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
 .pill{font-size:14px;font-weight:700;line-height:1;padding:7px 11px;border-radius:20px;background:#E3ECE6;white-space:nowrap}
 .pill.yes{background:var(--court);color:#fff}
+.pill.owing{background:var(--hot-bg);color:var(--hot)}
+.ends{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pill.ask{background:var(--ball);color:var(--ball-dark)}
 ol{list-style:none;counter-reset:place;margin:0;padding:0}
 ol li{counter-increment:place;justify-content:flex-start}
@@ -95,6 +100,30 @@ label.tick{font-size:16px;gap:10px}
 .days .now{border-color:var(--court)}
 .days .mark{background:var(--ball);color:var(--ball-dark)}
 .days .on{background:var(--court);color:#fff}
+.month.big{background:var(--card);border-radius:16px}
+.big .days button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;padding:3px 0}
+.big .days .chosen{background:#D3E8DD}
+.number{width:32px;height:32px;display:grid;place-items:center;border:2.5px solid transparent;border-radius:50%}
+.is-today .number{font-weight:700;color:var(--court)}
+.number.ring{border-color:var(--court)}
+.number.past{border-color:#9CC4BB}
+.dots{display:flex;gap:3px;min-height:7px}
+.dots i,.key i{width:7px;height:7px;border-radius:50%;background:#B07D00;flex:none}
+.dots .past{background:#E3C98A}
+.dots .cancelled{background:#8AA096}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:36px;font-size:14px;color:var(--soft)}
+.key span{display:flex;align-items:center;gap:6px}
+.key .circle{width:14px;height:14px;background:none;border:2.5px solid var(--court)}
+.share{gap:8px}
+.share button{padding-inline:8px}
+.switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
+.switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
+.switch .on{background:var(--card);color:var(--ink)}
+.ends select{width:auto}
+.stack>.ends{margin-top:12px}
+details.card{display:block}
+summary{font-weight:700;cursor:pointer}
+details[open]>summary{margin-bottom:8px}
 #clock{width:min(330px,calc(100vw - 24px));gap:16px}
 #clock.typing{margin-top:calc(var(--view-top,0px) + 12px)}
 .time{display:grid;grid-template-columns:1fr auto 1fr 62px;gap:6px;align-items:center}

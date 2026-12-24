@@ -68,11 +68,20 @@ export async function answer(db, who, body) {
 	const option = String(body.time);
 	const open = await db.prepare("SELECT o.id FROM time_options o JOIN sessions s ON s.id = o.session_id WHERE o.id = ? AND s.status = 'vote'").bind(option).first();
 	if (!open) throw new Oops(404, 'That time is no longer open for votes');
-	if (body.answer === '') return db.prepare('DELETE FROM votes WHERE option_id = ? AND member_id = ?').bind(option, who.me.id).run();
+	if (body.answer === '') {
+		await db.prepare('DELETE FROM votes WHERE option_id = ? AND member_id = ?').bind(option, who.me.id).run();
+		return;
+	}
 	if (body.answer !== 'yes' && body.answer !== 'no') throw new Oops(400, 'Answer Yes or No');
 	// A changed answer joins the end of the order. Sending the same one again keeps its place.
 	await db.prepare(
 		`INSERT OR REPLACE INTO votes (option_id, member_id, answer) SELECT o.id, ?1, ?2 FROM time_options o
 		WHERE o.id = ?3 AND NOT EXISTS (SELECT 1 FROM votes WHERE option_id = ?3 AND member_id = ?1 AND answer = ?2)`,
 	).bind(who.me.id, body.answer, option).run();
+}
+
+/* A cancelled vote is removed, with its times and answers */
+export async function cancelVote(db, { vote }) {
+	const { meta } = await db.prepare("DELETE FROM sessions WHERE id = ? AND status = 'vote'").bind(String(vote)).run();
+	if (!meta.changes) throw new Oops(404, 'That vote is no longer open');
 }

@@ -1,10 +1,15 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
-import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
-import { approve, rsvp } from './players.js';
-import { saveSession, sessions } from './sessions.js';
+import { finalise, setPaid } from './costs.js';
+import { addMember, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
+import { addPlayer, approve, removePlayer, rsvp, waive } from './players.js';
+import { address, suggest } from './places.js';
+import { cancelSession, deleteSession, restoreSession, saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
-import { answer, saveVote, votes } from './votes.js';
+import { answer, cancelVote, saveVote, votes } from './votes.js';
+import { calendarFile } from '../public/event.js';
+import { now, today } from '../public/dates.js';
+import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -19,11 +24,19 @@ function prepare(db) {
 	return ready.get(db);
 }
 
+/* Tidy each database once a day, on the day's first request. If it fails, the day's requests still work. */
+const tidied = new WeakMap();
+async function tidyDaily(db) {
+	if (tidied.get(db) === today()) return;
+	tidied.set(db, today());
+	await tidy(db).catch(console.error);
+}
+
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { sessions: await sessions(db), votes: await votes(db, who.me) });
-	if (who?.me && who.role === 'organiser') reply.venues = await venues(db);
+	if (who?.me) Object.assign(reply, { members: await members(db), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
+	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
 }
 
@@ -38,12 +51,36 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	needOrganiser(who);
 	const saved = await run({ db, env, who, body: await readBody(request) });
 	// The change can affect the person making it, such as a new name
-	const now = await signedIn(db, request);
-	return inGroup && now?.role === 'organiser' ? showGroup({ db, env, who: now }) : json({ ...(await all(db, env, now)), saved });
+	const after = await signedIn(db, request);
+	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, who: after }) : json({ ...(await all(db, env, after)), saved });
 };
+
+/* Only organisers can search for venues */
+const search = run => async ({ db, env, request, who }) => {
+	needOrganiser(who);
+	return json(await run(db, env, await readBody(request)));
+};
+
+/* A change any member can make */
+const own = run => async ({ db, env, request, who }) => {
+	const saved = await run(db, who, await readBody(request));
+	return json({ ...(await all(db, env, who)), saved });
+};
+
+/* An iPhone opens this file as an entry to add to its calendar */
+async function calendar({ db, request, who }) {
+	if (!who?.me) throw new Oops(401, 'Enter the code first');
+	const { origin, searchParams } = new URL(request.url), id = searchParams.get('session');
+	const session = (await sessions(db)).find(s => s.id === id && !s.cancelled);
+	if (!session) throw new Oops(404, 'Session not found');
+	return new Response(calendarFile(session, `${origin}/#session-${id}`, now()), {
+		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="pickleball.ics"', 'Cache-Control': 'no-store' },
+	});
+}
 
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
+	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
 		return json(await all(db, env, who), 200, { 'Set-Cookie': cookie });
@@ -56,17 +93,22 @@ const ROUTES = {
 	'POST /api/members/remove': change(({ db, who, body }) => removeMember(db, who, body), true),
 	'POST /api/codes': change(({ db, env, who, body }) => changeCode(db, env, who, body), true),
 	'POST /api/sessions/save': change(({ db, who, body }) => saveSession(db, who, body)),
-	'POST /api/rsvp': async ({ db, env, request, who }) => {
-		await rsvp(db, who, await readBody(request));
-		return json(await all(db, env, who));
-	},
+	'POST /api/rsvp': own(rsvp),
+	'POST /api/players/add': own(addPlayer),
+	'POST /api/players/remove': own(removePlayer),
+	'POST /api/players/waive': change(({ db, who, body }) => waive(db, who, body)),
 	'POST /api/players/approve': change(({ db, who, body }) => approve(db, who, body)),
+	'POST /api/sessions/cancel': change(({ db, who, body }) => cancelSession(db, who, body)),
+	'POST /api/sessions/restore': change(({ db, who, body }) => restoreSession(db, who, body)),
+	'POST /api/sessions/delete': change(({ db, body }) => deleteSession(db, body)),
+	'POST /api/sessions/finalise': change(({ db, who, body }) => finalise(db, who, body)),
+	'POST /api/sessions/paid': change(({ db, body }) => setPaid(db, body)),
 	'POST /api/votes/save': change(({ db, who, body }) => saveVote(db, who, body)),
-	'POST /api/votes/answer': async ({ db, env, request, who }) => {
-		await answer(db, who, await readBody(request));
-		return json(await all(db, env, who));
-	},
+	'POST /api/votes/cancel': change(({ db, body }) => cancelVote(db, body)),
+	'POST /api/votes/answer': own(answer),
 	'POST /api/venues/save': change(({ db, body }) => saveVenue(db, body)),
+	'POST /api/places/suggest': search(async (...ask) => ({ places: await suggest(...ask) })),
+	'POST /api/places/address': search(async (...ask) => ({ address: await address(...ask) })),
 	'POST /api/venues/archive': change(({ db, body }) => archiveVenue(db, body)),
 };
 
@@ -80,6 +122,7 @@ export default {
 			// Only this app's own pages can make changes
 			if (request.method !== 'GET' && request.headers.get('Origin') !== origin) throw new Oops(403, 'Not allowed');
 			await prepare(env.DB);
+			await tidyDaily(env.DB);
 			return await route({ db: env.DB, env, request, who: await signedIn(env.DB, request) });
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);

@@ -1,11 +1,18 @@
 import { $, btn, esc } from './ui.js';
 import { api } from './api.js';
+import { start } from './back.js';
 import { app, joining, organiser, send } from './state.js';
 import * as join from './join.js';
 import * as clock from './clock.js';
+import * as browse from './browse.js';
 import * as sessions from './sessions.js';
+import * as addPlayer from './add-player.js';
+import * as cancel from './cancel.js';
 import * as votes from './votes.js';
+import * as share from './share.js';
+import { follow } from './links.js';
 import * as sessionForm from './session-form.js';
+import * as places from './places.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
 
@@ -16,7 +23,7 @@ const ICONS = {
 };
 const TABS = [['sessions', 'Sessions'], ['venues', 'Venues'], ['group', 'Group']];
 const SCREENS = {
-	sessions: sessions.sessionsScreen,
+	sessions: () => sessions.openPage() || browse.browseScreen(),
 	venues: venues.venuesScreen,
 	group: group.groupScreen,
 };
@@ -47,9 +54,14 @@ app.render = () => {
 const ACTIONS = {
 	...join.actions,
 	...clock.actions,
+	...browse.actions,
 	...sessions.actions,
 	...votes.actions,
+	...addPlayer.actions,
+	...cancel.actions,
+	...share.actions,
 	...sessionForm.actions,
+	...places.actions,
 	...venues.actions,
 	...group.actions,
 	load,
@@ -61,7 +73,7 @@ const ACTIONS = {
 		scrollTo(0, 0);
 	},
 };
-const FORMS = { ...join.forms, ...sessionForm.forms, ...votes.forms, ...venues.forms, ...group.forms };
+const FORMS = { ...join.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');
@@ -76,6 +88,8 @@ async function load() {
 	try {
 		app.S = await api('me');
 		app.render();
+		follow();
+		start();
 	} catch (err) {
 		$('title').textContent = 'Sessions';
 		$('app').innerHTML = `<div class="card"><p>${esc(err.message)}</p>${btn('load', 'Try again')}</div>`;

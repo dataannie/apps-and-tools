@@ -4,26 +4,37 @@
 
 | | |
 |---|---|
-| **Status** | 🚧 in progress |
+| **Status** | ✅ working |
 | **Tags** | `web`, `sports` |
 | **Stack** | HTML, JS modules, Cloudflare Workers, D1 |
 | **Added** | 2026-12-24 |
 
 ## What it does
 
-So far, people can join, vote on times and RSVP, and organisers can set up the group and its sessions:
+People join with a code, vote on times and RSVP. Organisers look after the sessions, venues and costs:
 
 - **Codes.** The member code opens the member view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer.
 - **Names.** Pick a name from the list. With the member code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and member views.
 - **Group tab.** Organisers can add, rename and remove members, choose who else is an organiser, and copy an invite with the app link and member code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
-- **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The address opens in Google Maps.
+- **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
 - **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept.
 - **Votes.** Organisers can offer 2 to 6 times, with or without a venue, and members answer Yes or No to each one. Changing a time clears its votes.
 - **Locking in.** When an organiser locks in a time, the Yes voters become players in the order they voted, up to the player limit. The rest are pending.
 - **RSVPs.** Members answer In or Out. When a session is full, or others are already pending, In means pending. An organiser approves pending players when there is a spot. Changing the player limit never moves or removes anyone.
+- **Guests and other members.** Anyone signed up can add guests, and any member can add another member. Each guest takes one spot and leaves if their host does. Organisers can also add someone new, remove players, and see the latest changes to each session.
+- **Late dropouts.** Someone who drops out after the RSVP-by date owes a share, unless another player takes the spot. An organiser can waive the charge. If they cut a court, the app asks which late dropouts to let off.
+- **Costs.** The court cost is split between the players, rounded up to the next 5 cents, and hosts pay for their guests. After the RSVP-by date, an organiser finalises the cost and ticks off who has paid. The app doesn't take payments.
+- **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
+- **Deleting.** Organisers can delete a session for good, with its players and payments. The button is at the bottom of the session.
+- **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and cancelled ones are hidden at first. The phone's back button closes whatever is on top, one step at a time.
+- **Session links.** Each session and vote has its own link. Someone new enters the code and picks a name first, then lands on the session.
+- **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
+- **Add to calendar.** iPhones add the session to their own calendar, and other devices open Google Calendar. An entry doesn't update itself, so add the session again if it changes.
+- **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
+- **Old sessions.** A session is deleted 6 months after it is played.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
@@ -93,12 +104,25 @@ Cloudflare fills in the repository's name, so change it to `pickleball-planner`.
 |---|---|
 | `MEMBER_CODE` | The first member code |
 | `ORGANISER_CODE` | The first organiser code |
+| `GOOGLE_PLACES_KEY` | Optional. A Google key for venue suggestions |
 
 Each code needs at least 4 characters, and the two must differ. Capitals don't matter. Don't reuse a password.
 
 The app copies the codes to its database the first time someone enters one. After that, change them in the Group tab. Changing the secrets does nothing.
 
 Test links use the sample codes `dink` and `smash`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
+
+### Google Maps suggestions
+
+Without a key, venues are typed by hand and everything else works the same. To turn suggestions on:
+
+1. [Create a Google Cloud project](https://console.cloud.google.com/projectcreate) and [turn on billing](https://console.cloud.google.com/billing/linkedaccount). Google asks for a card.
+2. Enable [Places API (New)](https://console.cloud.google.com/apis/library/places.googleapis.com) for the project.
+3. In [Credentials](https://console.cloud.google.com/apis/credentials), create an API key. Under **API restrictions**, restrict it to **Places API (New)**.
+4. In the Cloudflare app's **Settings**, add the key as a **Secret** named `GOOGLE_PLACES_KEY`, then deploy.
+5. Set up a [budget alert](https://console.cloud.google.com/billing/budgets) if you want an email when Google charges anything.
+
+The app sends Google up to 300 requests a day, which stays under the 10,000 free requests a month. After that, venues are typed by hand until the next day. Only organisers can search, and the key never reaches a phone. Test links have no key, so they show no suggestions.
 
 ## Notes
 

@@ -56,6 +56,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - The organiser can cancel a session or a vote, after confirming, and gets a message for the group chat.
 - A reason is optional, with quick picks (Not enough players, Weather, Court unavailable) or free text. It shows in the message and on the session page.
 - A cancelled session is kept, labelled Cancelled, and can be restored. It stays under Upcoming until its date passes, then moves to Past. A cancelled vote is removed.
+- An organiser can also delete a session entirely, after confirming. Its players, payments and changes go too, and it can't be restored.
 - Under Past, cancelled sessions are hidden by default, except from anyone who still owes for one.
 - Nobody owes anything by default. If it is too late to cancel with the venue, the organiser can still split the cost between the players who were in.
 
@@ -118,7 +119,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Sessions | Upcoming sessions, soonest first, then open votes, then past sessions with the most recent first. A List / Calendar switch shows a month view instead, with the date circled in green when the viewer is signed up (In, Pending or voted Yes) and a gold dot under it when they are not. Past sessions use lighter shades and cancelled ones a grey dot. Upcoming cards show players signed up and the member's own status. Past cards show Attended or Not attended, the number of players, and a label of Owing or Paid with the amount, guests included; organisers also see how many are unpaid. Attended means the person was In when it took place. A drop-down filters past sessions: Not cancelled (default), Attended, Not attended, Cancelled or All. An organiser removes a no-show from the player list | Open a session; in the calendar, tap a day to see its sessions, or for organisers start a new one |
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. No court allocations | RSVP, add a player or guest, add to calendar |
-| Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date, cancel session), Message, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
+| Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current member and organiser codes at the top, then member names with organisers ticked | Change either code, copy an invite (app link and member code), add, rename or remove a member, make someone an organiser |
 

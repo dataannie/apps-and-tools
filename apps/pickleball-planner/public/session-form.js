@@ -4,6 +4,8 @@ import { box, number, openForm, redraw, saveForm, values } from './form.js';
 import { closeCalendar, dateBox, markToday, openCalendar, turnMonth } from './calendar.js';
 import { openClock } from './clock.js';
 import { callDay, nextHour, rsvpBy, showDay, today } from './dates.js';
+import { owes } from './costs.js';
+import { offer } from './share.js';
 import { venueBoxes } from './venues.js';
 
 /* The form for a session or a vote. f holds what is in the boxes, byHand the suggestions replaced by hand,
@@ -26,6 +28,7 @@ function venue() {
 
 function open(what) {
 	({ old, vote, time, voting = false } = what);
+	const { day } = what;
 	closeCalendar();
 	byHand = {};
 	const first = (vote ?? old)?.venue ?? app.S.venues[0];
@@ -34,13 +37,14 @@ function open(what) {
 		f = { ...old, venue: old.venue.id };
 		byHand = { limit: f.limit !== suggestedLimit(), rate: f.rate !== venue().rate, by: f.by !== rsvpBy(f.start, old.notice) };
 	} else {
-		f = { start: time?.start ?? nextHour(), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
+		f = { start: time?.start ?? (day > today() ? day + 'T09:00' : nextHour()), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
 		suggest('rate', 'by');
 		if (voting) Object.assign(f, { venue: vote.venue?.id ?? '', times: vote.times.map(({ id, start }) => ({ id, start })) });
 	}
 	draw();
 }
-export const openSession = session => open({ old: session });
+/* Edit a session, or start a new one, which can be on a set day */
+export const openSession = (session, day) => open({ old: session, day });
 export const openVote = v => open({ vote: v, voting: true });
 export const lockIn = (v, t) => open({ vote: v, time: t });
 
@@ -157,12 +161,28 @@ export const actions = {
 		pickVenue(app.S.saved);
 	},
 };
+/* When and where. A change to these is worth telling the group. */
+const plan = x => x && JSON.stringify([x.start, x.hours, x.venue?.id, x.times?.map(t => t.start)]);
+let saveCut;
 export const forms = {
+	release: () => saveCut({ release: [...$('form').querySelectorAll('[name=release]:checked')].map(b => b.value) }),
 	session: () => {
 		if (adding) return toast(f.venue || voting ? 'Save or cancel the new venue first' : 'Save the new venue first');
-		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved);
-		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show);
-		return saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show);
+		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved), before = plan(old ?? vote);
+		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show, () => {
+			const now = app.S.votes.find(v => v.id === id);
+			if (now && plan(now) !== before) offer('revote', now);
+		});
+		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show, () => {
+			const now = old && app.S.sessions.find(s => s.id === id);
+			if (now && plan(now) !== before) offer('moved', now);
+		});
+		const late = old?.late.filter(owes) ?? [];
+		if (!late.length || !(courts < old.courts)) return save();
+		// Cutting a court can let late dropouts off
+		saveCut = save;
+		openForm('release', 'Let late dropouts off?', `<div>${late.map(p => `<label class="tick"><input type="checkbox" name="release" value="${p.rsvp}" checked>${esc(p.guest ? `${p.name}'s guest` : p.name)}</label>`).join('')}</div>
+			<p class="soft">Ticked players owe nothing.</p>`);
 	},
 };
 
@@ -201,9 +221,12 @@ $('form').addEventListener('input', e => {
 });
 /* Tapping elsewhere in the form closes the calendar */
 $('form').addEventListener('click', e => {
+	if (!e.target.closest('.date')) hideCalendar();
+});
+export function hideCalendar() {
 	const open = $('form').querySelector('.month');
-	if (!open || e.target.closest('.date')) return;
 	closeCalendar();
+	if (!open) return;
 	open.closest('.date').querySelector('[data-a=calendar]').setAttribute('aria-expanded', 'false');
 	open.remove();
-});
+}

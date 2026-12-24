@@ -1,4 +1,6 @@
 import { $, btn, esc, search, toast } from './ui.js';
+import { combo, lists } from './combo.js';
+import { follow } from './links.js';
 import { app, joining, memberView, organiser, send } from './state.js';
 
 export function joinScreen() {
@@ -11,24 +13,16 @@ export function joinScreen() {
 		return `<form class="card" data-f="first"><label>Your name<input id="first" autocomplete="off" maxlength="24"></label>
 			<p class="hint">You'll be the first organiser</p><div class="row"><button class="go grow">Continue</button></div>${other}</form>`;
 	}
-	return `<div class="card"><div class="combo"><label for="name">Your name</label>
-		<div class="arrow"><input id="name" maxlength="24" role="combobox" aria-expanded="false" aria-controls="names" autocomplete="off" placeholder="Search"></div>
-		<div class="options" id="names"></div></div>${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
+	return `<div class="card">${combo('join', 'Your name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
 }
 
-function drawNames() {
-	const input = $('name'), { list, add } = search(app.S.names, input.value), canAdd = add && app.S.role === 'member';
-	$('names').innerHTML = list.map(n => btn('pick', esc(n.name), '', n.id)).join('')
-		+ (canAdd ? btn('add', `Add "${esc(add)}"`) : '')
-		|| `<p class="soft">${add ? 'No match' : 'Type your name'}</p>`;
-	input.setAttribute('aria-expanded', 'true');
-}
-
-function closeNames() {
-	if (!$('names')) return;
-	$('names').innerHTML = '';
-	$('name').setAttribute('aria-expanded', 'false');
-}
+lists.join = typed => {
+	const { list, add } = search(app.S.names, typed);
+	return [
+		...list.map(n => ({ text: n.name, a: 'pick', i: n.id })),
+		...(add && app.S.role === 'member' ? [{ text: `Add "${add}"`, a: 'add', fresh: true }] : []),
+	];
+};
 
 async function choose(body) {
 	if (!(await send('name', body))) return;
@@ -38,6 +32,7 @@ async function choose(body) {
 	localStorage.removeItem('view');
 	app.render();
 	toast(`Hi ${app.S.me.name}`);
+	follow();
 }
 
 const go = to => {
@@ -85,26 +80,4 @@ export const forms = {
 
 document.addEventListener('click', e => {
 	if (e.target === $('menu')) $('menu').close();
-	if (e.target.id === 'name') drawNames();
-	else if (!e.target.closest('.combo')) closeNames();
-});
-document.addEventListener('focusin', e => {
-	if (e.target.id === 'name') drawNames();
-});
-document.addEventListener('input', e => {
-	if (e.target.id === 'name') drawNames();
-});
-document.addEventListener('keydown', e => {
-	if (!e.target.closest('.combo')) return;
-	const list = [...$('names').querySelectorAll('button')], i = list.indexOf(e.target);
-	if (e.key === 'ArrowDown') list[Math.min(i + 1, list.length - 1)]?.focus();
-	else if (e.key === 'ArrowUp' && i >= 0) (list[i - 1] ?? $('name')).focus();
-	else if (e.key === 'Escape') closeNames();
-	else if (e.key === 'Enter' && e.target.id === 'name') {
-		// Enter picks an exact match, or the only name left
-		const { list: found } = search(app.S.names, e.target.value), q = e.target.value.trim().toLowerCase();
-		const hit = found.find(n => n.name.toLowerCase() === q) ?? (q && found.length === 1 ? found[0] : null);
-		if (hit) choose({ id: hit.id });
-	} else return;
-	e.preventDefault();
 });
