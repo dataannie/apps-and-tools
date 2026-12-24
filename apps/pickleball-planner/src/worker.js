@@ -3,6 +3,7 @@ import { Oops, json, readBody } from './http.js';
 import { addMember, changeCode, group, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
 import { saveSession, sessions } from './sessions.js';
 import { archiveVenue, saveVenue, venues } from './venues.js';
+import { answer, saveVote, votes } from './votes.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -20,7 +21,7 @@ function prepare(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) reply.sessions = await sessions(db);
+	if (who?.me) Object.assign(reply, { sessions: await sessions(db), votes: await votes(db, who.me) });
 	if (who?.me && who.role === 'organiser') reply.venues = await venues(db);
 	return reply;
 }
@@ -54,6 +55,11 @@ const ROUTES = {
 	'POST /api/members/remove': change(({ db, who, body }) => removeMember(db, who, body), true),
 	'POST /api/codes': change(({ db, env, who, body }) => changeCode(db, env, who, body), true),
 	'POST /api/sessions/save': change(({ db, who, body }) => saveSession(db, who, body)),
+	'POST /api/votes/save': change(({ db, who, body }) => saveVote(db, who, body)),
+	'POST /api/votes/answer': async ({ db, env, request, who }) => {
+		await answer(db, who, await readBody(request));
+		return json(await all(db, env, who));
+	},
 	'POST /api/venues/save': change(({ db, body }) => saveVenue(db, body)),
 	'POST /api/venues/archive': change(({ db, body }) => archiveVenue(db, body)),
 };
