@@ -12,7 +12,7 @@ export function venuesScreen() {
 	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}<br>
 		<span class="soft">${money(v.rate)} per court hour, ${v.notice} hr${v.notice === 1 ? '' : 's'} to cancel</span></span>
 		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</li>`).join('');
-	return `<div class="card"><h2>Saved venues</h2>${list ? `<ul>${list}</ul>` : '<p class="soft">No venues yet</p>'}${btn('venue', 'Add a venue', 'go')}</div>`;
+	return `<div class="card"><h2>Saved venues</h2>${btn('venue', 'Add a venue', 'go')}${list ? `<ul>${list}</ul>` : '<p class="soft">No venues yet</p>'}</div>`;
 }
 
 /* The boxes for a new venue inside another form */
