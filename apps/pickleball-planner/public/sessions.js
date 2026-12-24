@@ -6,7 +6,8 @@ import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, current, owes, payers, quote, share, total, unpaid } from './costs.js';
 import { cents, left, plural, spots } from './words.js';
 import { choices } from './messages.js';
-import { shareButtons } from './share.js';
+import { called, ordered, playerLines } from './players.js';
+import { copy, shareButtons } from './share.js';
 import { votePage } from './votes.js';
 import { openSession } from './session-form.js';
 
@@ -35,20 +36,13 @@ function summary(s) {
 	return `${attended(s)}, ${plural(s.players.length, 'player')}${unpaidNote(s)}`;
 }
 
-/* Guests are called after their host, with a number if there are several */
-function called(p, s) {
-	const own = [...s.players, ...s.pending, ...s.late].filter(q => q.guest && q.id === p.id);
-	return !p.guest ? p.name : `${p.name}'s guest${own.length > 1 ? ` ${own.findIndex(q => q.rsvp === p.rsvp) + 1}` : ''}`;
-}
-/* The order people signed up in, with guests after their host */
-const ordered = list => {
-	const hosts = list.filter(p => !p.guest), guests = list.filter(p => p.guest);
-	return [...hosts.flatMap(p => [p, ...guests.filter(g => g.id === p.id)]), ...guests.filter(g => !hosts.some(p => p.id === g.id))];
-};
-
 /* A numbered list of players. more adds a button to each one. */
-const names = (title, s, list, more) => `<div class="card"><h2>${title} (${list.length})</h2>
-	${list.length ? `<ol>${list.map((p, i) => `<li><span class="grow">${esc(called(p, s))}</span>${more(p, i)}</li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}</div>`;
+const names = (title, s, list, more, foot = '') => `<div class="card"><h2>${title} (${list.length})</h2>
+	${list.length ? `<ol>${list.map((p, i) => `<li><span class="grow">${esc(called(p, s))}</span>${more(p, i)}</li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}${foot}</div>`;
+
+const PICKLEMIX = 'https://claude.ai/artifact/BfQyChuiA1R88N6h9yLz8w';
+const pickleMixButton = `<a class="btn" data-a="pickleMix" href="${PICKLEMIX}" target="_blank" rel="noopener">Set up in PickleMix</a>
+	<p class="soft">Copies the players. In PickleMix, start a session, then paste them in Players &gt; Add multiple.</p>`;
 
 const calendarButton = s => `<a class="btn" href="/api/calendar?session=${s.id}">Add to calendar</a>`;
 
@@ -98,7 +92,7 @@ function page(s) {
 		${shareButtons(choices(s), edit ? btn('session', 'Edit', '', s.id) : '', open ? calendarButton(s) : '')}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
-		${names('Players', s, ordered(s.players), remove)}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
+		${names('Players', s, ordered(s.players), remove, organiser() && open && s.players.length ? pickleMixButton : '')}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
 		${organiser() && s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.finalised ? paidCard(s) : ''}
@@ -153,6 +147,8 @@ export const actions = {
 		if (await send('players/remove', { rsvp })) toast(`${name} is out`);
 		app.render();
 	},
+	// The link opens PickleMix by itself
+	pickleMix: () => copy(playerLines(session(app.open)), 'Players copied'),
 	session: id => openSession(session(id)),
 };
 export const forms = {
