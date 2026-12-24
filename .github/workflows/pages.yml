@@ -5,7 +5,11 @@ name: Deploy apps to Pages
 on:
   push:
     branches: [main]
-    paths: ["apps/**", ".github/workflows/pages.yml"]
+    paths:
+      - "apps/**"
+      # Apps hosted on Cloudflare. Add each new one here.
+      - "!apps/pickleball-planner/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
