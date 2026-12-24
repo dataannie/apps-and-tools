@@ -1,0 +1,267 @@
+import { arrange, choosePlayers, courtsToFill, pairKey, seats, seeded } from './draw.js';
+import { TARGETS, isGame, isTarget, lineUps } from './scores.js';
+
+/* A hosted session, as one plain object:
+   players  { id, name, member, level, out, gone, credit }. out means sitting out, and gone means removed after playing.
+   courts   { id, number, name, singles, off, gone }
+   rounds   { matches: [{ court, a, b, games }], resting }, oldest first
+   mode     'off', 'teams' or 'similar', for skill levels
+   Games, rests and pairings are always counted from the rounds, so an edit to any round counts.
+   The functions below that change a session return a new one, or the same one if the change isn't allowed. */
+export const MODES = { off: 'Off', teams: 'Even teams', similar: 'Similar levels' };
+export const LEVELS = [1, 2, 3];
+export const MINUTES = 12;
+const timer = minutes => ({ minutes, left: minutes * 60000, ends: 0 });
+
+export const empty = () => ({ players: [], courts: [], rounds: [], mode: 'off', target: TARGETS[0], winBy: 0, firstNames: true, timer: timer(MINUTES), next: 1 });
+
+/* Run a change on a copy. The change returns false to leave the session as it was. */
+const change = run => (s, ...args) => {
+	const copy = structuredClone(s);
+	return run(copy, ...args) === false ? s : copy;
+};
+
+export const playing = m => [...m.a, ...m.b];
+const onCourt = (round, id) => round.matches.some(m => playing(m).includes(id));
+const took = (round, id) => onCourt(round, id) || round.resting.includes(id);
+export const listed = s => s.players.filter(p => !p.gone);
+export const active = s => s.players.filter(p => !p.gone && !p.out);
+export const openCourts = s => s.courts.filter(c => !c.gone && !c.off);
+export const player = (s, id) => s.players.find(p => p.id === id);
+export const scored = round => round.matches.some(m => m.games.length);
+export const played = (s, id) => s.rounds.filter(r => onCourt(r, id)).length;
+export const rests = (s, id) => s.rounds.filter(r => r.resting.includes(id)).length;
+
+/* Games for deciding who plays next. credit puts someone who missed rounds level with the group. */
+const games = (s, p) => played(s, p.id) + (p.credit ?? 0);
+function catchUp(s, p) {
+	const others = active(s).filter(q => q !== p);
+	const least = others.length ? Math.min(...others.map(q => games(s, q))) : 0;
+	p.credit = Math.max(p.credit ?? 0, least - played(s, p.id));
+}
+/* Someone in the last round, playing or resting, hasn't missed anything */
+const arrive = (s, p) => s.rounds.length && !took(s.rounds.at(-1), p.id) && catchUp(s, p);
+
+/* ---------- players ---------- */
+export const tidyName = name => String(name).trim().replace(/\s+/g, ' ').slice(0, 24);
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+export const nameTaken = (s, name, except) => listed(s).some(p => p.id !== except && same(p.name, name));
+
+/* Add people, as { name, member, level }. Names already listed are skipped. Someone who was removed gets their games back. */
+export const addPlayers = change((s, people) => {
+	for (const { name: raw, member, level } of people) {
+		const name = tidyName(raw);
+		if (!name || nameTaken(s, name) || (member && listed(s).some(p => p.member === member))) continue;
+		let p = s.players.find(q => q.gone && (member ? q.member === member : !q.member && same(q.name, name)));
+		if (p) Object.assign(p, { name, gone: false, out: false });
+		else {
+			p = { id: `p${s.next++}`, name };
+			if (member) p.member = member;
+			s.players.push(p);
+		}
+		if (LEVELS.includes(level)) p.level = level;
+		arrive(s, p);
+	}
+});
+/* Names for numbered players, carrying on from the highest one */
+export function numbered(s, count) {
+	const from = Math.max(0, ...listed(s).map(p => +(/^P(\d+)$/i.exec(p.name)?.[1] ?? 0)));
+	return Array.from({ length: count }, (_, i) => ({ name: `P${from + i + 1}` }));
+}
+export const renamePlayer = change((s, id, raw) => {
+	const name = tidyName(raw);
+	if (!name || nameTaken(s, name, id)) return false;
+	player(s, id).name = name;
+});
+export const setLevel = change((s, id, level) => { player(s, id).level = level; });
+export const setMode = change((s, mode) => { s.mode = mode; });
+export const setFirstNames = change((s, on) => { s.firstNames = on; });
+export const sitOut = change((s, id, out) => {
+	const p = player(s, id);
+	if (!!p.out === out) return false;
+	p.out = out;
+	if (!out) arrive(s, p);
+});
+export const sitAllOut = (s, out) => listed(s).reduce((now, p) => sitOut(now, p.id, out), s);
+export const isBusy = (s, id) => !!s.rounds.length && onCourt(s.rounds.at(-1), id);
+export const removePlayer = change((s, id) => {
+	if (isBusy(s, id)) return false;
+	if (s.rounds.some(r => took(r, id))) player(s, id).gone = true;
+	else s.players = s.players.filter(p => p.id !== id);
+});
+export const sortPlayers = change(s => { s.players.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); });
+
+/* ---------- courts ---------- */
+export const courtName = c => `Court ${c.name || c.number}`;
+export const addCourts = change((s, count) => {
+	for (let n = 1; count > 0; n++) {
+		if (s.courts.some(c => !c.gone && c.number === n)) continue;
+		s.courts.push({ id: `c${s.next++}`, number: n });
+		count--;
+	}
+});
+/* A whole number renumbers a court, and anything else names it */
+export const renameCourt = change((s, id, raw) => {
+	const name = tidyName(raw), court = s.courts.find(c => c.id === id), others = s.courts.filter(c => !c.gone && c.id !== id);
+	if (!name || others.some(c => same(String(c.name || c.number), name))) return false;
+	if (!/^[1-9]\d{0,2}$/.test(name)) return void (court.name = name);
+	if (others.some(c => c.number === +name)) return false;
+	court.number = +name;
+	delete court.name;
+});
+export const setCourt = change((s, id, what) => { Object.assign(s.courts.find(c => c.id === id), what); });
+export const setSingles = change((s, singles) => { for (const c of s.courts) c.singles = singles; });
+/* A game cut short doesn't count, so its players go back to resting. One with a score stays. */
+export const removeCourt = change((s, id) => {
+	const round = s.rounds.at(-1), cut = round?.matches.find(m => m.court === id && !m.games.length);
+	if (cut) {
+		round.matches = round.matches.filter(m => m !== cut);
+		round.resting.push(...playing(cut));
+	}
+	if (s.rounds.some(r => r.matches.some(m => m.court === id))) s.courts.find(c => c.id === id).gone = true;
+	else s.courts = s.courts.filter(c => c.id !== id);
+});
+
+/* ---------- rounds ---------- */
+/* The line-ups played on a court. Without a score, that's the pairs as drawn. */
+const lineUpsPlayed = m => (m.games.length ? m.games : [m]);
+
+/* How often each pair has been partners, been opponents and shared a court. Each counts once a round. */
+export function pairings(rounds) {
+	const partners = new Map(), opponents = new Map(), met = new Map();
+	const add = (map, keys) => { for (const key of new Set(keys)) map.set(key, (map.get(key) ?? 0) + 1); };
+	for (const m of rounds.flatMap(r => r.matches)) {
+		const games = lineUpsPlayed(m), all = playing(m);
+		add(partners, games.flatMap(g => [g.a, g.b]).filter(t => t.length === 2).map(t => pairKey(...t)));
+		add(opponents, games.flatMap(g => g.a.flatMap(x => g.b.map(y => pairKey(x, y)))));
+		add(met, all.flatMap((x, i) => all.slice(i + 1).map(y => pairKey(x, y))));
+	}
+	return { partners, opponents, met };
+}
+
+/* What stops the next round being drawn, or '' */
+export function blocked(s) {
+	const courts = openCourts(s);
+	if (!courts.length) return 'Add a court first';
+	const need = Math.min(...courts.map(seats));
+	return active(s).length < need ? `You need at least ${need} players` : '';
+}
+
+const drawRound = (s, seed) => {
+	if (blocked(s)) return false;
+	const rng = seeded(seed), last = s.rounds.length;
+	const people = active(s).map(p => ({ id: p.id, games: games(s, p), off: s.rounds.findLastIndex(r => !onCourt(r, p.id)) + 1 }));
+	const courts = courtsToFill(openCourts(s), people.length), sizes = courts.map(seats);
+	const chosen = choosePlayers(people, sizes.reduce((a, b) => a + b, 0), rng).map(p => p.id);
+	const history = { ...pairings(s.rounds), recent: new Set(last ? pairings(s.rounds.slice(-1)).met.keys() : []) };
+	const order = arrange(chosen, sizes, history, rng, { mode: s.mode, level: id => player(s, id).level ?? 2 });
+	const matches = courts.map((c, i) => {
+		const ids = order.splice(0, sizes[i]), half = sizes[i] / 2;
+		return { court: c.id, a: ids.slice(0, half), b: ids.slice(half), games: [] };
+	});
+	s.rounds.push({ matches, resting: people.map(p => p.id).filter(id => !chosen.includes(id)) });
+	s.timer = timer(s.timer.minutes);
+};
+export const newRound = change(drawRound);
+
+const dropLast = s => {
+	const old = s.rounds.pop();
+	// Anyone who came after it was level with a group that had played it
+	for (const p of active(s)) if (p.credit && !took(old, p.id)) {
+		p.credit = 0;
+		catchUp(s, p);
+	}
+};
+/* Draw the last round again */
+export const redrawRound = change((s, seed) => {
+	if (!s.rounds.length || scored(s.rounds.at(-1))) return false;
+	dropLast(s);
+	return drawRound(s, seed);
+});
+export const deleteRound = change((s, n) => (n === s.rounds.length - 1 ? dropLast(s) : void s.rounds.splice(n, 1)));
+export const clearRounds = change(s => {
+	s.rounds = [];
+	s.players = listed(s);
+	s.courts = s.courts.filter(c => !c.gone);
+	for (const p of s.players) delete p.credit;
+	s.timer = timer(s.timer.minutes);
+});
+
+/* Who is off court in a round. In the last round that includes anyone who has come since. */
+export function bench(s, n) {
+	const round = s.rounds[n], resting = round.resting.filter(id => !player(s, id)?.gone);
+	const late = n === s.rounds.length - 1 ? active(s).map(p => p.id).filter(id => !took(round, id)) : [];
+	return [...resting, ...late];
+}
+
+/* The court a player is on in a round, if it has a score. Its players stay put until the score is cleared. */
+export const locked = (s, n, id) => s.rounds[n].matches.find(m => m.games.length && playing(m).includes(id));
+
+export const swap = change((s, n, x, y) => {
+	const round = s.rounds[n], off = bench(s, n), here = id => onCourt(round, id) || off.includes(id);
+	if (x === y || !here(x) || !here(y) || locked(s, n, x) || locked(s, n, y)) return false;
+	if (off.includes(x) && off.includes(y)) return false;
+	for (const id of [x, y]) if (off.includes(id) && !round.resting.includes(id)) round.resting.push(id);
+	const other = id => (id === x ? y : id === y ? x : id);
+	for (const m of round.matches) {
+		m.a = m.a.map(other);
+		m.b = m.b.map(other);
+	}
+	round.resting = round.resting.map(other);
+});
+/* Pair up a doubles court's players the next of the three ways */
+export const switchPartners = change((s, n, court) => {
+	const m = s.rounds[n].matches.find(q => q.court === court), next = m && lineUps(m)[2];
+	if (!next || m.games.length) return false;
+	Object.assign(m, next);
+});
+
+/* ---------- scores ---------- */
+/* Save game i of a court. Game 1's teams become the court's own. */
+export const saveGame = change((s, n, court, i, game) => {
+	const m = s.rounds[n].matches.find(q => q.court === court);
+	if (!m || i > m.games.length || !isGame(game, m)) return false;
+	m.games[i] = game;
+	if (i === 0) Object.assign(m, { a: game.a, b: game.b });
+});
+export const clearGame = change((s, n, court, i) => { s.rounds[n].matches.find(q => q.court === court).games.splice(i, 1); });
+export const setTarget = change((s, target) => {
+	if (!isTarget(target)) return false;
+	Object.assign(s, { target, winBy: 0 });
+});
+export const setWinBy = change((s, by) => { s.winBy = by; });
+
+/* ---------- timer ---------- */
+/* left is the time on a stopped timer. ends is when a running one reaches zero. */
+export const timeLeft = (t, now = Date.now()) => (t.ends ? Math.max(0, t.ends - now) : t.left);
+export const startTimer = change((s, now = Date.now()) => {
+	const { left } = s.timer;
+	Object.assign(s.timer, { ends: now + (left || s.timer.minutes * 60000) });
+});
+export const pauseTimer = change((s, now = Date.now()) => { Object.assign(s.timer, { left: timeLeft(s.timer, now), ends: 0 }); });
+export const resetTimer = change(s => { s.timer = timer(s.timer.minutes); });
+export const setMinutes = change((s, minutes) => {
+	if (!(Number.isInteger(minutes) && minutes >= 1 && minutes <= 99)) return false;
+	s.timer = timer(minutes);
+});
+export const showLeft = ms => {
+	const seconds = Math.ceil(ms / 1000);
+	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+/* ---------- names ---------- */
+/* What to call everyone in a round. With first names only, people who share one also get an initial,
+   or their full name if that's the same too. */
+export function shortNames(s) {
+	const people = s.players, names = new Map(people.map(p => [p.id, p.name]));
+	if (!s.firstNames) return names;
+	const words = p => p.name.split(' '), first = p => words(p)[0].toLowerCase();
+	const initial = p => (words(p).length > 1 ? `${words(p)[0]} ${words(p).at(-1)[0].toUpperCase()}.` : p.name);
+	const count = (list, of) => list.reduce((m, p) => m.set(of(p), (m.get(of(p)) ?? 0) + 1), new Map());
+	const firsts = count(people, first), initials = count(people, p => initial(p).toLowerCase());
+	for (const p of people) {
+		if (firsts.get(first(p)) === 1) names.set(p.id, words(p)[0]);
+		else if (initials.get(initial(p).toLowerCase()) === 1) names.set(p.id, initial(p));
+	}
+	return names;
+}
