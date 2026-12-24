@@ -1,5 +1,6 @@
 import { $, btn, esc, search, toast } from './ui.js';
 import { combo, lists } from './combo.js';
+import { follow } from './links.js';
 import { app, joining, memberView, organiser, send } from './state.js';
 
 export function joinScreen() {
@@ -31,6 +32,7 @@ async function choose(body) {
 	localStorage.removeItem('view');
 	app.render();
 	toast(`Hi ${app.S.me.name}`);
+	follow();
 }
 
 const go = to => {

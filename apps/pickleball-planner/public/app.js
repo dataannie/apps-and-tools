@@ -9,6 +9,8 @@ import * as sessions from './sessions.js';
 import * as addPlayer from './add-player.js';
 import * as cancel from './cancel.js';
 import * as votes from './votes.js';
+import * as share from './share.js';
+import { follow } from './links.js';
 import * as sessionForm from './session-form.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
@@ -56,6 +58,7 @@ const ACTIONS = {
 	...votes.actions,
 	...addPlayer.actions,
 	...cancel.actions,
+	...share.actions,
 	...sessionForm.actions,
 	...venues.actions,
 	...group.actions,
@@ -83,6 +86,7 @@ async function load() {
 	try {
 		app.S = await api('me');
 		app.render();
+		follow();
 		start();
 	} catch (err) {
 		$('title').textContent = 'Sessions';

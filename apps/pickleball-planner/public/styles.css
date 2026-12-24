@@ -113,6 +113,8 @@ label.tick{font-size:16px;gap:10px}
 .key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:36px;font-size:14px;color:var(--soft)}
 .key span{display:flex;align-items:center;gap:6px}
 .key .circle{width:14px;height:14px;background:none;border:2.5px solid var(--court)}
+.share{gap:8px}
+.share button{padding-inline:8px}
 .switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
 .switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
 .switch .on{background:var(--card);color:var(--ink)}

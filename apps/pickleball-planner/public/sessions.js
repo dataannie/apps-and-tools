@@ -4,11 +4,12 @@ import { removeButton, secondTap } from './form.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, owes, payers, quote, total, unpaid } from './costs.js';
+import { cents, left, plural, spots } from './words.js';
+import { shareButtons } from './share.js';
 import { votePage } from './votes.js';
 import { openSession } from './session-form.js';
 
 const session = id => app.S.sessions.find(s => s.id === id);
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const when = s => `${showDay(s.start)}, <span class="nowrap">${showRange(s)}</span>`;
 const size = s => `${plural(s.hours, 'hr')}, ${plural(s.courts, 'court')}`;
 
@@ -16,7 +17,6 @@ const isMe = p => p.id === app.S.me.id && !p.guest;
 /* This person's own answer: in, pending, out or nothing yet */
 const mine = s => ['players', 'pending', 'out'].find(k => s[k].some(isMe)) ?? (s.late.some(isMe) ? 'out' : '');
 const LABELS = { players: ["You're in", 'yes'], pending: ['Pending'], out: ["You're out"], '': ['RSVP', 'ask'] };
-const cents = c => '$' + (c / 100).toFixed(2);
 export const signedUp = s => ['players', 'pending'].includes(mine(s));
 export const wasIn = s => mine(s) === 'players';
 export const owing = s => s.finalised && unpaid(s).some(p => p.id === app.S.me.id);
@@ -33,9 +33,6 @@ function summary(s) {
 	if (!isPast(s)) return `${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}`;
 	return `${attended(s)}, ${plural(s.players.length, 'player')}${unpaidNote(s)}`;
 }
-
-const left = s => s.limit - s.players.length;
-const spots = s => (left(s) > 0 ? `${plural(left(s), 'spot')} left` : left(s) < 0 ? `${-left(s)} over the limit` : 'Full') + (s.pending.length ? `, ${s.pending.length} pending` : '');
 
 /* Guests are called after their host, with a number if there are several */
 function called(p, s) {
@@ -92,7 +89,7 @@ function page(s) {
 	const approve = (p, i) => (edit && left(s) > 0 ? btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${called(p, s)}`) : '');
 	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
-		${edit ? btn('session', 'Edit', '', s.id) : ''}
+		${shareButtons(edit ? btn('session', 'Edit', 'grow', s.id) : '')}
 		${s.cancelled && organiser() ? btn('restore', 'Restore session') : ''}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add player') : ''}
