@@ -47,6 +47,17 @@ function title(at) {
 	return !app.S.me ? 'Join' : at === 'code' ? 'Use another code' : 'Switch player';
 }
 
+/* On a wide screen the tabs are down the side, as icons only until the pane is opened */
+const paneOpen = () => localStorage.getItem('pane') === 'open';
+function showPane() {
+	document.body.classList.toggle('pane-open', paneOpen());
+	$('pane').setAttribute('aria-expanded', paneOpen());
+}
+function togglePane() {
+	localStorage.setItem('pane', paneOpen() ? 'closed' : 'open');
+	showPane();
+}
+
 app.render = () => {
 	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && !full;
 	// The other tabs need their own data, which switching player clears
@@ -62,8 +73,9 @@ app.render = () => {
 	$('who').textContent = S.me ? S.me.name + (organiser() ? ' (organiser)' : '') : '';
 	$('nav').hidden = !menu;
 	document.body.classList.toggle('menu', menu);
-	$('nav').innerHTML = TABS.slice(0, organiser() ? TABS.length : 2).map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
-		<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${name}</button>`).join('');
+	$('nav').innerHTML = `<button data-a="pane" id="pane" aria-label="Side menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` + TABS.slice(0, organiser() ? TABS.length : 2).map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
+		<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg><span>${name}</span></button>`).join('');
+	showPane();
 	document.body.classList.toggle('full', full);
 	$('app').innerHTML = at ? join.joinScreen() : full ? hostFull.fullScreen() : courts ? host.hostScreen() : SCREENS[app.tab]();
 	if (full) hostFull.fit();
@@ -95,6 +107,7 @@ const ACTIONS = {
 	...statsTable.actions,
 	load,
 	tab: openTab,
+	pane: togglePane,
 };
 const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
 

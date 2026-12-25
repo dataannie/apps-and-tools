@@ -275,7 +275,7 @@ Picking a name is not proof of identity, so a player could change someone else's
 
 ## Build and hosting
 
-The real app is a PWA: it opens from the link and can be added to the home screen. It follows PickleMix's colours, fonts, cards and bottom menu. Players have two tabs in the menu, Sessions and Stats. The clickable prototype is the reference for layout and flow, except its sample data and the sample codes and links on the code screen.
+The real app is a PWA: it opens from the link and can be added to the home screen. It follows PickleMix's colours, fonts, cards and bottom menu. Players have two tabs in the menu, Sessions and Stats. On a wide screen, the menu moves to the left side and shows only icons until it is opened. The clickable prototype is the reference for layout and flow, except its sample data and the sample codes and links on the code screen.
 
 The Google key and the starting value of both codes are hosting secrets, never in the repository. After first use the codes are kept in the database, so organisers can change them in the Group tab. Venue search goes through the app's server, so the Google key never reaches a phone.
 
