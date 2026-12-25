@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { group, join, phone } from './phone.js';
-import { addDays, today } from '../public/dates.js';
+import { tidy } from '../src/tidy.js';
+import { addDays, isTime, oldest, today } from '../public/dates.js';
 
 const day = n => addDays(today(), n);
 
@@ -86,7 +87,19 @@ test('a played session can still have its courts and price corrected', async () 
 	const start = day(-1) + 'T09:00', by = day(-3);
 	await env.DB.prepare('UPDATE sessions SET starts_at = ?, rsvp_by = ?').bind(start, by).run();
 	assert.equal((await jo.post('sessions/save', { ...plan, id: saved, start, by, courts: 1 })).status, 200);
-	assert.equal((await jo.post('sessions/save', { ...plan, id: saved, start: day(-2) + 'T09:00', by })).error, 'Pick a future time');
+	assert.equal((await jo.post('sessions/save', { ...plan, id: saved, start: day(-2) + 'T10:00', by })).status, 200);
+});
+
+test('a past session can be created, back to the oldest date kept', async () => {
+	const { env, jo, plan } = await hall(), sam = await join(env, 'Sam');
+	const start = oldest() + 'T09:00', past = { ...plan, start: isTime(start) ? start : day(-180) + 'T09:00', by: '' };
+	const { saved: id } = await jo.post('sessions/save', past);
+	await jo.post('players/add', { session: id, member: sam.id });
+	const [s] = (await jo.post('sessions/finalise', { session: id, finalised: true })).sessions;
+	assert.deepEqual([s.start, s.players.map(p => p.name), s.finalised], [past.start, ['Jo', 'Sam'], true]);
+	await tidy(env.DB);
+	assert.equal((await jo.me()).sessions.length, 1);
+	assert.equal((await sam.post('sessions/save', past)).status, 403);
 });
 
 test('sessions are listed soonest first', async () => {
@@ -98,7 +111,7 @@ test('sessions are listed soonest first', async () => {
 test('every detail has to make sense', async () => {
 	const { jo, plan } = await hall();
 	for (const x of [
-		{ start: day(-1) + 'T09:00' }, { start: 'soon' }, { start: null }, { venue: 'x' }, { venue: '' }, { courts: 0 }, { courts: 1.5 }, { courts: 21 }, { hours: 1.5 }, { hours: 13 },
+		{ start: day(-190) + 'T09:00', by: '' }, { start: 'soon' }, { start: null }, { venue: 'x' }, { venue: '' }, { courts: 0 }, { courts: 1.5 }, { courts: 21 }, { hours: 1.5 }, { hours: 13 },
 		{ limit: 0 }, { limit: '' }, { limit: 201 }, { rate: '' }, { rate: -1 }, { by: 'soon' }, { by: day(-1) }, { by: day(11) },
 	]) assert.equal((await jo.post('sessions/save', { ...plan, ...x })).status, 400, JSON.stringify(x));
 	assert.equal((await jo.post('sessions/save', { ...plan, id: 'x' })).status, 404);

@@ -1,6 +1,6 @@
 import { btn } from './ui.js';
 import { app, organiser } from './state.js';
-import { addMonths, isPast, monthDays, showDay, showMonth, today } from './dates.js';
+import { addMonths, isPast, monthDays, oldest, showDay, showMonth, today } from './dates.js';
 import { card, owing, wasIn, signedUp } from './sessions.js';
 import { openSession } from './session-form.js';
 import { voteCard } from './votes.js';
@@ -59,7 +59,7 @@ function monthView() {
 		<div class="days">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<small>${d}</small>`).join('')}${'<b></b>'.repeat(gap)}${dates.map(cell).join('')}</div>
 		<div class="ends"><div class="key"><span><i class="circle"></i>Signed up</span><span><i></i>Not signed up</span></div>${month === now.slice(0, 7) ? '' : btn('showToday', 'Today', 'link')}</div></div>
 		<h2>${showDay(day)}</h2>${on.map(x => x.card()).join('') || none('No sessions')}
-		${organiser() && !on.length && day >= now ? btn('sessionOn', 'New session on this day', '', day) : ''}`;
+		${organiser() && !on.length && day >= oldest() ? btn('sessionOn', 'New session on this day', '', day) : ''}`;
 }
 
 const showToday = () => {

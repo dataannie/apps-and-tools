@@ -32,6 +32,8 @@ export const addMonths = (month, n) => {
 	const m = month.slice(0, 4) * 12 + +month.slice(5) - 1 + +n;
 	return `${Math.floor(m / 12)}-${pad((m % 12) + 1)}`;
 };
+/* The earliest date kept. Anything before it is deleted. */
+export const oldest = () => addMonths(today().slice(0, 7), -6) + today().slice(7);
 export const showMonth = month =>
 	new Date(parse(month + '-01')).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 /* The dates in a month, and how many days of the week come before the 1st when weeks start on Monday */
