@@ -1,7 +1,7 @@
 import { $, btn, esc, toast } from './ui.js';
 import { app, organiser, send } from './state.js';
 import { openForm } from './form.js';
-import { isPast, showDay, showTime, today } from './dates.js';
+import { showDay, showTime, today } from './dates.js';
 import { device, forget, mine, offline, show, shown, take } from './host-store.js';
 import { hostRounds, watchRounds } from './host-rounds.js';
 import { courtsTab, playersTab } from './host-setup.js';
@@ -29,7 +29,7 @@ export function hostedPast() {
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);
 	if (h) return btn('hostOpen', `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
-	return organiser() && !s.cancelled && (!isPast(s) || s.start.startsWith(today())) ? btn('hostSession', 'Host this session', '', s.id) : '';
+	return organiser() && !s.cancelled ? btn('hostSession', 'Host this session', '', s.id) : '';
 }
 
 /* ---------- the page ---------- */

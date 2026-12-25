@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, phone } from './phone.js';
-import { guest, session } from './session.js';
+import { day, guest, session } from './session.js';
 import { addScores, newRound, saveGame, setLevel, showRound } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
@@ -30,6 +30,15 @@ test('hosting a session fills in its courts and the players who are in', async (
 	assert.equal(state.courts.length, 2);
 	// Starting it again gives the same one
 	assert.equal((await jo.post('hosted/start', { session: id, device: B })).saved, saved);
+});
+
+test('a past session can be hosted, and its rounds move with its date', async () => {
+	const { jo, plan } = await session(6, []);
+	const past = n => ({ ...plan, start: day(n) + 'T09:00', by: '' });
+	const { saved: id } = await jo.post('sessions/save', past(-30));
+	const { saved, hosted } = await jo.post('hosted/start', { session: id, device: A });
+	assert.deepEqual([hosted[0].id, hosted[0].start], [saved, past(-30).start]);
+	assert.equal((await jo.post('sessions/save', { ...past(-31), id })).hosted[0].start, past(-31).start);
 });
 
 test('an ad hoc session starts empty, and only organisers can host', async () => {

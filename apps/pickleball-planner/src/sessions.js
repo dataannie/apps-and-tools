@@ -75,6 +75,7 @@ export async function saveSession(db, who, body) {
 		...(body.time ? [playersFromVotes(db, String(body.time), limit, id, OPEN)] : []),
 		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
 			WHERE ${OPEN}`).bind(...details),
+		db.prepare('UPDATE hosted SET starts_at = (SELECT starts_at FROM sessions WHERE id = ?1) WHERE session_id = ?1').bind(id),
 		db.prepare("DELETE FROM time_options WHERE session_id IN (SELECT id FROM sessions WHERE id = ? AND status = 'on')").bind(id),
 	]);
 	if (!meta.changes) throw new Oops(409, body.time ? 'That vote is no longer open' : 'Reopen the cost first');
