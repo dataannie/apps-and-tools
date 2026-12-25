@@ -199,7 +199,9 @@ The app is designed for phones first, with the main action on each screen reacha
 - Main buttons are at least 44px tall. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
 - Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the player code, and to everyone in Add other players. Names already in the session show as already signed up.
-- A session's Message, Copy link and Edit buttons sit together in that order. Players see Copy link only.
+- Copy link, Message and Add to calendar share one row on a session, in that order. Players don't see Message.
+- Edit is a text link at the top right of a session or vote, level with its title. Only organisers see it.
+- The RSVP box comes before the player count and cost.
 
 ## Messages and calendar
 
