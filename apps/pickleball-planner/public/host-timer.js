@@ -101,7 +101,7 @@ export const actions = {
 export const forms = {
 	timer: () => {
 		const minutes = Number(values().minutes);
-		if (!Number.isInteger(minutes) || minutes < 1 || minutes > 99) return toast('Use a whole number from 1 to 99');
+		if (!Number.isInteger(minutes) || minutes < 1 || minutes > 99) return toast('Use 1 to 99');
 		commit(setMinutes, minutes);
 		$('form').close();
 	},

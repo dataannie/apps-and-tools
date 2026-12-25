@@ -67,7 +67,7 @@ export const tools = s => {
 	return tool('hostSwap', 'Swap', mode === 'swap') + tool('hostOut', 'Sit out', mode === 'out')
 		+ (isLast(s) ? btn('hostRedraw', armed ? 'Sure?' : 'Shuffle all', armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
 };
-export const hint = () => (mode === 'swap' ? 'Tap two players to swap them.' : mode === 'out' ? 'Tap players to sit out from the next round, or to come back.' : '');
+export const hint = () => (mode === 'swap' ? 'Tap two players' : mode === 'out' ? 'Tap who sits out next round' : '');
 export const nextButton = s => (isLast(s) ? btn('hostNew', 'New round', 'go') : btn('hostLatest', `Go to round ${s.rounds.length}`, 'go'));
 export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').replace('<button', at(s) > 0 ? '<button' : '<button disabled'),
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
@@ -76,7 +76,7 @@ export function hostRounds(s, info) {
 	const end = `${s.rounds.length ? btn('hostClear', clearing ? 'Tap again to clear' : 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting and delete rounds' : 'Delete this session', 'hot')}`;
 	if (!s.rounds.length) {
 		const why = blocked(s);
-		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}.</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
+		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
 	}
 	const index = at(s), [back, on] = turn(s), last = s.rounds.length - 1;
 	return `<div class="card controls"><div class="ends">${back}<h1>Round ${index + 1}</h1>${on}</div>${timerRow(s)}${nextButton(s)}
@@ -164,7 +164,7 @@ export const actions = {
 		const s = mine(), index = at(s);
 		if (mode === 'out') return commit(sitOut, id, !player(s, id).out);
 		const fixed = locked(s, index, id);
-		if (fixed) return toast(`${courtName(s.courts.find(c => c.id === fixed.court))} has a score. Clear it to swap its players.`);
+		if (fixed) return toast(`Clear the score on ${courtName(s.courts.find(c => c.id === fixed.court))} first`);
 		if (!picked || picked === id) {
 			picked = picked ? '' : id;
 			return app.render();
@@ -175,7 +175,7 @@ export const actions = {
 	},
 	hostRedraw: () => {
 		const s = mine();
-		if (scored(s.rounds.at(-1))) return toast('This round has a score. Clear it to shuffle all courts.');
+		if (scored(s.rounds.at(-1))) return toast('Clear the scores first');
 		if (blocked(s)) return toast(blocked(s));
 		if (!twice('redraw')) return;
 		stop();

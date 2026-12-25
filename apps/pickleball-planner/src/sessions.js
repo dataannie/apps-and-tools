@@ -44,12 +44,12 @@ export async function saveSession(db, who, body) {
 	if (!isTime(start) || (start !== old?.starts_at && start < now())) throw new Oops(400, 'Pick a future time');
 	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), old?.venue_id ?? '').first();
 	if (!venue) throw new Oops(400, 'Choose a venue');
-	if (courts === null) throw new Oops(400, 'Courts must be between 1 and 20');
-	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be between 2 and 12');
-	if (limit === null) throw new Oops(400, 'The limit must be a whole number from 1 to 200');
+	if (courts === null) throw new Oops(400, 'Courts must be 1 to 20');
+	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be 2 to 12');
+	if (limit === null) throw new Oops(400, 'The limit must be 1 to 200');
 	if (rate === null) throw new Oops(400, 'Add the price per court hour, up to $1000');
 	if (by && (!isDate(by) || (by !== old?.rsvp_by && by < today()))) throw new Oops(400, 'Pick a future RSVP by date');
-	if (by && by > start.slice(0, 10)) throw new Oops(400, 'The RSVP date must be on or before the session day');
+	if (by && by > start.slice(0, 10)) throw new Oops(400, "The RSVP date can't be after the session");
 
 	const id = old?.id ?? crypto.randomUUID(), notice = !body.time && venue.id === old?.venue_id ? old.notice_hours : known(venue.notice_hours);
 	const details = [venue.id, start, hours, courts, limit, Math.round(rate * 100), notice, by, id];
@@ -76,7 +76,7 @@ export async function saveSession(db, who, body) {
 			WHERE ${OPEN}`).bind(...details),
 		db.prepare("DELETE FROM time_options WHERE session_id IN (SELECT id FROM sessions WHERE id = ? AND status = 'on')").bind(id),
 	]);
-	if (!meta.changes) throw new Oops(409, body.time ? 'That vote is no longer open' : 'Reopen the cost to edit this session');
+	if (!meta.changes) throw new Oops(409, body.time ? 'That vote is no longer open' : 'Reopen the cost first');
 	return id;
 }
 

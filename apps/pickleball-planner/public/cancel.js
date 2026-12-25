@@ -21,8 +21,8 @@ export const actions = {
 	deleteForm: () => {
 		const s = session();
 		openForm('delete', 'Delete session?', `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>
-			<p>Its players and payments are deleted too. This can't be undone.</p>
-			${s.cancelled || isPast(s) ? '' : '<p class="soft">To keep it and tell the group why, cancel it instead.</p>'}`, 'Delete session', { keep: 'Keep', look: 'hot' });
+			<p>This deletes its players and payments. It can't be undone.</p>
+			${s.cancelled || isPast(s) ? '' : '<p class="soft">To keep a record, cancel it instead.</p>'}`, 'Delete session', { keep: 'Keep', look: 'hot' });
 	},
 	reason: text => ($('form').querySelector('[name=reason]').value = text),
 };

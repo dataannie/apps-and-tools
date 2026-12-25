@@ -23,7 +23,7 @@ let editing = {};
 function dropForm(id, path, title, save, done) {
 	editing = { id, path, done };
 	openForm('drop', title, `${box('code', 'New organiser code', '', 'autocomplete="off" autocapitalize="none" maxlength="40"')}
-		<p class="hint">${esc(member(id).name)} knows the current code. Give the new one to the other organisers, who have to enter it.</p>`, save);
+		<p class="hint">Give the new code to the other organisers.</p>`, save);
 }
 
 export const actions = {

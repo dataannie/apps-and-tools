@@ -31,14 +31,13 @@ export function playersTab(s) {
 		return `<li class="${p.out ? 'away' : ''}"><div class="who-row"><div class="about">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span></div>${level}
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
-	const unset = s.mode === 'off' ? 0 : people.filter(p => !p.level).length;
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', `Sort: ${SORTS[sortOf(s)]}`, '', '', `Sorted by ${SORTS[sortOf(s)]}. Change it`)}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
-		<p class="soft small">${{ off: 'Rounds ignore levels.', teams: 'Each court gets two sides that add up to about the same level.', similar: 'People of about the same level share a court.' }[s.mode]}${s.mode === 'off' ? '' : ` Tap Level next to a player to set it, from 1 (lowest) to 3 (highest). Players don't see levels.${unset ? ` ${plural(unset, 'player')} without a level ${unset === 1 ? 'counts' : 'count'} as 2.` : ''}`}</p></div>
-		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only in rounds</label>`;
+		${s.mode === 'off' ? '' : `<p class="soft small">${{ teams: 'Evens out the two sides.', similar: 'Puts similar levels together.' }[s.mode]} 3 is the highest.${people.some(p => !p.level) ? ' No level counts as 2.' : ''}</p>`}</div>
+		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label>`;
 }
 
 let picks = [];
@@ -82,8 +81,8 @@ let editing = '';
 export const actions = {
 	hostAdd: () => {
 		picks = [];
-		openForm('hostAdd', 'Add players', `${combo('host', 'From the group, or a visitor\'s name', true)}<div class="picks" id="picked"></div>
-			<label>Or paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'Or add numbered players (P1, P2...)', '', 'numeric')}`, 'Add');
+		openForm('hostAdd', 'Add players', `${combo('host', 'Member or visitor', true)}<div class="picks" id="picked"></div>
+			<label>Paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'Numbered players (P1, P2...)', '', 'numeric')}`, 'Add');
 	},
 	hostPick: i => {
 		const at = i.indexOf(':'), value = i.slice(at + 1);
@@ -105,7 +104,7 @@ export const actions = {
 	},
 	hostRemove: id => {
 		const s = mine(), { name } = player(s, id);
-		if (isBusy(s, id)) return toast(`${name} is on a court. Swap them off first, or untick them to leave them out of the next round.`);
+		if (isBusy(s, id)) return toast(`${name} is on a court. Swap them off first.`);
 		if (secondTap(id)) commit(removePlayer, id);
 	},
 	hostLevel: id => {
@@ -136,7 +135,7 @@ const saved = () => $('form').close();
 export const forms = {
 	hostAdd: () => {
 		const { names, count } = values(), typed = tidyName($('name').value), n = count.trim() ? Number(count) : 0;
-		if (!Number.isInteger(n) || n < 0 || n > 100) return toast('Add up to 100 numbered players');
+		if (!Number.isInteger(n) || n < 0 || n > 100) return toast('Use 100 or fewer');
 		const people = [...picks, ...(typed ? [known(typed)] : []), ...pasted(names).map(known)];
 		if (!people.length && !n) return toast('Choose a player');
 		closeList();
@@ -162,7 +161,7 @@ export const forms = {
 	},
 	hostTarget: () => {
 		const target = Number(values().target);
-		if (!isTarget(target)) return toast('Use a whole number from 1 to 99');
+		if (!isTarget(target)) return toast('Use 1 to 99');
 		commit(setTarget, target);
 		saved();
 	},

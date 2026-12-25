@@ -156,7 +156,7 @@ export function blocked(s) {
 	const courts = openCourts(s);
 	if (!courts.length) return 'Add a court first';
 	const need = Math.min(...courts.map(seats));
-	return active(s).length < need ? `You need at least ${need} players` : '';
+	return active(s).length < need ? `Add at least ${need} players` : '';
 }
 
 const drawRound = (s, seed) => {

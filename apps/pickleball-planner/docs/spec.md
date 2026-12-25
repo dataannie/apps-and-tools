@@ -149,7 +149,7 @@ The end of the RSVP-by date is the cutoff.
 
 ## Screens
 
-The app is designed for phones first, with the main action on each screen reachable in one tap. Text is kept short: labels and messages say what something does or what to do next, and nothing else. Venue addresses open in Google Maps. The phone's back button closes the top layer (clock or calendar, then form, then session or tab) and leaves the app only from the Sessions list.
+The app is designed for phones first, with the main action on each screen reachable in one tap. Text is kept short: labels and messages say what something does or what to do next, and nothing else. Aim for one short sentence, and leave it out if the screen already makes it clear. Always warn about anything that can't be undone. Venue addresses open in Google Maps. The phone's back button closes the top layer (clock or calendar, then form, then session or tab) and leaves the app only from the Sessions list.
 
 | Screen | Shows | Actions |
 | --- | --- | --- |

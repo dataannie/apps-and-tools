@@ -130,7 +130,7 @@ test('without an RSVP date nobody is late, and the cost can be finalised after t
 	await say(sam, 'out');
 	assert.deepEqual((await now()).late, []);
 	await say(sam, 'in');
-	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).error, 'Finalise the cost once the session is over');
+	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).error, 'Finalise after the session');
 	await env.DB.prepare('UPDATE sessions SET starts_at = ?').bind(day(-1) + 'T09:00').run();
 	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).sessions[0].finalised, true);
 });

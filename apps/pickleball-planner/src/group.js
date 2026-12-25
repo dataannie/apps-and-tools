@@ -89,7 +89,7 @@ export async function changeCode(db, env, who, { which, code }) {
 async function dropOrganiser(db, env, who, id, update, code) {
 	if (code === undefined) throw new Oops(409, 'Add a new organiser code');
 	const { value, set } = await newCode(db, env, 'organiser', code);
-	if (sameCode(value, set.organiser)) throw new Oops(409, 'Use a different code from the current one');
+	if (sameCode(value, set.organiser)) throw new Oops(409, 'Use a new code');
 	const [{ meta }] = await db.batch([
 		saveCode(db, 'organiser', value, `AND EXISTS (SELECT 1 FROM members WHERE id = ?4 AND organiser = 1 AND removed = 0)
 			AND (SELECT COUNT(*) FROM members WHERE organiser = 1 AND removed = 0) > 1`, id),
