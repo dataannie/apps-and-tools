@@ -10,7 +10,6 @@ import { TARGETS, isTarget, winBy } from './scores.js';
 /* The Players and Courts tabs. Changes count from the next round. */
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const choice = (action, i, text, on, label = text) => `<button type="button" data-a="${action}" data-i="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${label}">${text}</button>`;
-const levelName = level => `level ${level}`;
 
 /* ---------- players ---------- */
 /* People who are In on the planner session but not listed here */
@@ -28,9 +27,9 @@ export function playersTab(s) {
 	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
 	const row = p => {
 		const name = esc(p.name);
-		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span>
-			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div>
-			${s.mode === 'off' ? '' : `<div class="choices levels" role="group" aria-label="${name}'s level">${LEVELS.map(l => `<button type="button" data-a="hostLevel" data-i="${esc(p.id)}:${l}" class="${p.level === l ? 'on' : ''}" aria-pressed="${p.level === l}" aria-label="${name}, ${levelName(l)}">${l}</button>`).join('')}</div>`}</li>`;
+		const level = s.mode === 'off' ? '' : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? 'on' : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
+		return `<li class="${p.out ? 'away' : ''}"><div class="who-row"><div class="about">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span></div>${level}
+			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
 	const unset = s.mode === 'off' ? 0 : people.filter(p => !p.level).length;
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
@@ -38,7 +37,7 @@ export function playersTab(s) {
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', `Sort: ${SORTS[sortOf(s)]}`, '', '', `Sorted by ${SORTS[sortOf(s)]}. Change it`)}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
-		<p class="soft small">${{ off: 'Rounds ignore levels.', teams: 'Each court gets two sides that add up to about the same level.', similar: 'People of about the same level share a court.' }[s.mode]}${s.mode === 'off' ? '' : ` 1 is the lowest and 3 the highest. Players don't see levels.${unset ? ` ${plural(unset, 'player')} without a level ${unset === 1 ? 'counts' : 'count'} as 2.` : ''}`}</p></div>
+		<p class="soft small">${{ off: 'Rounds ignore levels.', teams: 'Each court gets two sides that add up to about the same level.', similar: 'People of about the same level share a court.' }[s.mode]}${s.mode === 'off' ? '' : ` Tap Level next to a player to set it, from 1 (lowest) to 3 (highest). Players don't see levels.${unset ? ` ${plural(unset, 'player')} without a level ${unset === 1 ? 'counts' : 'count'} as 2.` : ''}`}</p></div>
 		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only in rounds</label>`;
 }
 
@@ -109,11 +108,10 @@ export const actions = {
 		if (isBusy(s, id)) return toast(`${name} is on a court. Swap them off first, or untick them to leave them out of the next round.`);
 		if (secondTap(id)) commit(removePlayer, id);
 	},
-	hostLevel: i => {
-		const at = i.lastIndexOf(':'), id = i.slice(0, at), level = +i.slice(at + 1);
-		// Tapping it again takes the level off
-		commit(setLevel, id, player(mine(), id).level === level ? undefined : level);
-		document.querySelector(`[data-a="hostLevel"][data-i="${CSS.escape(i)}"]`)?.focus({ preventScroll: true });
+	hostLevel: id => {
+		// No level, 1, 2, 3, then no level again
+		commit(setLevel, id, [undefined, ...LEVELS][((player(mine(), id).level ?? 0) + 1) % (LEVELS.length + 1)]);
+		document.querySelector(`[data-a="hostLevel"][data-i="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 	},
 	hostMode: mode => commit(setMode, mode),
 	hostAllIn: () => commit(sitAllOut, false),
