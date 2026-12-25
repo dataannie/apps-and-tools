@@ -1,0 +1,103 @@
+import { $, btn, esc, toast } from './ui.js';
+import { openForm, redraw } from './form.js';
+import { addScore, shown } from './host-store.js';
+import { me } from './host-rounds.js';
+import { courtName, shortNames } from './rounds.js';
+import { MOST_POINTS, lineUpOf, lineUps, loserKeeps, losingScore, winner } from './scores.js';
+
+/* The form for a player to add or change the score of a game they played.
+   at is the round, court and game, with was as the saved game being changed. line is which of the three line-ups played.
+   won is 'me', 'them' or 'tie'. top and low are the winners' and losers' points, with low null until it's picked.
+   other is whether the winners' points can be changed. */
+let at = null, line = 0, won = '', top = 0, low = null, other = false;
+
+const state = () => shown()?.state;
+const match = () => state()?.rounds[at.round]?.matches.find(m => m.court === at.court);
+const ready = () => won && low !== null;
+/* My team first, then the other one */
+function teams() {
+	const { a, b } = lineUps(match())[line], mine = me(state());
+	return (a.includes(mine) ? [a, b] : [b, a]).map(ids => [...ids].sort((x, y) => (y === mine) - (x === mine)));
+}
+
+function open(round, i, court) {
+	at = { round, court, i };
+	const m = match(), was = m.games[i], from = was ?? m.games[i - 1];
+	at.was = was;
+	line = from ? Math.max(0, lineUpOf(from, m)) : 0;
+	const side = was && winner(was), mine = was && (was.a.includes(me(state())) ? 'a' : 'b');
+	won = !was ? '' : !side ? 'tie' : side === mine ? 'me' : 'them';
+	top = was ? Math.max(...was.score) : state().target;
+	low = was ? Math.min(...was.score) : null;
+	other = top !== state().target;
+}
+
+const choice = (action, i, text, on) => `<button type="button" data-a="${action}" data-i="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${text}</button>`;
+const pad = (label, from, to, text) => `<div class="pad by" role="group" aria-label="${label}">${Array.from({ length: from - to + 1 }, (_, i) => from - i).map(p => choice('myLow', p, text(p), low === p)).join('')}</div>`;
+
+function show() {
+	const s = state(), m = s && match();
+	if (!m) return $('form').close();
+	const names = shortNames(s), [us, them] = teams().map(ids => ids.map(id => (id === me(s) ? 'You' : esc(names.get(id) ?? '?'))).join(' &amp; '));
+	const court = s.courts.find(c => c.id === at.court) ?? { number: '?' }, fixed = losingScore(s, top);
+	const step = other ? `<div class="winner"><span class="label">Winners' score</span>${btn('myTop', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('myTop', '+', '', 1, 'One more')}</div>` : '';
+	const scores = won === 'tie' ? `<p><b>What was the score?</b></p>${pad('Score', Math.max(s.target, low ?? 0), 0, p => `${p}-${p}`)}`
+		: won ? `<p><b>By how much?</b></p>${step}${pad('Score', fixed ?? top - 1, fixed ?? 0, p => `${top}-${p}`)}${other ? '' : btn('myOther', 'Different score', 'link')}` : '';
+	openForm('myScore', `${esc(courtName(court))}, round ${at.round + 1}${at.i || m.games.length > 1 ? `, game ${at.i + 1}` : ''}`, `<div class="ends"><p>${us}<br><span class="soft">against</span> ${them}</p>${m.a.length === 2 ? btn('myPartners', 'Switch partners', 'small-btn') : ''}</div>
+		<p><b>Who won?</b></p><div class="pair won-by">${choice('myWon', 'me', 'I won', won === 'me')}${choice('myWon', 'them', 'I lost', won === 'them')}</div>
+		${won === 'tie' ? '' : btn('myWon', 'It was a tie', 'link', 'tie')}${scores}`, ready() ? `Save ${won === 'tie' ? low : top}-${low}` : 'Save');
+}
+const draw = () => redraw(show);
+
+export const actions = {
+	/* key is the round, game and court */
+	myScore: key => {
+		const [round, i, ...court] = key.split(':');
+		open(+round, +i, court.join(':'));
+		show();
+	},
+	myWon: which => {
+		// Going to or from a tie starts the score again. Swapping the winner keeps it.
+		if (!won || (which === 'tie') !== (won === 'tie')) {
+			top = state().target;
+			low = null;
+			other = false;
+		}
+		won = which;
+		draw();
+	},
+	myLow: p => {
+		low = +p;
+		draw();
+	},
+	myOther: () => {
+		other = true;
+		draw();
+	},
+	myTop: by => {
+		top = Math.min(MOST_POINTS, Math.max(1, top + +by));
+		low = loserKeeps(state(), top, low);
+		draw();
+	},
+	myPartners: () => {
+		line = (line + 1) % 3;
+		draw();
+	},
+};
+
+let sending = false;
+export const forms = {
+	myScore: async () => {
+		if (sending) return;
+		if (!match()) {
+			toast('That round has changed');
+			return $('form').close();
+		}
+		if (!ready()) return toast(won ? 'Pick the score' : 'Pick who won');
+		sending = true;
+		const { a, b } = lineUps(match())[line], high = won === 'tie' ? low : top, aWon = (won === 'me') === a.includes(me(state()));
+		const saved = await addScore(at.round, at.court, at.i, { a, b, score: aWon ? [high, low] : [low, high], was: at.was });
+		sending = false;
+		if (saved) $('form').close();
+	},
+};

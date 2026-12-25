@@ -18,7 +18,7 @@ export async function saveVenue(db, body) {
 	const name = text(body.name, 60), address = text(body.address, 120), rate = number(body.rate, 1000), notice = blank(body.notice) ? UNKNOWN : number(body.notice, 720);
 	if (!name || !address) throw new Oops(400, 'Add a venue name and address');
 	if (rate === null) throw new Oops(400, 'Add the price per court hour, up to $1000');
-	if (notice === null) throw new Oops(400, 'The cancellation notice can be up to 720 hours');
+	if (notice === null) throw new Oops(400, 'Notice can be up to 720 hours');
 	const cents = Math.round(rate * 100);
 	if (!body.id) {
 		const id = crypto.randomUUID();

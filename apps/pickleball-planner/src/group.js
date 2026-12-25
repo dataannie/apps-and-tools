@@ -8,8 +8,8 @@ export function needOrganiser(who) {
 	if (who.role !== 'organiser' || !who.me) throw new Oops(403, 'Only organisers can do that');
 }
 
-/* Everyone's name, for adding players */
-export const members = async db => (await db.prepare('SELECT id, name FROM members WHERE removed = 0').all()).results;
+/* Everyone's name, for adding players. Only organisers get skill levels. */
+export const members = async (db, organiser) => (await db.prepare(`SELECT id, name${organiser ? ', level' : ''} FROM members WHERE removed = 0`).all()).results;
 
 /* What the Group tab shows. Only ever sent to organisers. */
 export async function group(db, env) {
@@ -21,7 +21,7 @@ export async function group(db, env) {
 export async function addMember(db, name) {
 	const id = crypto.randomUUID();
 	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, name) VALUES (?, ?)').bind(id, cleanName(name)).run();
-	if (!meta.changes) throw new Oops(409, 'That name is already taken');
+	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 	return id;
 }
 
@@ -34,7 +34,7 @@ const listed = async (db, id) => {
 export async function renameMember(db, { id, name }) {
 	await listed(db, id);
 	const { meta } = await db.prepare('UPDATE OR IGNORE members SET name = ? WHERE id = ?').bind(cleanName(name), String(id)).run();
-	if (!meta.changes) throw new Oops(409, 'That name is already taken');
+	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 }
 
 /* The count is part of each write, so two organisers can't remove each other at the same moment */
@@ -89,7 +89,7 @@ export async function changeCode(db, env, who, { which, code }) {
 async function dropOrganiser(db, env, who, id, update, code) {
 	if (code === undefined) throw new Oops(409, 'Add a new organiser code');
 	const { value, set } = await newCode(db, env, 'organiser', code);
-	if (sameCode(value, set.organiser)) throw new Oops(409, 'Use a different code from the current one');
+	if (sameCode(value, set.organiser)) throw new Oops(409, 'Use a new code');
 	const [{ meta }] = await db.batch([
 		saveCode(db, 'organiser', value, `AND EXISTS (SELECT 1 FROM members WHERE id = ?4 AND organiser = 1 AND removed = 0)
 			AND (SELECT COUNT(*) FROM members WHERE organiser = 1 AND removed = 0) > 1`, id),

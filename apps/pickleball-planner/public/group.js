@@ -10,8 +10,8 @@ export function groupScreen() {
 	const { codes, members } = app.S.group;
 	const code = (which, label) => `<li><span>${label}: <b>${esc(codes[which])}</b></span>${btn('code', 'Change', 'link', which, `Change ${label.toLowerCase()} code`)}</li>`;
 	const remove = m => (m.id === app.S.me.id ? '<span class="x"></span>' : removeButton('remove', m.id, m.name));
-	return `<div class="card"><h2>Codes</h2><ul>${code('member', 'Member')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
-		<div class="card"><h2>Members (${members.length})</h2>${btn('member', 'Add a member', 'go')}
+	return `<div class="card"><h2>Codes</h2><ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
+		<div class="card"><h2>Players (${members.length})</h2>${btn('member', 'Add a player', 'go')}
 		<ul>${[...members].sort(byName).map(m => `<li>${btn('member', esc(m.name), 'rename', m.id, `Rename ${m.name}`)}
 			<label class="tick"><input type="checkbox" data-organiser="${esc(m.id)}" ${m.organiser ? 'checked' : ''}>Organiser</label>${remove(m)}</li>`).join('')}</ul></div>`;
 }
@@ -23,7 +23,7 @@ let editing = {};
 function dropForm(id, path, title, save, done) {
 	editing = { id, path, done };
 	openForm('drop', title, `${box('code', 'New organiser code', '', 'autocomplete="off" autocapitalize="none" maxlength="40"')}
-		<p class="hint">${esc(member(id).name)} knows the current code. Give the new one to the other organisers, who have to enter it.</p>`, save);
+		<p class="hint">Give the new code to the other organisers.</p>`, save);
 }
 
 export const actions = {
@@ -31,11 +31,11 @@ export const actions = {
 	invite: () => copy(`Join our pickleball group: ${location.origin}\nCode: ${app.S.group.codes.member}`, 'Invite copied'),
 	member: id => {
 		editing = { id };
-		openForm('member', id ? 'Rename member' : 'Add a member', box('name', 'First name or nickname', id ? member(id).name : '', 'autocomplete="off" maxlength="24"'));
+		openForm('member', id ? 'Rename player' : 'Add a player', box('name', 'First name or nickname', id ? member(id).name : '', 'autocomplete="off" maxlength="24"'));
 	},
 	code: which => {
 		editing = { which };
-		openForm('newcode', `Change ${which} code`, box('code', 'Code', app.S.group.codes[which], 'autocomplete="off" autocapitalize="none" maxlength="40"'), 'Change code');
+		openForm('newcode', `Change ${which === 'member' ? 'player' : which} code`, box('code', 'Code', app.S.group.codes[which], 'autocomplete="off" autocapitalize="none" maxlength="40"'), 'Change code');
 	},
 	remove: async id => {
 		const { name, organiser } = member(id);
@@ -66,7 +66,7 @@ document.addEventListener('change', async e => {
 	if (!organiser && id !== app.S.me.id) {
 		// The tick stays until the new code is saved
 		e.target.checked = true;
-		return dropForm(id, 'members/organiser', `Make ${esc(name)} a member`, 'Save', `${name} is no longer an organiser`);
+		return dropForm(id, 'members/organiser', `Make ${esc(name)} a player`, 'Save', `${name} is no longer an organiser`);
 	}
 	if (await send('members/organiser', { id, organiser })) toast(`${name} is ${organiser ? 'now' : 'no longer'} an organiser`);
 	if (!app.S.group) app.tab = 'sessions';

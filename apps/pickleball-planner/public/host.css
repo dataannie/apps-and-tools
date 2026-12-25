@@ -1,0 +1,154 @@
+/* Host mode: running the rounds, what players see, and full screen */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button:disabled{opacity:.4;cursor:default}
+.note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
+.three{grid-template-columns:repeat(3,1fr)}
+.spot{gap:0;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
+.spot .big{font:400 36px/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
+.where{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px}
+.where>*{min-width:0;overflow-wrap:anywhere}
+.spot.rest{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
+.list{padding:0;gap:0;overflow:hidden}
+.head{padding:10px 16px}
+/* The current round */
+.now{border-color:var(--court);box-shadow:0 0 0 1px var(--court)}
+.court{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);line-height:1.45}
+.list>.court:first-child{border-top:0}
+.number-of{min-width:28px;max-width:76px;font-size:22px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--court);text-align:center;overflow-wrap:anywhere}
+.number-of.named{font-size:14px;line-height:1.25;letter-spacing:0}
+/* With a named court in the list, every row leaves the same room, so the players line up */
+.list:has(.named) .number-of{width:66px}
+.sides{display:grid;justify-items:start}
+.sides .link{margin:-3px 0}
+.side{overflow-wrap:anywhere}
+.won{font-weight:700}
+.mine{background:#EEF5A8}
+.does{display:flex;gap:8px;align-items:center}
+.does button{padding:8px 10px}
+.plain{color:var(--soft)}
+.points{display:grid;text-align:right;font-weight:400;min-width:28px}
+button.points{border:0;background:transparent;padding:0 8px;margin-right:-8px;text-decoration:underline dotted;text-underline-offset:4px}
+/* Each score shares a row with its team, whatever is below the names and however long they are */
+.court:has(.points){grid-template-rows:repeat(4,auto);row-gap:0}
+.court:has(.points) :is(.sides,.does,.points){display:grid;grid-template-rows:subgrid;grid-row:1/3;row-gap:0;align-items:center}
+.court:has(.points) .sides{grid-row:1/5}
+.court:has(.points) .number-of{grid-row:1/3}
+.rest{padding:10px 16px;border-top:1px solid var(--line);background:#F4F1E8}
+.rest.mine{background:#EEF5A8}
+.name{min-height:40px;margin:2px 6px 2px 0;padding:6px 12px}
+.away .rename,.name.away{text-decoration:line-through;color:var(--soft)}
+button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px}
+.icon{flex:none;width:1.2em;height:1.2em}
+.group{display:flex;align-items:center;gap:6px}
+.group h1{white-space:nowrap}
+.group [data-a=hostTurn]{min-width:30px;padding:6px 0}
+.clock{font:700 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:80px;font-variant-numeric:tabular-nums}
+.tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+/* The host's controls. Every row uses the same four columns, and the round takes two of them. */
+.controls{background:#DCEBE2;border-color:#C6DBCF;padding:10px;gap:8px}
+.controls button{min-height:40px;padding:4px 2px}
+.run,.timer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center}
+.timer{grid-template-columns:repeat(4,minmax(0,1fr))}
+.run .group{justify-content:space-between;gap:0}
+.controls h1,.controls .clock{font:700 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);min-width:0;text-align:center}
+.controls .clock.hot{color:var(--hot)}
+.controls .tools{grid-auto-columns:minmax(0,1fr);gap:6px}
+.controls .tools button{padding:4px 0}
+.timer [data-a=timerSet],.controls .tools button{font-size:14px;font-weight:400;line-height:1.2;letter-spacing:-.02em}
+@media(max-width:360px){
+	.controls h1,.controls .clock{font-size:16px}
+	.court{column-gap:8px;padding:10px}
+	.list:has(.named) .number-of{width:52px}
+	/* The round above has this button too */
+	details .court .plain{display:none}
+}
+.tools button{padding:8px 4px}
+.armed:not(.x){background:var(--hot);border-color:var(--hot);color:#fff}
+.people li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:2px 0}
+.who-row{display:flex;align-items:center;gap:6px}
+.who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
+.scoring{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(43px,1fr) 13px repeat(2,minmax(0,1fr));gap:4px 6px}
+.scoring span{font-size:14px;grid-column:1/5}
+.scoring i{grid-area:1/5/3/6;justify-self:center;width:1px;background:#B9CCC2}
+.scoring i+span{grid-column:6/8}
+.scoring button{padding:0}
+.tick.only{min-width:44px;justify-content:center}
+.small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
+.level{width:56px;flex:none;min-height:36px;padding:0;color:var(--soft)}
+.level:is(.l1,.l2,.l3){border-color:transparent;color:var(--ink);font-size:16px;font-weight:700}
+.level.l1{background:#C8DDF5}
+.level.l2{background:#F6E0A0}
+.level.l3{background:#F3C9CF}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}
+.team.a{background:#C8DDF6;border-color:#7FA9DC}
+.team.b{background:#F7E1A0;border-color:#D4AC45}
+.teams .team{overflow-wrap:anywhere;padding:10px 6px}
+.teams .chosen{outline:3px solid var(--ink);outline-offset:2px}
+.team small{display:block;font-size:14px;font-weight:400}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:210px;overflow:auto}
+.pad button{padding:0}
+.pad.by{grid-template-columns:repeat(4,1fr);max-height:300px}
+.won-by button{min-height:56px}
+.won-by~.link{justify-self:start}
+.winner{display:flex;align-items:center;gap:8px}
+.winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px}
+
+/* The Stats tab */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.tiles div{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center}
+.tiles dt{font-size:14px;line-height:1.25;color:var(--soft)}
+.tiles dd{margin:0;font-size:22px;font-weight:700;line-height:1.25;color:var(--court)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+thead th{font-size:14px;font-weight:400;line-height:1.25;color:var(--soft);padding:0 0 4px 8px}
+thead button{border:0;background:transparent;min-height:36px;padding:0;font-size:14px;font-weight:400;white-space:nowrap}
+.by,thead .by{color:var(--court);font-weight:700}
+td,tbody th{padding:6px 0 6px 8px;border-top:1px solid var(--line)}
+td,thead th{text-align:right;white-space:nowrap}
+tbody th{font-weight:400;text-align:left;overflow-wrap:anywhere}
+table :is(th,td):first-child,.ranks th:nth-child(2){text-align:left}
+table :is(th,td):first-child{padding-left:0}
+.up{color:var(--court)}
+.place{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.place.top{background:#E3ECE6;font-weight:700}
+.place.first{background:var(--ball);color:var(--ball-dark);font-weight:700}
+@media(max-width:360px){thead th,td,tbody th{padding-left:4px}}
+
+/* Full screen */
+.full{padding-left:0!important}
+.full header,.full #test{display:none}
+.full main{max-width:none;padding:0;display:block}
+#full{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;gap:clamp(4px,1vmin,10px);background:var(--bg);touch-action:manipulation;
+	padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#full .top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:6px clamp(6px,2vmin,24px)}
+#full .group{min-height:44px}
+#full .group:last-child{justify-self:end}
+#full .top button{min-height:clamp(44px,6vmin,64px);min-width:44px;padding:6px 10px;font-size:clamp(15px,2.2vmin,24px)}
+#full .top [data-a=hostTurn]{min-width:30px;padding:6px 0}
+#full .middle{display:grid;justify-items:center}
+#full .middle button{padding:6px 18px}
+#full h1{font-size:clamp(34px,9.5vmin,100px);line-height:1;white-space:nowrap}
+#full .clock{font-size:clamp(28px,7.6vmin,80px);white-space:nowrap}
+#full h1.wait{font-size:clamp(28px,6vmin,72px);white-space:normal}
+#full .bar{display:flex;flex-wrap:wrap;gap:6px}
+#full .bar button{flex:1 1 auto;padding:8px 6px;font-size:clamp(14px,2vmin,18px)}
+@media(max-width:640px){
+	#full .top{grid-template-columns:minmax(0,max-content) minmax(66px,1fr) max-content}
+	#full.hosting .middle{grid-column:2/4}
+	#full.hosting .middle button{width:100%;padding:6px}
+	#full.hosting .group:last-child{grid-column:1/4;justify-self:stretch}
+	#full.hosting .group:last-child button{flex:1 1 auto;white-space:nowrap}
+}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;grid-template-columns:repeat(var(--across,1),minmax(0,1fr));grid-auto-rows:max(84px,calc((100% - (var(--down,1) - 1)*8px)/var(--down,1)))}
+.grid article{display:flex;flex-direction:column;min-height:0;background:var(--court);border-radius:16px;padding:0 5px 5px;overflow:hidden}
+.grid h2{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:8px;color:#fff;font:400 clamp(20px,4.6vmin,46px)/1.25 "Bebas Neue",Impact,sans-serif;letter-spacing:.05em;padding:3px 6px}
+.grid h2 button{justify-self:start;min-height:36px;padding:4px 12px;border:0;background:#ffffff2e;color:#fff;font:700 clamp(14px,2.2vmin,20px) Inter,system-ui,sans-serif;letter-spacing:0}
+.grid h2>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid h2>:last-child{justify-self:end}
+.grid .points{font-size:1em}
+.grid .sides{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;justify-items:stretch;border-radius:12px;overflow:hidden}
+.grid .team{container-type:size;display:grid;place-items:center;min-height:0;font-weight:700;border:0 solid #C98A00}
+.grid .team.won{border-width:4px;border-radius:12px}
+.grid .team>span{font-size:min(calc(92cqw/var(--widest,12)),62cqh);line-height:1.1;white-space:nowrap}
+.grid .team .name{font-size:max(16px,.6em);min-height:0;padding:.15em .5em;margin:0 .15em}
+.off{background:#E7E1D2;border-radius:12px;padding:6px 14px;font-weight:700;font-size:clamp(20px,4.6vmin,46px);line-height:1.35}
+.off>span{font-weight:400;color:#5B4E33;margin-right:8px}

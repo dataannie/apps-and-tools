@@ -75,7 +75,7 @@ test('a finalised session cannot be edited', async () => {
 	const { saved } = await jo.post('sessions/save', plan);
 	await env.DB.prepare('UPDATE sessions SET finalised = 1').run();
 	const r = await jo.post('sessions/save', { ...plan, id: saved, courts: 5 });
-	assert.equal(r.error, 'Reopen the cost to edit this session');
+	assert.equal(r.error, 'Reopen the cost first');
 	assert.equal((await jo.me()).sessions[0].courts, 2);
 	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM changes').first()).n, 1);
 });

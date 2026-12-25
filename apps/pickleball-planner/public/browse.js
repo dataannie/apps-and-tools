@@ -4,31 +4,33 @@ import { addMonths, isPast, monthDays, showDay, showMonth, today } from './dates
 import { card, owing, wasIn, signedUp } from './sessions.js';
 import { openSession } from './session-form.js';
 import { voteCard } from './votes.js';
+import { hostedNow, hostedPast } from './host.js';
 
 /* The Sessions tab, as a list or a month. day is the date picked in the month. */
-let view = 'list', filter = 'on', month = today().slice(0, 7), day = today();
+let view = 'list', filter = 'attended', month = today().slice(0, 7), day = today();
 
 const FILTERS = {
-	on: ['Not cancelled', s => !s.cancelled || owing(s)],
-	attended: ['Attended', s => !s.cancelled && wasIn(s)],
-	missed: ['Not attended', s => !s.cancelled && !wasIn(s)],
-	cancelled: ['Cancelled', s => s.cancelled],
 	all: ['All', () => true],
+	// The list starts here, so it always includes a session the person owes for
+	attended: ['Attended', s => (!s.cancelled && wasIn(s)) || owing(s)],
+	missed: ['Not attended', s => !s.cancelled && !wasIn(s)],
+	on: ['Not cancelled', s => !s.cancelled || owing(s)],
+	cancelled: ['Cancelled', s => s.cancelled],
 };
 const none = text => `<p class="soft">${text}</p>`;
 
 export function browseScreen() {
 	const choice = (id, text) => `<button type="button" data-a="show" data-i="${id}" class="${view === id ? 'on' : ''}" aria-pressed="${view === id}">${text}</button>`;
-	return `<div class="stack">${organiser() ? btn('session', 'New session', 'go') : ''}
+	return `<div class="stack">${organiser() ? `<div class="share">${btn('session', 'New session', 'go')}${btn('hostAdHoc', 'Host ad hoc session')}</div>` : ''}
 		<div class="switch" role="group" aria-label="View">${choice('list', 'List')}${choice('month', 'Calendar')}</div>${view === 'list' ? list() : monthView()}</div>`;
 }
 
 function list() {
 	const { sessions, votes } = app.S, past = sessions.filter(isPast).reverse(), next = sessions.filter(s => !isPast(s));
 	const options = Object.entries(FILTERS).map(([id, [name]]) => `<option value="${id}" ${filter === id ? 'selected' : ''}>${name}</option>`).join('');
-	return `<h2>Upcoming</h2>${next.map(card).join('') || none('No sessions yet')}
+	return `${hostedNow()}<h2>Upcoming</h2>${next.map(card).join('') || none('No sessions yet')}
 		${votes.length ? `<h2>Vote on a time</h2>${votes.map(voteCard).join('')}` : ''}
-		${past.length ? `<div class="ends"><h2>Past</h2><select id="filter" aria-label="Show past sessions">${options}</select></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('None')}` : ''}`;
+		${past.length ? `<div class="ends"><h2>Past</h2><span class="arrow"><select id="filter" aria-label="Show past sessions">${options}</select></span></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('No sessions')}` : ''}${hostedPast()}`;
 }
 
 /* What is on each date, as { card, date, state }. state is mine, open or cancelled. */
@@ -53,7 +55,7 @@ function monthView() {
 			aria-label="${[showDay(d), d === now && 'today', ...says].filter(Boolean).join(', ')}"><span class="number ${ring}">${+d.slice(8)}</span>
 			<span class="dots">${others.slice(0, 3).map(x => `<i class="${x.state === 'cancelled' ? 'cancelled' : x.past ? 'past' : ''}"></i>`).join('')}</span></button>`;
 	};
-	return `<div class="month big"><div class="top">${btn('turn', '&lsaquo;', '', -1, 'Previous month')}<span>${showMonth(month)}</span>${btn('turn', '&rsaquo;', '', 1, 'Next month')}</div>
+	return `<div class="month big"><div class="top">${btn('turn', '&lsaquo;', '', -1, 'Previous month')}<h2>${showMonth(month)}</h2>${btn('turn', '&rsaquo;', '', 1, 'Next month')}</div>
 		<div class="days">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<small>${d}</small>`).join('')}${'<b></b>'.repeat(gap)}${dates.map(cell).join('')}</div>
 		<div class="ends"><div class="key"><span><i class="circle"></i>Signed up</span><span><i></i>Not signed up</span></div>${month === now.slice(0, 7) ? '' : btn('showToday', 'Today', 'link')}</div></div>
 		<h2>${showDay(day)}</h2>${on.map(x => x.card()).join('') || none('No sessions')}

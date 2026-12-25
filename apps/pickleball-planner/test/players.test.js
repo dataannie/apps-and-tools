@@ -45,7 +45,7 @@ test('anyone can add someone new, who joins the group too', async () => {
 	const { id, jo, members: [sam], now } = await session(4, ['Sam']);
 	assert.equal((await add(sam, id, { name: 'Max' })).saved, 'in');
 	assert.equal((await add(jo, id, { name: ' Lee ' })).saved, 'in');
-	assert.equal((await add(jo, id, { name: 'sam' })).error, 'That name is already taken');
+	assert.equal((await add(jo, id, { name: 'sam' })).error, 'That name is already listed');
 	assert.deepEqual((await now()).in, ['Max', 'Lee']);
 	assert.ok((await sam.me()).names.some(n => n.name === 'Lee'));
 });

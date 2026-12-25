@@ -16,13 +16,13 @@ export const actions = {
 		openForm('cancel', `Cancel ${what}?`, `${s ? `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>` : ''}
 			${tooLate ? '<label class="tick"><input type="checkbox" name="split">Still split the court cost</label>' : ''}
 			${box('reason', 'Reason (optional)', '', 'autocomplete="off" maxlength="80"')}
-			<div class="picks">${REASONS.map(r => btn('reason', r, '', r)).join('')}</div>`, `Cancel ${what}`, { keep: 'Keep', look: 'hot' });
+			<div class="choices">${REASONS.map(r => btn('reason', r, '', r)).join('')}</div>`, `Cancel ${what}`, { keep: 'Keep', look: 'hot' });
 	},
 	deleteForm: () => {
 		const s = session();
 		openForm('delete', 'Delete session?', `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>
-			<p>Its players and payments are deleted too. This can't be undone.</p>
-			${s.cancelled || isPast(s) ? '' : '<p class="soft">To keep it and tell the group why, cancel it instead.</p>'}`, 'Delete session', { keep: 'Keep', look: 'hot' });
+			<p>This deletes its players and payments. It can't be undone.</p>
+			${s.cancelled || isPast(s) ? '' : '<p class="soft">To keep a record, cancel it instead.</p>'}`, 'Delete session', { keep: 'Keep', look: 'hot' });
 	},
 	reason: text => ($('form').querySelector('[name=reason]').value = text),
 };

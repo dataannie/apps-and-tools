@@ -1,6 +1,6 @@
 # Pickleball Planner
 
-> A phone app for a pickleball group to vote on times, see who is playing, manage extra players and split court costs.
+> A phone app for a pickleball group to vote on times, see who is playing, split court costs and run the rounds on the day.
 
 | | |
 |---|---|
@@ -13,30 +13,59 @@
 
 People join with a code, vote on times and RSVP. Organisers look after the sessions, venues and costs:
 
-- **Codes.** The member code opens the member view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer. Entering the organiser code, or a day without a try, resets the count.
-- **Names.** Pick a name from the list. With the member code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
-- **Menu.** Tap your name to switch player, use another code, or switch between the organiser and member views.
-- **Group tab.** Organisers can add, rename and remove members, choose who else is an organiser, and copy an invite with the app link and member code. There is always at least one organiser.
+- **Codes.** The player code opens the player view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer. Entering the organiser code, or a day without a try, resets the count.
+- **Names.** Pick a name from the list. With the player code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
+- **Menu.** Tap your name to switch player, use another code, or switch between the organiser and player views.
+- **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
-- **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the member code, so change that too if they are leaving the group.
+- **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the player code, so change that too if they are leaving the group.
+- **Stats tab.** Organisers can see rankings, games and rests, and who has played with whom, for all hosted sessions or one of them. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Whoever creates it is In, and can tap **Out** if they aren't playing. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
 - **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept, and the RSVP-by date is optional.
-- **Votes.** Organisers can offer 2 to 6 times, with or without a venue, and members answer Yes or No to each one. Changing a time clears its votes.
+- **Votes.** Organisers can offer 2 to 6 times, with or without a venue, and players answer Yes or No to each one. Changing a time clears its votes.
 - **Locking in.** When an organiser locks in a time, the Yes voters become players in the order they voted, up to the player limit. The rest are pending.
-- **RSVPs.** Members answer In or Out. When a session is full, or others are already pending, In means pending. An organiser approves pending players when there is a spot. Changing the player limit never moves or removes anyone.
-- **Other players.** Any member can add another member or someone new. Organisers can pick several people and add them all at once. Organisers can also remove players and see the latest changes to each session.
+- **RSVPs.** Players answer In or Out. When a session is full, or others are already pending, In means pending. An organiser approves pending players when there is a spot. Changing the player limit never moves or removes anyone.
+- **Other players.** Any player can add another player or someone new. Organisers can pick several people and add them all at once. Organisers can also remove players and see the latest changes to each session.
 - **Late dropouts.** Someone who drops out after the RSVP-by date owes a share, unless another player takes the spot. The app asks them to confirm first. If a session has no RSVP-by date, nobody is late. Only organisers see the list of late dropouts, and they can waive the charge. If they cut a court, the app asks which late dropouts to let off.
 - **Costs.** The court cost is split between the players, rounded up to the next 5 cents. Until RSVPs close, a session shows the price now and the price if full. After the RSVP-by date, or the session itself if there isn't one, an organiser finalises the cost and ticks off who has paid. The app doesn't take payments.
 - **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
 - **Deleting.** Organisers can delete a session for good, with its players and payments. The button is at the bottom of the session.
-- **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and cancelled ones are hidden at first. The phone's back button closes whatever is on top, one step at a time.
-- **Session links.** Each session and vote has its own link. Someone new enters the code and picks a name first, then lands on the session.
+- **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and start on the ones you attended. The phone's back button closes whatever is on top, one step at a time.
+- **Links.** Each page has its own link, including the courts, the host's tabs and full screen. Copy it from the browser's address bar, or use **Copy link** on a session. Someone new enters the code and picks a name first, then lands on that page. Venues and Group only open for organisers.
 - **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
 - **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.
 - **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
-- **Old sessions.** A session is deleted 6 months after it is played.
+- **Old sessions.** A session and its rounds are deleted 6 months after it is played.
+
+### Host mode
+
+An organiser runs the rounds from their phone, and everyone else sees their court on their own.
+
+- **Starting.** Open a session and tap **Host this session** to start with its courts and the players who are In. Or tap **Host ad hoc session** on the Sessions tab to start with an empty list. An ad hoc session has no RSVPs or costs.
+- **Players.** Add players from the group, visitors, a pasted list of names or numbered players. Visitors don't join the group. Untick someone who is late or taking a break.
+- **Courts.** Each court is doubles or singles, and can have its own number or name. Untick a court to leave it out.
+- **Drawing a round.** The players with the fewest games go first, then anyone who has waited long enough, then at random. Courts are arranged to keep repeat partners and opponents low. Someone who arrives late or comes back from a break starts level with the group.
+- **Skill levels.** Players can have a level from 1 to 3. Tap **Level** next to a name to step through them. **Even teams** gives each court two sides of about the same total level. **Similar levels** puts people of about the same level together. Levels never change how many games someone gets. Only organisers see them, and players in the group keep theirs for next time.
+- **Running a round.** Swap players, switch partners on one court or shuffle all the courts. A court with a score is locked until the score is cleared. The next round is drawn when the host taps **New round**.
+- **Scores.** Tap the winners, then the other side's score. Games go to 11, 15, 21 or another score, and are won by 1 or 2. A court can have up to 5 games in a round, with different partners.
+- **Timer.** The countdown starts at 12 minutes, which can be changed. It rings a bell for 2 seconds at zero, on the hosting phone and on any device in full screen. The app has to be open on the screen for it to ring. A new round resets it, and going back to the round before brings its time back.
+- **Full screen.** The courts fill a phone, tablet or TV. The host's controls stay on the screen. Players only see an **Exit** button.
+- **What players see.** Their own court, partner and opponents, then every round. If the host goes back to an earlier round, players see that one as the current round. Players can add and change scores for their own games, and everything else is view only. The page updates within about 10 seconds.
+- **Scores from players.** A player taps **I won** or **I lost**, then the score, such as 11-7. Anyone who played the game can change its score later, including one the host entered. If two people score a game at the same time, the first one saved stays. A score the host enters without reception replaces a player's. Only the host can clear a score.
+- **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back.
+- **Changing hosts.** One phone hosts at a time. Another organiser can open the session and tap **Host from this phone**.
+
+### Stats
+
+Only organisers can open the Stats tab, and the server doesn't send its data to anyone else.
+
+- **Sessions.** Starts on all hosted sessions, which covers the last 6 months. Pick one to see it on its own.
+- **Rankings.** Go by adjusted points, wins or points won minus points lost. Adjusted points estimate how many points a game each player adds, whoever they were drawn with.
+- **Games and rests.** Each player's games, rests, and how many different partners and opponents they've had. Tap a heading to sort by it.
+- **Pairings.** Pick a player to see how many rounds they've partnered and played against everyone else.
+- **Names.** A visitor typed in with a group member's name counts as that member. Numbered players such as P3 only show when you pick their session.
 
 The phone remembers the name until the code changes or browser data is cleared.
 
@@ -104,7 +133,7 @@ Cloudflare fills in the repository's name, so change it to `pickleball-planner`.
 
 | Secret | What it is |
 |---|---|
-| `MEMBER_CODE` | The first member code |
+| `MEMBER_CODE` | The first player code |
 | `ORGANISER_CODE` | The first organiser code |
 | `GOOGLE_PLACES_KEY` | Optional. A Google key for venue suggestions |
 
@@ -129,4 +158,5 @@ The app sends Google up to 300 requests a day, which stays under the 10,000 free
 ## Notes
 
 - **Database tables.** The server creates and updates the tables itself, on the first request after a deploy. To change them, add an entry to `MIGRATIONS` in [`src/schema.js`](src/schema.js). Don't edit an entry that has been deployed.
+- **App files on the phone.** [`public/sw.js`](public/sw.js) keeps a copy of the app's files so it opens without reception. Add any new file in `public/` to its list. A test checks this.
 - **Fonts.** Bebas Neue and Inter are in `public/fonts/` with their licences, so phones don't contact Google to load them.

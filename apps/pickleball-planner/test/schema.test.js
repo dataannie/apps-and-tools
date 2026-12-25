@@ -10,7 +10,7 @@ test('an empty database gets every table', async () => {
 	const db = fakeD1();
 	assert.equal(await migrate(db), MIGRATIONS.length);
 	assert.deepEqual(await tables(db), [
-		'changes', 'code_tries', 'members', 'place_searches', 'rsvps', 'schema_versions', 'sessions', 'settings', 'sign_ins', 'time_options', 'venues', 'votes',
+		'changes', 'code_tries', 'hosted', 'hosted_scores', 'members', 'place_searches', 'rsvps', 'schema_versions', 'sessions', 'settings', 'sign_ins', 'time_options', 'venues', 'votes',
 	]);
 });
 

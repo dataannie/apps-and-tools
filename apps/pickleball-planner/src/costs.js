@@ -13,13 +13,13 @@ const find = async (db, id) => {
 export async function finalise(db, who, { session, finalised }) {
 	const s = await find(db, session), on = finalised ? 1 : 0;
 	if (s.finalised === on) return;
-	if (on && (s.status !== 'on' || !closed(s))) throw new Oops(409, s.by ? 'Finalise the cost once RSVPs close' : 'Finalise the cost once the session is over');
+	if (on && (s.status !== 'on' || !closed(s))) throw new Oops(409, s.by ? 'Finalise after RSVPs close' : 'Finalise after the session');
 	const [{ meta }] = await db.batch([
 		db.prepare(`UPDATE sessions SET finalised = ?1 WHERE id = ?2 AND (?1 = 0 OR EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?2 AND ${OWES}))`).bind(on, s.id),
 		db.prepare('INSERT INTO changes (session_id, description) SELECT id, ? FROM sessions WHERE id = ? AND finalised = ?')
 			.bind(`${who.me.name} ${on ? 'finalised' : 'reopened'} the cost`, s.id, on),
 	]);
-	if (!meta.changes) throw new Oops(409, 'There is nobody to split the cost between');
+	if (!meta.changes) throw new Oops(409, 'Nobody to split the cost with');
 }
 
 /* Tick off someone who has paid for themselves and their guests, or undo that */

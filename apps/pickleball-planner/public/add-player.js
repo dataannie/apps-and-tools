@@ -30,7 +30,7 @@ function details(i) {
 
 /* The names picked so far. A tap takes one off. */
 function drawPicks() {
-	$('picked').innerHTML = picks.map((p, n) => btn('unpick', `${esc(p.text)} &#10005;`, '', n, `Take off ${p.text}`)).join('');
+	$('picked').innerHTML = picks.map((p, n) => btn('unpick', `${esc(p.text)} &#10005;`, '', n, `Remove ${p.text}`)).join('');
 	$('form').querySelector('.foot .go').textContent = picks.length ? `Add ${picks.length}` : 'Add';
 }
 

@@ -8,7 +8,9 @@ import { cancelSession, deleteSession, restoreSession, saveSession, sessions } f
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from './event.js';
+import { deleteHosted, hosted, look, newScores, saveHosted, sendScore, startHosting, takeOver } from './hosted.js';
 import { now, today } from '../public/dates.js';
+import { stats } from './stats.js';
 import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
@@ -35,7 +37,7 @@ async function tidyDaily(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { members: await members(db), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me) });
+	if (who?.me) Object.assign(reply, { members: await members(db, who.role === 'organiser'), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me), hosted: await hosted(db) });
 	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
 }
@@ -72,14 +74,30 @@ async function calendar({ db, request, who }) {
 	if (!who?.me) throw new Oops(401, 'Enter the code first');
 	const { origin, searchParams } = new URL(request.url), id = searchParams.get('session');
 	const session = (await sessions(db)).find(s => s.id === id && !s.cancelled);
-	if (!session) throw new Oops(404, 'Session not found');
+	if (!session) throw new Oops(404, 'That session is no longer listed');
 	return new Response(calendarFile(session, `${origin}/#session-${id}`, now()), {
 		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `inline; filename="pickleball-${session.start.slice(0, 10)}.ics"`, 'Cache-Control': 'no-store' },
 	});
 }
 
+/* The hosting phone sends the whole session after each change, so only what it needs comes back */
+const hosting = run => async ({ db, request, who }) => {
+	needOrganiser(who);
+	return json(await run(db, who, await readBody(request)));
+};
+
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
+	'GET /api/hosted': async ({ db, request, who }) => json(await look(db, who, Object.fromEntries(new URL(request.url).searchParams))),
+	'GET /api/hosted/scores': async ({ db, request, who }) => {
+		needOrganiser(who);
+		return json(await newScores(db, Object.fromEntries(new URL(request.url).searchParams)));
+	},
+	'POST /api/hosted/score': async ({ db, request, who }) => json(await sendScore(db, who, await readBody(request))),
+	'POST /api/hosted/start': change(({ db, who, body }) => startHosting(db, who, body)),
+	'POST /api/hosted/save': hosting(saveHosted),
+	'POST /api/hosted/take': hosting(takeOver),
+	'POST /api/hosted/delete': change(({ db, body }) => deleteHosted(db, body)),
 	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
@@ -87,6 +105,10 @@ const ROUTES = {
 	},
 	'POST /api/name': async ({ db, env, request, who }) => json(await all(db, env, await pickName(db, who, await readBody(request)))),
 	'GET /api/group': showGroup,
+	'GET /api/stats': async ({ db, env, request, who }) => {
+		needOrganiser(who);
+		return json({ ...(await all(db, env, who)), stats: await stats(db, new URL(request.url).searchParams.get('session') ?? '') });
+	},
 	'POST /api/members/add': change(({ db, body }) => addMember(db, body.name), true),
 	'POST /api/members/rename': change(({ db, body }) => renameMember(db, body), true),
 	'POST /api/members/organiser': change(({ db, env, who, body }) => setOrganiser(db, env, who, body), true),

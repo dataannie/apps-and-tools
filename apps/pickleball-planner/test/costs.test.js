@@ -50,7 +50,7 @@ test('an organiser finalises the cost once RSVPs close, ticks off payments and c
 	const set = finalised => jo.post('sessions/finalise', { session: id, finalised }), pay = (p, paid) => jo.post('sessions/paid', { session: id, member: p.id, paid });
 	await say(sam, 'in');
 	await guest(env, id, sam);
-	assert.equal((await set(true)).error, 'Finalise the cost once RSVPs close');
+	assert.equal((await set(true)).error, 'Finalise after RSVPs close');
 	assert.equal((await pay(sam, true)).status, 409);
 	await close();
 	await set(true);
@@ -78,5 +78,5 @@ test('a member cannot change the cost', async () => {
 test('a cost with nobody to pay it cannot be finalised', async () => {
 	const { id, jo, close } = await session(4, []);
 	await close();
-	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).error, 'There is nobody to split the cost between');
+	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).error, 'Nobody to split the cost with');
 });

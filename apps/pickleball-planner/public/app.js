@@ -1,7 +1,7 @@
 import { $, btn, esc } from './ui.js';
 import { api } from './api.js';
 import { start } from './back.js';
-import { app, joining, organiser, send } from './state.js';
+import { app, joining, organiser } from './state.js';
 import * as join from './join.js';
 import * as clock from './clock.js';
 import * as browse from './browse.js';
@@ -10,20 +10,31 @@ import * as addPlayer from './add-player.js';
 import * as cancel from './cancel.js';
 import * as votes from './votes.js';
 import * as share from './share.js';
-import { follow } from './links.js';
+import { follow, openTab } from './links.js';
 import * as sessionForm from './session-form.js';
 import * as places from './places.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
+import * as host from './host.js';
+import * as hostRounds from './host-rounds.js';
+import * as hostSetup from './host-setup.js';
+import * as hostScore from './host-score.js';
+import * as myScore from './my-score.js';
+import * as hostFull from './host-full.js';
+import * as stats from './stats.js';
+import * as timer from './host-timer.js';
+import { openSaved } from './host-store.js';
 
 const ICONS = {
 	sessions: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+	stats: '<path d="M5 20v-7M12 20V4M19 20v-11"/>',
 	venues: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 12h18"/>',
 	group: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
 };
-const TABS = [['sessions', 'Sessions'], ['venues', 'Venues'], ['group', 'Group']];
+const TABS = [['sessions', 'Sessions'], ['stats', 'Stats'], ['venues', 'Venues'], ['group', 'Group']];
 const SCREENS = {
 	sessions: () => sessions.openPage() || browse.browseScreen(),
+	stats: stats.statsScreen,
 	venues: venues.venuesScreen,
 	group: group.groupScreen,
 };
@@ -34,11 +45,12 @@ function title(at) {
 }
 
 app.render = () => {
-	const { S } = app, at = joining(), menu = !at && organiser();
-	// Venues and Group need their own data, which switching player clears
+	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && organiser() && !full;
+	// The other tabs need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
-	const page = !at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open);
+	const courts = !at && app.hosting, page = courts || (!at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open));
 	$('back').hidden = !page;
+	$('back').innerHTML = `&lsaquo; ${courts && app.open ? 'Session' : 'Sessions'}`;
 	$('title').hidden = page;
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
@@ -48,7 +60,10 @@ app.render = () => {
 	document.body.classList.toggle('menu', menu);
 	$('nav').innerHTML = TABS.map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${name}</button>`).join('');
-	$('app').innerHTML = at ? join.joinScreen() : SCREENS[app.tab]();
+	document.body.classList.toggle('full', full);
+	$('app').innerHTML = at ? join.joinScreen() : full ? hostFull.fullScreen() : courts ? host.hostScreen() : SCREENS[app.tab]();
+	if (full) hostFull.fit();
+	timer.tick();
 };
 
 const ACTIONS = {
@@ -64,16 +79,18 @@ const ACTIONS = {
 	...places.actions,
 	...venues.actions,
 	...group.actions,
+	...host.actions,
+	...hostRounds.actions,
+	...hostSetup.actions,
+	...hostScore.actions,
+	...myScore.actions,
+	...hostFull.actions,
+	...timer.actions,
+	...stats.actions,
 	load,
-	tab: async id => {
-		if (!(await send(id === 'group' ? 'group' : 'me'))) return;
-		app.tab = id;
-		app.open = '';
-		app.render();
-		scrollTo(0, 0);
-	},
+	tab: openTab,
 };
-const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms };
+const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');
@@ -88,11 +105,17 @@ async function load() {
 	try {
 		app.S = await api('me');
 		app.render();
-		follow();
+		await follow();
 		start();
 	} catch (err) {
+		// Without reception, the hosting phone carries on from its own copy
+		if (!err.status && openSaved()) {
+			app.render();
+			return start();
+		}
 		$('title').textContent = 'Sessions';
-		$('app').innerHTML = `<div class="card"><p>${esc(err.message)}</p>${btn('load', 'Try again')}</div>`;
+		$('app').innerHTML = `<div class="card"><h2>Can't load the app</h2><p>${esc(err.message)}</p>${btn('load', 'Try again')}</div>`;
 	}
 }
 load();
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
