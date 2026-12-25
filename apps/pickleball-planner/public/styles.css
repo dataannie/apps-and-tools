@@ -130,7 +130,11 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .share>*{padding:8px 4px}
 .share>:only-child{grid-column:1/-1}
-.share:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
+/* Three buttons are as wide as their text needs, so they stay on one line on a small phone */
+.share:has(>:nth-child(3)){grid-template-columns:repeat(3,auto)}
+.heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+/* The tap area is 44px square, without moving the text around it */
+.heading .link{flex:none;min-width:44px;min-height:44px;margin:-12px 0;padding:0;font-size:16px;text-align:right}
 .switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
 .switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
 .switch .on{background:var(--card);color:var(--ink)}

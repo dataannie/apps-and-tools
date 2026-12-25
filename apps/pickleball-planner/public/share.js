@@ -6,8 +6,11 @@ import { choices, message } from './messages.js';
 
 const current = () => [...app.S.sessions, ...app.S.votes].find(s => s.id === app.open);
 
-/* The buttons at the top of a session or vote, two to a row unless there are three */
-export const shareButtons = (kinds, edit = '', calendar = '') => `<div class="share">${btn('copyLink', 'Copy link')}${calendar}${organiser() && kinds.length ? btn('message', 'Message') : ''}${edit}</div>`;
+/* The title of a session or vote, with its Edit link on the right */
+export const heading = (title, edit) => `<div class="heading"><h1>${title}</h1>${edit}</div>`;
+
+/* The row of buttons at the top of a session or vote */
+export const shareButtons = (kinds, calendar = '') => `<div class="share">${btn('copyLink', 'Copy link')}${organiser() && kinds.length ? btn('message', 'Message') : ''}${calendar}</div>`;
 
 /* Copy text, or show it to be copied by hand if the browser won't allow it */
 export async function copy(text, done) {
