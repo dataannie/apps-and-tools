@@ -51,7 +51,7 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 - **Scores.** Tap the winners, then the other side's score. Games go to 11, 15, 21 or another score, and are won by 1 or 2. A court can have up to 5 games in a round, with different partners.
 - **Timer.** The countdown starts at 12 minutes, which can be changed. It rings a bell for 2 seconds at zero, on the hosting phone and on any device in full screen. The app has to be open on the screen for it to ring. A new round resets it, and going back to the round before brings its time back.
 - **Full screen.** The courts fill a phone, tablet or TV. The host's controls stay on the screen. Players only see an **Exit** button.
-- **What players see.** Their own court, partner and opponents, then every round. If the host goes back to an earlier round, players see that one as this round. Players can score their own games, and everything else is view only. The page updates within about 10 seconds.
+- **What players see.** Their own court, partner and opponents, then every round. If the host goes back to an earlier round, players see that one as the current round. Players can score their own games, and everything else is view only. The page updates within about 10 seconds.
 - **Scores from players.** The first score saved for a game stays. If the host scores the same game, the host's score is used. Only the host can change or clear a score.
 - **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back.
 - **Changing hosts.** One phone hosts at a time. Another organiser can open the session and tap **Host from this phone**.
