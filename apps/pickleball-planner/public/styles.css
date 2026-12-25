@@ -132,8 +132,9 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .share>*{padding:8px 4px}
 .share>:only-child{grid-column:1/-1}
-/* Three buttons are as wide as their text needs, so they stay on one line on a small phone */
-.share:has(>:nth-child(3)){grid-template-columns:repeat(3,auto)}
+/* Three equal buttons need smaller text to stay on one line on most phones. On narrower ones it wraps, and all three stay the same height. */
+.share:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.share:has(>:nth-child(3))>*{padding:8px 2px;font-size:14px}
 .heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 /* The tap area is 44px square, without moving the text around it */
 .heading .link{flex:none;min-width:44px;min-height:44px;margin:-12px 0;padding:0;font-size:16px;text-align:right}

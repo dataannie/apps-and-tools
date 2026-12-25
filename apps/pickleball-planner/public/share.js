@@ -29,7 +29,7 @@ export function offer(kind, x = current()) {
 	openForm('message', 'Group chat message', `<textarea name="message" rows="8" aria-label="Message">${esc(message(kind, x, linkTo(x.id)))}</textarea>`, 'Copy', { keep: 'Close' });
 }
 
-const NAMES = { on: 'Session details', spot: 'Open spot' };
+const NAMES = { on: 'Session details', spot: 'Open spot', pay: 'Still to pay', off: 'Cancellation', cost: 'Cost per person' };
 export const actions = {
 	copyLink: () => copy(linkTo(app.open), 'Link copied'),
 	message: () => {

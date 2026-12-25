@@ -201,13 +201,13 @@ The app is designed for phones first, with the main action on each screen reacha
 - Main buttons are at least 44px tall. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
 - Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the player code, and to everyone in Add other players. Names already in the session show as already signed up.
-- Copy link, Message and Add to calendar share one row on a session, in that order. Players don't see Message.
+- Copy link, Message and Add to calendar are the same size and share one row on a session, in that order. Players don't see Message.
 - Edit is a text link at the top right of a session or vote, level with its title. Only organisers see it.
 - The RSVP box comes before the player count and cost.
 
 ## Messages and calendar
 
-The app writes each message, and the organiser pastes it into the group chat. Every message except a cancellation includes the session's own link.
+The app writes each message, and the organiser pastes it into the group chat. Every message except a cancellation and the cost per person includes the session's own link.
 
 | Message | Example |
 | --- | --- |
@@ -217,6 +217,9 @@ The app writes each message, and the organiser pastes it into the group chat. Ev
 | Cancelled | Pickleball is cancelled: Sat 2 Jan, 9:00am-11:00am, Example Courts. Please remove it from your calendar. |
 | Open spot | A spot has opened for Sat 2 Jan, 9:00am. Reply In on the app if you want to play. |
 | Payment | Pickleball on Sat 2 Jan came to $8.35 each. Still to pay: Sam, Kat. |
+| Cost per person | $12.00 per person, please PayID to |
+
+The cost per person is the price with the current players, or the final cost once it is finalised. The organiser adds their number at the end.
 
 The calendar button adds an entry called "Pickleball @ Venue name", with the session's link in the notes. It has the session's start and end time, with the venue name and address as the location so maps can open it. Times use Brisbane time.
 
