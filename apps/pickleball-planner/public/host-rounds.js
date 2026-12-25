@@ -214,8 +214,9 @@ function mySpot(s) {
 	const names = shortNames(s), m = last.matches.find(x => playing(x).includes(id));
 	if (!m) return `<div class="card spot rest"><span>You're</span><b class="big">${player(s, id).out ? 'Sitting out' : 'Resting'}</b><span>this round</span></div>`;
 	const { a, b } = showing(m, 'spot'), [us, them] = a.includes(id) ? [a, b] : [b, a], partner = us.filter(x => x !== id);
-	return `<div class="card spot"><span>You're on</span><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>
-		<span>${partner.length ? `with ${team(partner, names)}, ` : ''}against ${team(them, names)}</span></div>`;
+	return `<div class="card spot"><span>You're on</span>
+		<div class="where"><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>${partner.length ? `<span>with ${team(partner, names)}</span>` : ''}</div>
+		<span>against ${team(them, names)}</span></div>`;
 }
 /* What players see: their own court, then every round with the newest first */
 export function watchRounds(s) {
