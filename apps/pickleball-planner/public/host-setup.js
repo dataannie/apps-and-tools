@@ -71,7 +71,7 @@ export function courtsTab(s) {
 			${btn('hostSingles', c.singles ? 'Singles' : 'Doubles', 'small-btn', c.id, `${courtName(c)} is ${c.singles ? 'singles' : 'doubles'}. Change it`)}
 			<label class="tick only"><input type="checkbox" data-host-court="${esc(c.id)}" ${c.off ? '' : 'checked'} aria-label="${called} is in use"></label>${removeButton('hostCut', c.id, courtName(c))}</div></li>`;
 	};
-	return `<div class="card choices scoring"><span>Game to</span><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div>
+	return `<div class="card choices scoring"><span>Game to</span><i></i><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div>
 		<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
 		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, n === 1 ? 'go' : '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
 		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul><div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : '<p class="soft">No courts yet</p>'}</div>`;

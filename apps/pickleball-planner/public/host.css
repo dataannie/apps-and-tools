@@ -40,9 +40,10 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .people li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:2px 0}
 .who-row{display:flex;align-items:center;gap:6px}
 .who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
-.scoring{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;padding-top:10px;padding-bottom:12px}
-.scoring span{font-size:14px;grid-column:span 4}
-.scoring span+span{grid-column:span 2}
+.scoring{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(43px,1fr) 13px repeat(2,minmax(0,1fr));gap:4px 6px;padding-top:10px;padding-bottom:12px}
+.scoring span{font-size:14px;grid-column:1/5}
+.scoring i{grid-area:1/5/3/6;justify-self:center;width:1px;background:#B9CCC2}
+.scoring i+span{grid-column:6/8}
 .scoring button{padding:0}
 .tick.only{min-width:44px;justify-content:center}
 .small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
