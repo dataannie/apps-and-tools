@@ -189,7 +189,7 @@ The app is designed for phones first, with the main action on each screen reacha
 ### Visual style
 
 - Two fonts: Bebas Neue for page titles, a player's own court and full screen headings, and Inter for everything else.
-- The "Are you playing?" box is ball yellow until the player answers, like the RSVP label in the session list. In and Out look the same until one is chosen.
+- The "Are you playing?" box is soft green (#DCEBE2) with a court green outline until the player answers. In and Out look the same until one is chosen.
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
 - Four text sizes: page titles (36px), the round, timer and court numbers (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits and full screen have their own sizes.
 - Every card starts with a bold heading. A session's card starts with its date instead.
