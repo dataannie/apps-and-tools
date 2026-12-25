@@ -29,7 +29,7 @@ export function hostedPast() {
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);
 	if (h) return btn('hostOpen', `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
-	return organiser() && !s.cancelled ? btn('hostSession', 'Host this session', '', s.id) : '';
+	return organiser() && !s.cancelled ? btn('hostSession', 'Host this session', 'go', s.id) : '';
 }
 
 /* ---------- the page ---------- */
