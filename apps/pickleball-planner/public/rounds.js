@@ -151,10 +151,13 @@ export function blocked(s) {
 	return active(s).length < need ? `Add at least ${need} players` : '';
 }
 
+/* Rounds in a row someone has rested. Anyone who has just arrived is due a game. */
+const waited = (s, id) => (s.rounds.length && !took(s.rounds.at(-1), id) ? Infinity : s.rounds.length - 1 - s.rounds.findLastIndex(r => !r.resting.includes(id)));
+
 const drawRound = (s, seed) => {
 	if (blocked(s)) return false;
 	const rng = seeded(seed), last = s.rounds.length;
-	const people = active(s).map(p => ({ id: p.id, games: games(s, p), off: s.rounds.findLastIndex(r => !onCourt(r, p.id)) + 1 }));
+	const people = active(s).map(p => ({ id: p.id, games: games(s, p), waited: waited(s, p.id) }));
 	const courts = courtsToFill(openCourts(s), people.length), sizes = courts.map(seats);
 	const chosen = choosePlayers(people, sizes.reduce((a, b) => a + b, 0), rng).map(p => p.id);
 	const history = { ...pairings(s.rounds), recent: new Set(last ? pairings(s.rounds.slice(-1)).met.keys() : []) };

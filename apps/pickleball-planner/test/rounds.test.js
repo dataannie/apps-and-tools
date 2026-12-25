@@ -86,6 +86,24 @@ test('drawing a round again lets a late arrival in without a head start', () => 
 	assert.equal(last(s).resting.length, 1);
 });
 
+test('groups mix when there are twice as many players as spots', () => {
+	for (const [players, courts] of [[8, 1], [16, 2]]) for (const seed of [1, 2, 3, 4]) {
+		const s = rounds(start(players, courts), 12, seed), pairs = r.pairings(s.rounds).met.size;
+		// Two halves that never mixed would meet at most this many
+		assert.ok(pairs > 2 * (players / 2) * (players / 2 - 1) / 2, `${players}: ${pairs}`);
+	}
+});
+
+test('nobody rests longer than they need to', () => {
+	for (const [players, courts, most] of [[8, 1, 2], [9, 1, 2], [10, 1, 2], [12, 1, 3], [20, 2, 2]]) for (const seed of [1, 2, 3, 4, 5, 6]) {
+		const s = rounds(start(players, courts), 14, seed);
+		for (const p of s.players) {
+			const longest = Math.max(...s.rounds.map(x => (x.resting.includes(p.id) ? 'r' : ' ')).join('').split(' ').map(x => x.length));
+			assert.ok(longest <= most, `${players} on ${courts}: ${longest}`);
+		}
+	}
+});
+
 test('a court removed partway through a round gives its players no game', () => {
 	let s = rounds(start(8, 2), 1);
 	const [cut, kept] = last(s).matches;

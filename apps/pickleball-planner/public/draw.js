@@ -35,11 +35,12 @@ export function courtsToFill(courts, count) {
 	return courts.filter(c => chosen.includes(c));
 }
 
-/* The fewest games go first. On a tie, whoever was off court most recently plays, so the bench rotates.
-   players have { id, games, off }, where off is the last round they weren't on court. */
+/* The fewest games go first. On a tie, whoever has waited as long as anyone should plays, then it's random, so that groups mix.
+   players have { id, games, waited }, where waited is how many rounds in a row they've rested. */
 export function choosePlayers(players, count, rng) {
+	const most = Math.max(1, Math.floor(players.length / count)), due = p => p.waited >= most;
 	const tie = new Map(players.map(p => [p.id, rng()]));
-	return [...players].sort((a, b) => a.games - b.games || b.off - a.off || tie.get(a.id) - tie.get(b.id)).slice(0, count);
+	return [...players].sort((a, b) => a.games - b.games || due(b) - due(a) || tie.get(a.id) - tie.get(b.id)).slice(0, count);
 }
 
 export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
