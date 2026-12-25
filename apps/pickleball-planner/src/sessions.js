@@ -1,7 +1,7 @@
 import { Oops, number } from './http.js';
 import { log } from './players.js';
 import { known } from './venues.js';
-import { isDate, isTime, now, today } from '../public/dates.js';
+import { isDate, isTime, oldest, today } from '../public/dates.js';
 
 /* Every session, soonest first. Prices are in dollars here and in cents in the database.
    Only organisers get the latest changes to each one. */
@@ -41,7 +41,8 @@ export async function saveSession(db, who, body) {
 	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND status = ?').bind(String(body.id), status).first() : null;
 	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
 	if (body.time && !(await db.prepare('SELECT id FROM time_options WHERE id = ? AND session_id = ?').bind(String(body.time), old?.id ?? '').first())) throw new Oops(404, 'That time is no longer offered');
-	if (!isTime(start) || (start !== old?.starts_at && start < now())) throw new Oops(400, 'Pick a future time');
+	if (!isTime(start)) throw new Oops(400, 'Pick a date and time');
+	if (start !== old?.starts_at && start < oldest()) throw new Oops(400, 'That date is more than 6 months ago');
 	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), old?.venue_id ?? '').first();
 	if (!venue) throw new Oops(400, 'Choose a venue');
 	if (courts === null) throw new Oops(400, 'Courts must be 1 to 20');
@@ -74,6 +75,7 @@ export async function saveSession(db, who, body) {
 		...(body.time ? [playersFromVotes(db, String(body.time), limit, id, OPEN)] : []),
 		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
 			WHERE ${OPEN}`).bind(...details),
+		db.prepare('UPDATE hosted SET starts_at = (SELECT starts_at FROM sessions WHERE id = ?1) WHERE session_id = ?1').bind(id),
 		db.prepare("DELETE FROM time_options WHERE session_id IN (SELECT id FROM sessions WHERE id = ? AND status = 'on')").bind(id),
 	]);
 	if (!meta.changes) throw new Oops(409, body.time ? 'That vote is no longer open' : 'Reopen the cost first');

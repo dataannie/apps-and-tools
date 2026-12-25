@@ -40,6 +40,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 ### Setting up a session
 
 - Dates are picked from a month calendar with a Today button. A new session starts on today at the next full hour. Tapping a date picks it and closes the calendar. A small Today link highlights today without picking it. Times are picked on a clock face: tap the hour or minute to change it, tap a label, or drag for any single minute. A keyboard button allows typing.
+- A session can start on any date in the last 6 months, for one that has already been played. A new past session has no RSVP-by date. Votes only offer future times.
 - The first screen asks for the start, the venue and whether the group votes on times (off by default). A vote can leave the venue as "Not decided yet". The chosen venue carries through to lock-in.
 - The venue list includes "Add new venue". Typing a name shows Google Maps suggestions that fill in the name and address, and an address can also be typed by hand. Saving it selects the venue and keeps everything already filled in.
 - Tapping a number opens the phone's number pad with the old value selected. This covers courts, hours, player limit and price.
@@ -52,7 +53,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - The organiser can edit the time and venue at any time until the cost is finalised. Everyone stays In.
 - The RSVP-by date and price update unless they were set by hand.
 - During a vote, the organiser can change the venue and add, change or remove times. Changing a time clears its votes.
-- A change to the time or venue brings up a ready-made group chat message.
+- A change to the time or venue brings up a ready-made group chat message, unless the session is over.
 
 ### Cancelling a session
 
@@ -117,6 +118,7 @@ The end of the RSVP-by date is the cutoff.
 ### Hosting
 
 - An organiser hosts a planner session or an ad hoc one. A planner session fills in its number of courts and the players who are In. Changes made while hosting don't affect RSVPs or costs.
+- A past session can be hosted to add its rounds and scores. They count in Stats under the session's date, and move with it if the date is changed.
 - An ad hoc session starts empty, belongs to the day it was started, and has no RSVPs or costs. Everyone in the group can see it.
 - One phone hosts at a time. Another organiser can take over, and the first phone goes back to viewing.
 - Hosting carries on without reception. The hosting phone keeps every change and sends them when it can. If someone else took over in the meantime, those changes are lost.
