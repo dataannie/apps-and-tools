@@ -3,11 +3,15 @@
 button:disabled{opacity:.4;cursor:default}
 .note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
 .three{grid-template-columns:repeat(3,1fr)}
-.spot{gap:0;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
-.spot .big{font:400 36px/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
+/* Someone's own court. Its text shrinks on narrow phones so "with Christopher" stays beside the court. */
+.spot{gap:0;padding-block:20px;font-size:20px;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
+.spot h2{font-size:inherit}
+.spot .big{font:400 2.2em/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
+@media(max-width:374px){.spot{font-size:18px}}
+@media(max-width:350px){.spot{font-size:16px}}
 .where{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px}
 .where>*{min-width:0;overflow-wrap:anywhere}
-.spot.rest{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
+.spot.rest{padding-block:20px;background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
 .list{padding:0;gap:0;overflow:hidden}
 .head{padding:10px 16px}
 /* The current round */
