@@ -10,6 +10,7 @@ import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from './event.js';
 import { deleteHosted, hosted, look, newScores, saveHosted, sendScore, startHosting, takeOver } from './hosted.js';
 import { now, today } from '../public/dates.js';
+import { stats } from './stats.js';
 import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
@@ -104,6 +105,10 @@ const ROUTES = {
 	},
 	'POST /api/name': async ({ db, env, request, who }) => json(await all(db, env, await pickName(db, who, await readBody(request)))),
 	'GET /api/group': showGroup,
+	'GET /api/stats': async ({ db, env, request, who }) => {
+		needOrganiser(who);
+		return json({ ...(await all(db, env, who)), stats: await stats(db, new URL(request.url).searchParams.get('session') ?? '') });
+	},
 	'POST /api/members/add': change(({ db, body }) => addMember(db, body.name), true),
 	'POST /api/members/rename': change(({ db, body }) => renameMember(db, body), true),
 	'POST /api/members/organiser': change(({ db, env, who, body }) => setOrganiser(db, env, who, body), true),
