@@ -10,6 +10,9 @@ button:disabled{opacity:.4;cursor:default}
 .spot.rest{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
 .list{padding:0;gap:0;overflow:hidden}
 .head{padding:10px 16px}
+/* The current round */
+.now{border-color:var(--court);box-shadow:0 0 0 1px var(--court)}
+.now>.ends{background:var(--court);color:#fff}
 .court{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);line-height:1.45}
 .list>.court:first-child{border-top:0}
 .number-of{min-width:28px;max-width:76px;font-size:22px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--court);text-align:center;overflow-wrap:anywhere}

@@ -54,7 +54,7 @@ const off = (s, ids, tap) => {
 export const offCourt = (s, index, tap) => [...bench(s, index), ...(tap === 'out' ? listed(s).filter(p => p.out && !bench(s, index).includes(p.id) && !s.rounds[index].matches.some(m => playing(m).includes(p.id))).map(p => p.id) : [])];
 
 /* only is the one player to show courts for */
-const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card list"><div class="ends head"><h2>${title}</h2>${extra}</div>
+const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card list ${how.now ? 'now' : ''}"><div class="ends head"><h2>${title}</h2>${extra}</div>
 	${courts(s, s.rounds[index], index, how) || '<p class="soft head">No courts</p>'}${how.only ? '' : off(s, how.tap ? offCourt(s, index, how.tap) : bench(s, index), how.tap)}</div>`;
 
 /* A round's heading, going by the round the host has on */
@@ -80,7 +80,7 @@ export function hostRounds(s, info) {
 	const index = current(s), [back, on] = turn(s);
 	return `<div class="card controls"><div class="run"><div class="group">${back}<h1>Round ${index + 1}</h1>${on}</div>${nextButton(s)}</div>${timerRow(s)}
 			<div class="tools">${tools(s)}${btn('hostFull', 'Full screen')}</div>${mode ? `<p class="soft">${hint()}</p>` : ''}</div>
-		${roundCard(s, index, heading(s, index), { edit: true, tap: mode })}
+		${roundCard(s, index, heading(s, index), { edit: true, tap: mode, now: true })}
 		${index > 0 ? roundCard(s, index - 1, heading(s, index - 1), { edit: true }) : ''}
 		${history(s)}${end}`;
 }
@@ -222,6 +222,6 @@ function mySpot(s) {
 export function watchRounds(s) {
 	const last = current(s);
 	if (last < 0) return mySpot(s);
-	const cards = s.rounds.slice(0, last + 1).map((r, i) => roundCard(s, i, heading(s, i), { own: true }));
+	const cards = s.rounds.slice(0, last + 1).map((r, i) => roundCard(s, i, heading(s, i), { own: true, now: i === last }));
 	return `${mySpot(s)}${cards.pop()}${btn('hostFull', 'Full screen')}${cards.reverse().join('')}`;
 }
