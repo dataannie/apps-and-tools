@@ -1,5 +1,3 @@
-import { app } from './state.js';
-
 const PATHS = {
 	more: 'M12 5v14M5 12h14',
 	last: 'm6 17 5-5-5-5M13 17l5-5-5-5',
@@ -7,6 +5,7 @@ const PATHS = {
 	out: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 11h6',
 	shuffle: 'M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4',
 	exit: 'M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3',
+	full: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
 	start: 'M7 4v16l13-8z',
 	pause: 'M8 5v14M16 5v14',
 	reset: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
@@ -14,5 +13,3 @@ const PATHS = {
 	score: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
 };
 export const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;
-/* A button's text, with an icon before it in full screen */
-export const label = (name, text) => (app.full ? icon(name) + text : text);
