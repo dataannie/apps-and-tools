@@ -19,7 +19,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 - **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the player code, so change that too if they are leaving the group.
-- **Stats tab.** Organisers can see rankings, games and rests, and who has played with whom, for all hosted sessions or one of them. See [Stats](#stats).
+- **Stats tab.** Players can see their own results from hosted sessions. Organisers can also see rankings, games and rests, and who has played with whom. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Whoever creates it is In, and can tap **Out** if they aren't playing. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
 - **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept, and the RSVP-by date is optional.
@@ -32,7 +32,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
 - **Deleting.** Organisers can delete a session for good, with its players and payments. The button is at the bottom of the session.
 - **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and start on the ones you attended. The phone's back button closes whatever is on top, one step at a time.
-- **Links.** Each page has its own link, including the courts, the host's tabs and full screen. Copy it from the browser's address bar, or use **Copy link** on a session. Someone new enters the code and picks a name first, then lands on that page. Venues and Group only open for organisers.
+- **Links.** Each page has its own link, including the courts, the host's tabs and full screen. Copy it from the browser's address bar, or use **Copy link** on a session. Someone new enters the code and picks a name first, then lands on that page. Venues, Group and the group's stats only open for organisers.
 - **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
 - **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.
@@ -59,7 +59,13 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 
 ### Stats
 
-Only organisers can open the Stats tab, and the server doesn't send its data to anyone else.
+Everyone has **My stats**, which covers the hosted sessions they played in over the last 6 months. Open it from the **Stats** tab, or tap **My stats** under **See courts** on a session.
+
+- **Totals.** Games won and lost, win rate, and points won minus points lost. Only games with a score count, and a tie is half a win.
+- **Sessions and games.** All sessions shows the result of each one. Pick one to see every game, with your partner, opponents and score.
+- **Partners and opponents.** Your results with each partner and against each opponent. Tap a heading to sort by it.
+
+Organisers can switch to **Everyone** for the whole group. The server doesn't send that to anyone else.
 
 - **Sessions.** Starts on all hosted sessions, which covers the last 6 months. Pick one to see it on its own.
 - **Rankings.** Go by adjusted points, wins or points won minus points lost. Adjusted points estimate how many points a game each player adds, whoever they were drawn with.

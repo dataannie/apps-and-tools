@@ -34,20 +34,29 @@ export function adjusted(games, count) {
 	return ratings;
 }
 
-/* Totals over some hosted sessions, as { id, state }, oldest first. Each player has how many rounds they partnered and
-   played against the others, by the others' id. A visitor with a member's name counts as that member, unless that
-   member is in the session too. A numbered player or a guest is someone different each time, so with several sessions
-   they count in the results without being listed. */
+/* Who each player in a hosted session is, as { key, member, unnamed, name }, with the same key in every session. A visitor
+   with a member's name counts as that member, unless that member is in the session too. A numbered player or a guest is
+   someone different each time. */
 const UNNAMED = /^P\d+$|'s guest( \d+)?$/i;
-export function summarise(hosted, members) {
+function identify(members) {
 	const names = new Map(members.map(m => [m.id, m.name])), ids = new Map(members.filter(m => !m.removed).map(m => [m.name.toLowerCase(), m.id]));
-	const people = new Map(), games = [];
-	const person = (p, session, s) => {
+	return (p, session, s) => {
 		const unnamed = !p.member && UNNAMED.test(p.name), name = p.name.toLowerCase(), same = ids.get(name);
 		const clash = !p.member && s.players.some(q => q.member && q.member === same);
 		const member = p.member ?? (clash ? undefined : same), key = member ?? (unnamed || clash ? `${session}:${name}` : name);
-		if (!people.has(key)) people.set(key, { id: people.size, member, unnamed, games: 0, rests: 0, won: 0, lost: 0, tied: 0, points: 0, partners: {}, opponents: {} });
-		return Object.assign(people.get(key), { name: names.get(member) ?? p.name });
+		return { key, member, unnamed, name: names.get(member) ?? p.name };
+	};
+}
+
+/* Totals over some hosted sessions, as { id, state }, oldest first. Each player has how many rounds they partnered and
+   played against the others, by the others' id. With several sessions, unnamed players count in the results without
+   being listed. */
+export function summarise(hosted, members) {
+	const people = new Map(), games = [], whoIs = identify(members);
+	const person = (p, session, s) => {
+		const { key, ...about } = whoIs(p, session, s);
+		if (!people.has(key)) people.set(key, { id: people.size, games: 0, rests: 0, won: 0, lost: 0, tied: 0, points: 0, partners: {}, opponents: {} });
+		return Object.assign(people.get(key), about);
 	};
 	for (const { id, state: s } of hosted) {
 		const who = new Map();
@@ -85,14 +94,42 @@ export function summarise(hosted, members) {
 	};
 }
 
-/* The Stats tab, for every hosted session or the one asked for. Only ever sent to organisers. */
-export async function stats(db, session) {
+/* One member's own results, for each session they had a round in, as { id, rests, games }. A game has the people on their
+   side and the other, and the score with theirs first. */
+export function results(hosted, members, me) {
+	const whoIs = identify(members);
+	return hosted.map(({ id, state: s }) => {
+		const who = new Map(s.players.map(p => [p.id, whoIs(p, id, s)])), mine = s.players.map(p => p.id).filter(p => who.get(p).key === me);
+		const people = side => side.filter(p => who.has(p) && !mine.includes(p)).map(p => who.get(p)).map(({ key, name, unnamed }) => ({ id: key, name, unnamed }));
+		const games = s.rounds.flatMap(r => r.matches).flatMap(m => m.games).flatMap(({ a, b, score }) => {
+			const [us, them, points] = b.some(p => mine.includes(p)) ? [b, a, [score[1], score[0]]] : [a, b, score];
+			return us.some(p => mine.includes(p)) ? [{ partners: people(us), opponents: people(them), score: points }] : [];
+		});
+		const count = what => mine.reduce((sum, p) => sum + what(s, p), 0);
+		return { id, rests: count(rests), rounds: count(played), games };
+	}).filter(h => h.rests + h.rounds).map(({ rounds, ...h }) => h);
+}
+
+/* Every hosted session with a round, or the one asked for, with the scores the hosting phone doesn't have yet */
+async function load(db, session = '') {
 	const { results } = await db.prepare("SELECT id, state FROM hosted WHERE rounds > 0 AND (?1 = '' OR id = ?1) ORDER BY starts_at").bind(session).all();
-	if (session && !results.length) throw new Oops(404, 'That session has no rounds');
 	const sent = (await db.prepare("SELECT hosted_id AS hosted, round, court, game, result FROM hosted_scores WHERE ?1 = '' OR hosted_id = ?1 ORDER BY rowid").bind(session).all()).results;
-	const hosted = results.map(({ id, state }) => ({
+	return results.map(({ id, state }) => ({
 		id,
 		state: addScores(JSON.parse(state), sent.filter(x => x.hosted === id).map(({ result, ...x }) => ({ ...x, ...JSON.parse(result) }))),
 	}));
-	return summarise(hosted, (await db.prepare('SELECT id, name, removed FROM members').all()).results);
+}
+const everyone = async db => (await db.prepare('SELECT id, name, removed FROM members').all()).results;
+
+/* The group's stats, for every hosted session or the one asked for. Only ever sent to organisers. */
+export async function stats(db, session) {
+	const hosted = await load(db, session);
+	if (session && !hosted.length) throw new Oops(404, 'That session has no rounds');
+	return summarise(hosted, await everyone(db));
+}
+
+/* The stats of the person asking, and nobody else's */
+export async function myStats(db, who) {
+	if (!who?.me) throw new Oops(401, 'Enter the code again');
+	return { mine: results(await load(db), await everyone(db), who.me.id) };
 }

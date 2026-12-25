@@ -6,7 +6,7 @@ const id = crypto.randomUUID();
 
 test('every page has its own address, which opens that page', () => {
 	const pages = [
-		{ tab: 'stats' }, { tab: 'venues' }, { tab: 'group' }, { open: id }, { hosting: id },
+		{ tab: 'stats' }, { tab: 'stats', view: 'everyone' }, { tab: 'venues' }, { tab: 'group' }, { open: id }, { hosting: id },
 		...['players', 'courts', 'full'].map(view => ({ hosting: id, view })),
 	];
 	assert.equal(new Set(pages.map(write)).size, pages.length);
@@ -23,5 +23,5 @@ test('the sessions list has a plain address', () => {
 });
 
 test('an address the app never made opens nothing', () => {
-	for (const hash of ['', '#', '#costs', '#session-', '#live-', `#live-${id}/scores`, `#session-${id}"><b>`]) assert.equal(read(hash), null);
+	for (const hash of ['', '#', '#costs', '#venues/everyone', '#stats/players', '#session-', '#live-', `#live-${id}/scores`, `#session-${id}"><b>`]) assert.equal(read(hash), null);
 });

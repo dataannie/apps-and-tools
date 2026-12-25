@@ -10,7 +10,7 @@ import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from './event.js';
 import { deleteHosted, hosted, look, newScores, saveHosted, sendScore, startHosting, takeOver } from './hosted.js';
 import { now, today } from '../public/dates.js';
-import { stats } from './stats.js';
+import { myStats, stats } from './stats.js';
 import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
@@ -37,7 +37,7 @@ async function tidyDaily(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { members: await members(db, who.role === 'organiser'), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me), hosted: await hosted(db) });
+	if (who?.me) Object.assign(reply, { members: await members(db, who.role === 'organiser'), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me), hosted: await hosted(db, who.me) });
 	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
 }
@@ -109,6 +109,7 @@ const ROUTES = {
 		needOrganiser(who);
 		return json({ ...(await all(db, env, who)), stats: await stats(db, new URL(request.url).searchParams.get('session') ?? '') });
 	},
+	'GET /api/stats/mine': async ({ db, env, who }) => json({ ...(await all(db, env, who)), stats: await myStats(db, who) }),
 	'POST /api/members/add': change(({ db, body }) => addMember(db, body.name), true),
 	'POST /api/members/rename': change(({ db, body }) => renameMember(db, body), true),
 	'POST /api/members/organiser': change(({ db, env, who, body }) => setOrganiser(db, env, who, body), true),

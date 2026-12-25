@@ -1,0 +1,16 @@
+/* Adding up a player's own games. Each is { partners, opponents, score }, with their side's points first. */
+export function totals(games) {
+	const t = { games: games.length, won: 0, lost: 0, tied: 0, points: 0 };
+	for (const { score: [us, them] } of games) {
+		t[us > them ? 'won' : us < them ? 'lost' : 'tied']++;
+		t.points += us - them;
+	}
+	return t;
+}
+
+/* The player's results with each partner, or against each opponent. side is 'partners' or 'opponents'. */
+export function perPerson(games, side) {
+	const met = new Map();
+	for (const game of games) for (const p of game[side]) met.set(p.id, { ...p, games: [...(met.get(p.id)?.games ?? []), game] });
+	return [...met.values()].map(p => ({ ...p, ...totals(p.games) }));
+}

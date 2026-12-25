@@ -1,0 +1,29 @@
+import { esc } from './ui.js';
+import { app } from './state.js';
+import { sortedBy } from './ranks.js';
+
+/* What both sides of the Stats tab share. sort is each table's order. */
+const sort = { games: { key: 'games', down: true }, pairs: { key: 'partner', down: true }, people: { key: 'games', down: true } };
+
+export const signed = (n, digits = 0) => {
+	const text = Math.abs(n).toFixed(digits);
+	return +text ? `<span class="${n > 0 ? 'up' : 'hot'}">${n > 0 ? '+' : '−'}${text}</span>` : text;
+};
+export const record = (t, ties = t.tied) => `${t.won}–${t.lost}${ties ? `–${t.tied}` : ''}`;
+export const option = (value, text, now) => `<option value="${esc(value)}" ${value === now ? 'selected' : ''}>${esc(text)}</option>`;
+export const tile = (n, text) => `<div><dt>${text}</dt><dd>${n}</dd></div>`;
+
+/* A table whose headings sort it. columns has each one's heading, and cells how to show the ones that aren't plain numbers. */
+export function table(id, columns, rows, cells = {}) {
+	const { key, down } = sort[id], list = Object.entries(columns);
+	return `<table><thead><tr>${list.map(([col, text]) => `<th scope="col" ${key === col ? `aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" class="${key === col ? 'by' : ''}" data-a="statsSort" data-i="${id}:${col}">${text}${key === col ? `<span aria-hidden="true"> ${down ? '▾' : '▴'}</span>` : ''}</button></th>`).join('')}</tr></thead>
+		<tbody>${sortedBy(rows, sort[id]).map(row => `<tr><th scope="row">${esc(row.name)}</th>${list.slice(1).map(([col]) => `<td>${cells[col]?.(row) ?? row[col]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+export const actions = {
+	statsSort: at => {
+		const [id, key] = at.split(':'), now = sort[id];
+		sort[id] = { key, down: now.key === key ? !now.down : key !== 'name' };
+		app.render();
+	},
+};

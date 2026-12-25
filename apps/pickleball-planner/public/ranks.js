@@ -1,5 +1,6 @@
 /* Putting the Stats tab's rows in order. Each measure returns the values to compare, most important first. */
-const rate = p => (p.won + p.tied / 2) / (p.won + p.lost + p.tied);
+/* A tie counts as half a win */
+export const rate = p => (p.won + p.tied / 2) / (p.won + p.lost + p.tied);
 const near = n => Math.round(n * 1e6);
 export const MEASURES = {
 	adjusted: p => [near(p.adjusted), p.points],
