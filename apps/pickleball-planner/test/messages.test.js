@@ -23,8 +23,8 @@ test('session messages', () => {
 
 test('the cost message has the price with the current players, ready for a PayID', () => {
 	const players = [person('Sam'), person('Kat')];
-	assert.equal(message('cost', s({ players }), LINK), '$25.00 per person, please PayID to ');
-	assert.equal(message('cost', s({ players, finalised: true, late: [{ ...person('Lee'), released: '' }] }), LINK), '$16.70 per person, please PayID to ');
+	assert.equal(message('cost', s({ players }), LINK), 'Sat 3 Jan, 9:00am-11:00am @ Example Hall\n$25.00 per person, please PayID to ');
+	assert.equal(message('cost', s({ players, finalised: true, late: [{ ...person('Lee'), released: '' }] }), LINK), 'Sat 3 Jan, 9:00am-11:00am @ Example Hall\n$16.70 per person, please PayID to ');
 });
 
 test('cancellations give the reason and any cost, without a link', () => {
