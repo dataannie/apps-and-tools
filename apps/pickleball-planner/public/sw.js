@@ -37,6 +37,7 @@ const FILES = [
 	'/links.js',
 	'/manifest.webmanifest',
 	'/messages.js',
+	'/my-score.js',
 	'/places.js',
 	'/players.js',
 	'/rounds.js',

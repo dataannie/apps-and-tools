@@ -1,5 +1,5 @@
 import { arrange, choosePlayers, courtsToFill, pairKey, seats, seeded } from './draw.js';
-import { TARGETS, isGame, isTarget, lineUps } from './scores.js';
+import { TARGETS, isGame, isTarget, lineUps, sameGame } from './scores.js';
 
 /* A hosted session, as one plain object:
    players  { id, name, member, level, out, gone, credit }. out means sitting out, and gone means removed after playing.
@@ -260,11 +260,13 @@ export const saveGame = change((s, n, court, i, game) => {
 	m.games[i] = game;
 	if (i === 0) Object.assign(m, { a: game.a, b: game.b });
 });
-/* Add scores that players sent, as { round, court, game, a, b, score }. game is its place in the round, from 0.
-   A game that already has a score keeps it, and a score for a court whose players have changed is left out. */
-export const addScores = (s, scores) => [...scores].sort((x, y) => x.game - y.game).reduce((now, { round, court, game, a, b, score }) => {
+/* Add scores that players sent, oldest first, as { round, court, game, a, b, score, was }. game is its place in the round, from 0.
+   was is the game as the player saw it, for a changed score. It only counts if the game is still like that.
+   A new score is left out if the game already has one, and so is any score for a court whose players have changed. */
+export const addScores = (s, scores) => [...scores].sort((x, y) => x.game - y.game).reduce((now, { round, court, game, a, b, score, was }) => {
 	const m = now.rounds[round]?.matches.find(q => q.court === court);
-	return m && game >= m.games.length ? saveGame(now, round, court, m.games.length, { a, b, score }) : now;
+	if (!m || (was ? !sameGame(m.games[game], was) : game < m.games.length)) return now;
+	return saveGame(now, round, court, was ? game : m.games.length, { a, b, score });
 }, s);
 export const clearGame = change((s, n, court, i) => { s.rounds[n].matches.find(q => q.court === court).games.splice(i, 1); });
 export const setTarget = change((s, target) => {

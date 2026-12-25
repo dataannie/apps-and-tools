@@ -146,6 +146,41 @@ test('the first score for a game stays, and the host wins a clash', async () => 
 	assert.deepEqual(await waiting(), []);
 });
 
+test('any player in a game can change its score, before or after the host has it', async () => {
+	const { env, members: [sam, kat], s, m, save, send, waiting, seen } = await scoring();
+	const game = (...score) => ({ a: m.a, b: m.b, score });
+	await send(sam);
+	assert.equal((await send(kat, { score: [11, 5], was: game(11, 7) })).saved, true);
+	assert.deepEqual(await seen(sam), [[11, 5]]);
+	// The hosting phone took in the first score before the change arrived
+	const sent = await waiting(), one = addScores(s, sent.slice(0, 1));
+	assert.deepEqual(addScores(one, sent.slice(1)).rounds[0].matches[0].games, [game(11, 5)]);
+	await save(one, [sent[0].id]);
+	assert.deepEqual(await seen(sam), [[11, 5]]);
+	// A score the host entered can be changed too, along with who played with whom
+	await save(saveGame(s, 0, m.court, 0, game(11, 2)), sent.map(x => x.id));
+	assert.equal((await send(sam, { a: [m.a[0], m.b[0]], b: [m.a[1], m.b[1]], score: [3, 11], was: game(11, 2) })).saved, true);
+	assert.deepEqual(await seen(kat), [[3, 11]]);
+	assert.equal((await send(await join(env, 'Pat'), { was: game(11, 2) })).status, 403);
+});
+
+test('a change to a score that has changed since is refused', async () => {
+	const { members: [sam, kat], s, m, save, send, waiting, seen } = await scoring();
+	const game = (...score) => ({ a: m.a, b: m.b, score });
+	await send(sam);
+	const both = await Promise.all([send(sam, { score: [11, 5], was: game(11, 7) }), send(kat, { score: [11, 6], was: game(11, 7) })]);
+	assert.deepEqual(both.map(r => r.status).sort(), [200, 409]);
+	// Sending the same one twice is fine
+	const [now] = await seen(sam);
+	assert.equal((await send(sam, { score: now, was: game(11, 7) })).saved, true);
+	assert.equal((await send(sam, { game: 1, was: game(11, 7) })).status, 409);
+	// The host changed it without reception, so the host's stays
+	const own = saveGame(s, 0, m.court, 0, game(11, 2));
+	assert.equal(addScores(own, await waiting()), own);
+	await save(own, (await waiting()).map(x => x.id));
+	assert.deepEqual(await seen(kat), [[11, 2]]);
+});
+
 test("a score that doesn't fit the round is refused or left out", async () => {
 	const { env, jo, s, m, members: [sam], save, send, waiting, seen } = await scoring();
 	const pat = await join(env, 'Pat');

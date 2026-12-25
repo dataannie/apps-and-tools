@@ -20,7 +20,7 @@ const isLast = s => current(s) === s.rounds.length - 1;
 const stop = () => { mode = picked = ''; };
 
 const team = (ids, names) => ids.map(id => esc(names.get(id) ?? '?')).join(' &amp; ');
-const me = s => s.players.find(p => !p.gone && p.member === app.S.me.id)?.id;
+export const me = s => s.players.find(p => !p.gone && p.member === app.S.me.id)?.id;
 
 /* The game a court is showing: its players on each side, the winner, and the score if there is one */
 export function showing(m, round) {
@@ -28,18 +28,18 @@ export function showing(m, round) {
 	return { i, count, a: game?.a ?? m.a, b: game?.b ?? m.b, won: game ? winner(game) : '', score: game?.score };
 }
 
-/* One round's courts. edit is for the host, and gives each court its buttons. own is for a player, who can score their games.
+/* One round's courts. edit is for the host, and gives each court its buttons. own is for a player, who can add and change scores for their games.
    number is the round's index. */
 function courts(s, round, number, { edit = false, tap = '', only = '', own = false } = {}) {
 	const names = shortNames(s), mineId = me(s), order = new Map(s.courts.map((c, i) => [c.id, i]));
 	const person = id => `<button type="button" class="name ${isPicked(id) ? 'on' : ''} ${player(s, id)?.out ? 'away' : ''}" data-a="hostTap" data-i="${esc(id)}" aria-pressed="${isPicked(id)}">${esc(names.get(id) ?? '?')}</button>`;
 	const side = (ids, won) => `<span class="side ${won ? 'won' : ''}">${tap ? ids.map(person).join('') : team(ids, names)}</span>`;
 	return round.matches.filter(m => !only || playing(m).includes(only)).sort((x, y) => order.get(x.court) - order.get(y.court)).map(m => {
-		const court = s.courts.find(c => c.id === m.court) ?? { number: '?' }, { i, count, a, b, won, score } = showing(m, number), key = `${number}:${m.court}`, called = esc(courtName(court)), mineToo = own && playing(m).includes(mineId);
+		const court = s.courts.find(c => c.id === m.court) ?? { number: '?' }, { i, count, a, b, won, score } = showing(m, number), key = `${number}:${m.court}`, called = esc(courtName(court)), mineToo = own && playing(m).includes(mineId), myKey = game => `${number}:${game}:${m.court}`;
 		const points = score && `<span class="${won === 'a' ? 'won' : ''}">${+score[0]}</span><span class="${won === 'b' ? 'won' : ''}">${+score[1]}</span>`;
-		const result = points ? (edit ? `<button type="button" class="points" data-a="hostScore" data-i="${esc(key)}" aria-label="${called}: ${+score[0]} to ${+score[1]}. Change the score">${points}</button>` : `<span class="points">${points}</span>`)
-			: edit || mineToo ? btn('hostScore', 'Score', '', key, `Score ${called}`) : '';
-		const another = mineToo && count && count < MOST_GAMES ? btn('hostScore', `Add game ${count + 1}`, 'link', key) : '';
+		const result = points ? (edit || mineToo ? `<button type="button" class="points" data-a="${edit ? 'hostScore' : 'myScore'}" data-i="${esc(edit ? key : myKey(i))}" aria-label="${called}: ${+score[0]} to ${+score[1]}. Change the score">${points}</button>` : `<span class="points">${points}</span>`)
+			: edit ? btn('hostScore', 'Score', '', key, `Score ${called}`) : mineToo ? btn('myScore', 'Score', '', myKey(0), `Score ${called}`) : '';
+		const another = mineToo && count && count < MOST_GAMES ? btn('myScore', `Add game ${count + 1}`, 'link', myKey(count)) : '';
 		const change = edit && !count && m.a.length === 2 && number === s.rounds.length - 1 ? btn('hostSwitch', icon('shuffle'), 'plain', key, `Switch partners on ${called}`) : '';
 		return `<div class="court ${playing(m).includes(mineId) ? 'mine' : ''}"><span class="number-of ${court.name ? 'named' : ''}"><span class="sr">Court </span>${esc(court.name || court.number)}</span>
 			<div class="sides">${side(a, won === 'a')}<span class="sr">against</span>${side(b, won === 'b')}${count > 1 ? btn('hostGame', `Game ${i + 1} of ${count} &rsaquo;`, 'link', key, `Game ${i + 1} of ${count}. Show the next one`) : ''}${another}</div>

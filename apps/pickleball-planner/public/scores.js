@@ -10,6 +10,11 @@ export const winner = ({ score: [a, b] }) => (a === b ? '' : a > b ? 'a' : 'b');
    Null while any lower score is possible. */
 export const losingScore = (s, points) => (points > s.target ? Math.max(0, points - winBy(s)) : null);
 
+/* The other side's score once the winners have points: what it has to be, or low if that still fits */
+export const loserKeeps = (s, points, low) => losingScore(s, points) ?? (low !== null && low < points ? low : null);
+/* Whether two copies of a game have the same teams and score */
+export const sameGame = (x, y) => JSON.stringify([x?.a, x?.b, x?.score]) === JSON.stringify([y?.a, y?.b, y?.score]);
+
 export const isTarget = n => Number.isInteger(n) && n >= 1 && n <= MOST_POINTS;
 const isPoints = n => Number.isInteger(n) && n >= 0 && n <= MOST_POINTS;
 

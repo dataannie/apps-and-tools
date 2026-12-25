@@ -116,6 +116,18 @@ export const MIGRATIONS = [
 			UNIQUE (hosted_id, round, court, game)
 		)`,
 	],
+	[
+		// A game can have several, since players can change a score. result also has was, the game before the change.
+		'DROP TABLE hosted_scores',
+		`CREATE TABLE hosted_scores (
+			id TEXT PRIMARY KEY,
+			hosted_id TEXT NOT NULL REFERENCES hosted (id) ON DELETE CASCADE,
+			round INTEGER NOT NULL,
+			court TEXT NOT NULL,
+			game INTEGER NOT NULL,
+			result TEXT NOT NULL
+		)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

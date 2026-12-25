@@ -1,7 +1,7 @@
 import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
 import { LEVELS, MODES, addCourts, addPlayers, addScores, empty, playing, saveGame } from '../public/rounds.js';
-import { MOST_GAMES } from '../public/scores.js';
+import { MOST_GAMES, sameGame } from '../public/scores.js';
 import { sessions } from './sessions.js';
 import { now } from '../public/dates.js';
 
@@ -43,8 +43,8 @@ function viewed({ players, courts, rounds, firstNames, timer, target, winBy, on 
 	return { players: players.map(({ level, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy, on };
 }
 
-/* Scores that players sent and the hosting phone doesn't have yet */
-const waiting = async (db, id) => (await db.prepare('SELECT id, round, court, game, result FROM hosted_scores WHERE hosted_id = ?').bind(id).all()).results
+/* Scores that players sent and the hosting phone doesn't have yet, oldest first */
+const waiting = async (db, id) => (await db.prepare('SELECT id, round, court, game, result FROM hosted_scores WHERE hosted_id = ? ORDER BY rowid').bind(id).all()).results
 	.map(({ result, ...s }) => ({ ...s, ...JSON.parse(result) }));
 
 /* The latest of a hosted session. The hosting phone gets everything. version is the one the page already has. */
@@ -95,27 +95,31 @@ export async function newScores(db, { id, device }) {
 	return { host: row.host, mine, scores: mine ? await waiting(db, row.id) : [] };
 }
 
-/* Add the next score of a game the player was in */
-export async function sendScore(db, who, { id, round, court, game, a, b, score }) {
+/* Add or change the score of a game the player was in. was is the game as they saw it, for a change. */
+export async function sendScore(db, who, body) {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
-	const row = await find(db, id), saved = JSON.parse(row.state), sent = await waiting(db, row.id), state = addScores(saved, sent);
+	// Someone else may save at the same moment, so check again against what they saved
+	for (let tries = 0; tries < 5; tries++) if (await trySend(db, who, body)) return { saved: true };
+	throw new Oops(503, "That didn't save. Try again");
+}
+async function trySend(db, who, { id, round, court, game, a, b, score, was }) {
+	const row = await find(db, id), state = addScores(JSON.parse(row.state), await waiting(db, row.id));
 	const m = Number.isInteger(round) && state.rounds[round]?.matches.find(x => x.court === court);
 	if (!m) throw new Oops(409, 'That round has changed');
 	const me = state.players.find(p => p.member === who.me.id);
 	if (!me || !playing(m).includes(me.id)) throw new Oops(403, "You weren't in that game");
-	if (game !== m.games.length) throw new Oops(409, 'That game already has a score');
-	const lists = [a, b, score].every(Array.isArray);
-	if (game >= MOST_GAMES || !lists || saveGame(state, round, court, game, { a, b, score }) === state) throw new Oops(400, "That can't be saved");
-	// One left over from before the court changed gives way
-	const old = sent.filter(x => x.round === round && x.court === court && x.game === game).map(x => x.id), key = crypto.randomUUID();
-	const [, { meta }] = await db.batch([
-		db.prepare('DELETE FROM hosted_scores WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(old)),
-		db.prepare('INSERT OR IGNORE INTO hosted_scores (id, hosted_id, round, court, game, result) VALUES (?, ?, ?, ?, ?, ?)')
-			.bind(key, row.id, round, court, game, JSON.stringify({ a, b, score })),
+	const now = m.games[game], next = { a, b, score };
+	if (now && sameGame(now, next)) return true;
+	if (was ? !now || !sameGame(now, was) : game !== m.games.length) throw new Oops(409, was ? 'Someone else changed that score' : 'That game already has a score');
+	if (game >= MOST_GAMES || ![a, b, score].every(Array.isArray) || saveGame(state, round, court, game, next) === state) throw new Oops(400, "That can't be saved");
+	const key = crypto.randomUUID();
+	const [{ meta }] = await db.batch([
+		db.prepare(`INSERT INTO hosted_scores (id, hosted_id, round, court, game, result)
+			SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND version = ?7)`)
+			.bind(key, row.id, round, court, game, JSON.stringify({ ...next, was: now }), row.version),
 		db.prepare('UPDATE hosted SET version = version + 1 WHERE id = ?1 AND EXISTS (SELECT 1 FROM hosted_scores WHERE id = ?2)').bind(row.id, key),
 	]);
-	if (!meta.changes) throw new Oops(409, 'That game already has a score');
-	return { saved: true };
+	return meta.changes > 0;
 }
 
 /* Host from this phone instead */
