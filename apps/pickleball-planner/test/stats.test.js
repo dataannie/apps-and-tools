@@ -110,3 +110,40 @@ test('adjusted ratings credit the player, not their partner', () => {
 	near(r[2], r[3]);
 	assert.deepEqual(adjusted([], 0), []);
 });
+
+test('a player gets their own results and nobody else\'s', async () => {
+	const { env, jo } = await session(4, []);
+	const sam = await join(env, 'Sam'), pat = await join(env, 'Pat');
+	const { id, s } = await host(jo, [{ name: 'Sam', member: sam.id }, ...names(['Kat', 'Ben', 'P4'])], [[11, 5], [9, 11], null]);
+	await host(jo, names(['Kat', 'Ben', 'Lee', 'Dee']), [[11, 5]]);
+	const { stats } = await sam.get('stats/mine');
+	assert.deepEqual([Object.keys(stats), stats.mine.length], [['mine'], 1]);
+	const [one] = stats.mine;
+	assert.deepEqual([one.id, one.rests, one.games.map(g => g.score)], [id, 0, [[11, 5], [9, 11]]]);
+	// Sam's side comes first, whichever side of the court that was
+	const called = new Map(s.players.map(p => [p.id, p.name])), me = s.players[0].id;
+	one.games.forEach((g, i) => {
+		const [{ a, b }] = s.rounds[i].matches, [us, them] = a.includes(me) ? [a, b] : [b, a];
+		assert.deepEqual([g.partners.map(p => p.name), g.opponents.map(p => p.name)], [us.filter(p => p !== me), them].map(side => side.map(p => called.get(p))));
+	});
+	assert.deepEqual((await pat.get('stats/mine')).stats, { mine: [] });
+	assert.equal((await phone(env).get('stats/mine')).status, 401);
+});
+
+test('a player typed in as a visitor still gets their results, and rests count', async () => {
+	const { env, jo } = await session(4, []);
+	const sam = await join(env, 'Sam');
+	await host(jo, names(['sam', 'Kat', 'Ben', 'Lee', 'Dee']), [null, null, null, null, null]);
+	const { mine: [one] } = (await sam.get('stats/mine')).stats;
+	assert.deepEqual([one.games, one.rests], [[], 1]);
+	assert.equal((await sam.me()).hosted[0].played, 1);
+});
+
+test('a session says whether this person had a round in it', async () => {
+	const { env, jo } = await session(4, []);
+	const sam = await join(env, 'Sam'), late = await join(env, 'Late');
+	const { id, s } = await host(jo, [{ name: 'Sam', member: sam.id }, ...names(['Kat', 'Ben', 'Lee'])], [null]);
+	await jo.post('hosted/save', { id, device: A, state: addPlayers(s, [{ name: 'Late', member: late.id }]) });
+	const played = async p => (await p.me()).hosted.map(h => h.played);
+	assert.deepEqual([await played(sam), await played(late), await played(jo)], [[1], [0], [0]]);
+});

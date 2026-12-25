@@ -7,11 +7,16 @@ import { now } from '../public/dates.js';
 
 const LARGEST = 500000;
 
-/* Every hosted session, without its rounds. An ad hoc one has no session. */
-export async function hosted(db) {
+/* Every hosted session, without its rounds. An ad hoc one has no session. played is whether me had a round in it,
+   as a member or as a visitor with their name. */
+export async function hosted(db, me) {
 	const { results } = await db.prepare(
-		'SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host FROM hosted h JOIN members m ON m.id = h.host_id ORDER BY h.starts_at',
-	).all();
+		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host,
+			EXISTS (SELECT 1 FROM json_each(h.state, '$.players') p
+				WHERE (p.value ->> '$.member' = ?1 OR (p.value ->> '$.member' IS NULL AND lower(p.value ->> '$.name') = lower(?2)))
+				AND instr(h.state -> '$.rounds', '"' || (p.value ->> '$.id') || '"')) AS played
+		FROM hosted h JOIN members m ON m.id = h.host_id ORDER BY h.starts_at`,
+	).bind(me.id, me.name).all();
 	return results;
 }
 
