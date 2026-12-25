@@ -18,3 +18,10 @@ test('every card has a heading', () => {
 	assert.ok(cards.length > 15);
 	for (const card of cards) assert.match(card, /<h[12]|<summary/);
 });
+
+test('the two style sheets only share the icon class', () => {
+	// host.css loads last, so a class styled in both would change the rest of the app
+	const classes = name => new Set([...read(name).matchAll(/^[^{}@\n]*(?=\{)/gm)].flatMap(m => m[0].split(',')).filter(s => /^\.[\w-]+$/.test(s)));
+	const main = classes('styles.css');
+	assert.deepEqual([...classes('host.css')].filter(c => main.has(c)), ['.icon']);
+});

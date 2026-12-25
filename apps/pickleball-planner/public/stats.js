@@ -23,7 +23,7 @@ function rankings(players) {
 	const head = (id, text, name) => `<th scope="col" class="${by === id ? 'by' : ''}" aria-label="${name}">${text}</th>`;
 	return `<div class="switch three" role="group" aria-label="Rank by">${Object.entries(BY).map(([id, name]) => `<button type="button" data-a="statsBy" data-i="${id}" class="${by === id ? 'on' : ''}" aria-pressed="${by === id}">${name}</button>`).join('')}</div>
 		<table class="ranks"><thead><tr><th scope="col" aria-label="Place">#</th><th scope="col">Player</th>${head('wins', ties ? 'W–L–T' : 'W–L', ties ? 'Won, lost, tied' : 'Won, lost')}${head('points', '+/−', 'Points won minus points lost')}${head('adjusted', 'Adj', 'Adjusted')}</tr></thead>
-		<tbody>${rows.map(p => `<tr><td><span class="place ${p.place === 1 ? 'first' : p.place < 4 ? 'top' : ''}">${p.place}</span></td><th scope="row">${esc(p.name)}</th>
+		<tbody>${rows.map(p => `<tr><td><span class="rank ${p.place === 1 ? 'first' : p.place < 4 ? 'top' : ''}">${p.place}</span></td><th scope="row">${esc(p.name)}</th>
 			<td>${record(p, ties)}</td><td>${signed(p.points)}</td><td>${signed(p.adjusted, 1)}</td></tr>`).join('')}</tbody></table>
 		${by === 'adjusted' ? '<p class="hint">Points a player adds per game, whoever they play with</p>' : ''}`;
 }
