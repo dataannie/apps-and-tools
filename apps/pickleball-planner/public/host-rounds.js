@@ -58,7 +58,7 @@ const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card l
 	${courts(s, s.rounds[index], index, how) || '<p class="soft head">No courts</p>'}${how.only ? '' : off(s, how.tap ? offCourt(s, index, how.tap) : bench(s, index), how.tap)}</div>`;
 
 /* A round's heading, going by the round the host has on */
-const heading = (s, index) => `${{ 0: 'Current round: round', 1: 'Last round: round' }[current(s) - index] ?? 'Round'} ${index + 1}`;
+const heading = (s, index) => `${{ 0: 'Current: ', 1: 'Previous: ' }[current(s) - index] ?? ''}Round ${index + 1}`;
 
 /* ---------- the host ---------- */
 export const tools = s => {
