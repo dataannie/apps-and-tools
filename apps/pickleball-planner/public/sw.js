@@ -26,6 +26,7 @@ const FILES = [
 	'/host-setup.js',
 	'/host-store.js',
 	'/host-timer.js',
+	'/icons.js',
 	'/host.css',
 	'/host.js',
 	'/icons/apple-touch-icon.png',

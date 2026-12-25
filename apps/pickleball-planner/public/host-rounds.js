@@ -6,6 +6,7 @@ import { bench, blocked, clearRounds, courtName, deleteRound, listed, locked, ne
 import { pairKey } from './draw.js';
 import { MOST_GAMES, winner } from './scores.js';
 import { timerRow } from './host-timer.js';
+import { icon, label } from './icons.js';
 
 /* The Rounds tab, and what players see. n is the round showing, or -1 for the latest.
    mode is what tapping a name does: '', 'swap' or 'out'. picked is the first of two to swap. */
@@ -24,7 +25,7 @@ export function toLatest() {
 	stop();
 }
 
-const SWITCH = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg>';
+const SWITCH = icon('swap');
 const team = (ids, names) => ids.map(id => esc(names.get(id) ?? '?')).join(' &amp; ');
 const me = s => s.players.find(p => !p.gone && p.member === app.S.me.id)?.id;
 
@@ -65,12 +66,12 @@ const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card l
 
 /* ---------- the host ---------- */
 export const tools = s => {
-	const tool = (id, text, on) => `<button type="button" data-a="${id}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${on ? 'Done' : text}</button>`;
-	return tool('hostSwap', 'Swap', mode === 'swap') + tool('hostOut', 'Sit out', mode === 'out')
-		+ (isLast(s) ? btn('hostRedraw', armed ? 'Sure?' : 'Shuffle all', armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
+	const tool = (id, name, text, on) => `<button type="button" data-a="${id}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${label(name, on ? 'Done' : text)}</button>`;
+	return tool('hostSwap', 'swap', 'Swap', mode === 'swap') + tool('hostOut', 'out', 'Sit out', mode === 'out')
+		+ (isLast(s) ? btn('hostRedraw', label('shuffle', armed ? 'Sure?' : 'Shuffle all'), armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
 };
 export const hint = () => (mode === 'swap' ? 'Tap two players' : mode === 'out' ? 'Tap who sits out next round' : '');
-export const nextButton = s => (isLast(s) ? btn('hostNew', 'New round', 'go') : btn('hostLatest', `Go to round ${s.rounds.length}`, 'go'));
+export const nextButton = s => (isLast(s) ? btn('hostNew', label('more', 'New round'), 'go') : btn('hostLatest', label('last', `Go to round ${s.rounds.length}`), 'go'));
 export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').replace('<button', at(s) > 0 ? '<button' : '<button disabled'),
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
 
@@ -132,11 +133,15 @@ function twice(which) {
 }
 
 const parts = key => [+key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+let drawn = 0;
 export const actions = {
 	hostNew: () => {
+		// A tap too many doesn't draw another round
+		if (Date.now() - drawn < 1000) return;
 		const why = blocked(mine());
 		if (why) return toast(why);
 		toLatest();
+		drawn = Date.now();
 		commit(newRound, seed());
 		scrollTo(0, 0);
 	},

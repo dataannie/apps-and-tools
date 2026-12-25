@@ -163,7 +163,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Host: Players | Each player with their games and rests | Add, rename, remove, In or out, levels, sort by A-Z, least games or most rests, first names only |
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. This round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
-| Full screen | Every court with names as large as fit, the timer and who is resting. The new round number shows for a moment | Tap to show the controls, which hide after 7 seconds. Players see only Exit |
+| Full screen | Every court with names as large as fit, the timer and who is resting. The new round number shows for a moment | Tap to show the controls, which hide after 7 seconds. New round takes the place of "Tap for controls", so a double tap there draws one round. Players see only Exit |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current player and organiser codes at the top, then player names with organisers ticked | Change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
