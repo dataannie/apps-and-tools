@@ -16,6 +16,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Codes.** The player code opens the player view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer. Entering the organiser code, or a day without a try, resets the count.
 - **Names.** Pick a name from the list. With the player code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and player views.
+- **Side menu.** On a wide screen, such as a phone turned sideways, the tabs are icons down the left side. Tap the button at the top to show their names, and again to hide them. The app remembers which you chose on that device.
 - **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Tap a code there to show or hide it. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 - **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the player code, so change that too if they are leaving the group.
