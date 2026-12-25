@@ -7,7 +7,7 @@ import { hostRounds, watchRounds } from './host-rounds.js';
 import { courtsTab, playersTab } from './host-setup.js';
 
 /* Host mode: one organiser's phone runs the session, and everyone else follows along */
-const TABS = { rounds: 'Rounds', players: 'Players', courts: 'Courts' };
+const TABS = { players: 'Players', courts: 'Courts', rounds: 'Rounds' };
 let tab = 'rounds';
 
 const session = h => app.S.sessions.find(s => s.id === h.session);
