@@ -6,9 +6,13 @@ import { box, openForm, removeButton, saveForm, secondTap, values } from './form
 const byName = (a, b) => a.name.localeCompare(b.name);
 const member = id => app.S.group.members.find(m => m.id === id);
 
+/* The codes tapped to show. Leaving the tab hides them again. */
+const shown = new Set();
+export const hideCodes = () => shown.clear();
+
 export function groupScreen() {
 	const { codes, members } = app.S.group;
-	const code = (which, label) => `<li><span>${label}: <b>${esc(codes[which])}</b></span>${btn('code', 'Change', 'link', which, `Change ${label.toLowerCase()} code`)}</li>`;
+	const code = (which, label) => `<li>${btn('showcode', `${label}: <b>${shown.has(which) ? esc(codes[which]) : '••••••'}</b>`, 'rename', which, shown.has(which) ? '' : `Show ${label.toLowerCase()} code`)}${btn('code', 'Change', 'link', which, `Change ${label.toLowerCase()} code`)}</li>`;
 	const remove = m => (m.id === app.S.me.id ? '<span class="x"></span>' : removeButton('remove', m.id, m.name));
 	return `<div class="card"><h2>Codes</h2><ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
 		<div class="card"><h2>Players (${members.length})</h2>${btn('member', 'Add a player', 'go')}
@@ -33,9 +37,13 @@ export const actions = {
 		editing = { id };
 		openForm('member', id ? 'Rename player' : 'Add a player', box('name', 'First name or nickname', id ? member(id).name : '', 'autocomplete="off" maxlength="24"'));
 	},
+	showcode: which => {
+		if (!shown.delete(which)) shown.add(which);
+		app.render();
+	},
 	code: which => {
 		editing = { which };
-		openForm('newcode', `Change ${which === 'member' ? 'player' : which} code`, box('code', 'Code', app.S.group.codes[which], 'autocomplete="off" autocapitalize="none" maxlength="40"'), 'Change code');
+		openForm('newcode', `Change ${which === 'member' ? 'player' : which} code`, box('code', 'New code', '', 'autocomplete="off" autocapitalize="none" maxlength="40"'), 'Change code');
 	},
 	remove: async id => {
 		const { name, organiser } = member(id);

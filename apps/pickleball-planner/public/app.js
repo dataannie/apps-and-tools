@@ -51,6 +51,7 @@ app.render = () => {
 	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && !full;
 	// The other tabs need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
+	if (at || app.tab !== 'group') group.hideCodes();
 	const courts = !at && app.hosting, fromSession = !at && app.tab === 'stats' && app.open, page = courts || fromSession || (!at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open));
 	$('back').hidden = !page;
 	$('back').innerHTML = `&lsaquo; ${(courts || fromSession) && app.open ? 'Session' : 'Sessions'}`;
