@@ -80,7 +80,7 @@ export function hostRounds(s, info) {
 	const index = current(s), [back, on] = turn(s);
 	return `<div class="card controls"><div class="run"><div class="group">${back}<h1>Round ${index + 1}</h1>${on}</div>${nextButton(s)}</div>${timerRow(s)}
 			<div class="tools">${tools(s)}${btn('hostFull', 'Full screen')}</div>${mode ? `<p class="soft">${hint()}</p>` : ''}</div>
-		${roundCard(s, index, heading(s, index), { edit: true, tap: mode, now: true })}
+		${mySpot(s)}${roundCard(s, index, heading(s, index), { edit: true, tap: mode, now: true })}
 		${index > 0 ? roundCard(s, index - 1, heading(s, index - 1), { edit: true }) : ''}
 		${history(s)}${end}`;
 }
@@ -207,6 +207,7 @@ export const forms = {
 };
 
 /* ---------- players ---------- */
+/* Someone's own court in the round on show. The host sees it too, if they're playing. */
 function mySpot(s) {
 	const id = me(s), last = s.rounds[current(s)];
 	if (!last) return '<div class="card spot"><h2>Waiting for the first round</h2></div>';
