@@ -31,7 +31,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
 - **Deleting.** Organisers can delete a session for good, with its players and payments. The button is at the bottom of the session.
 - **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and start on the ones you attended. The phone's back button closes whatever is on top, one step at a time.
-- **Session links.** Each session and vote has its own link. Someone new enters the code and picks a name first, then lands on the session.
+- **Links.** Each page has its own link, including the courts, the host's tabs and full screen. Copy it from the browser's address bar, or use **Copy link** on a session. Someone new enters the code and picks a name first, then lands on that page. Venues and Group only open for organisers.
 - **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
 - **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.

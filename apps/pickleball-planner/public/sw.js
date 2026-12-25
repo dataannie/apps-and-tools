@@ -41,6 +41,7 @@ const FILES = [
 	'/places.js',
 	'/players.js',
 	'/rounds.js',
+	'/routes.js',
 	'/scores.js',
 	'/session-form.js',
 	'/sessions.js',

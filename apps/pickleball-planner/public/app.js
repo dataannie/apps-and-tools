@@ -1,7 +1,7 @@
 import { $, btn, esc } from './ui.js';
 import { api } from './api.js';
 import { start } from './back.js';
-import { app, joining, organiser, send } from './state.js';
+import { app, joining, organiser } from './state.js';
 import * as join from './join.js';
 import * as clock from './clock.js';
 import * as browse from './browse.js';
@@ -10,7 +10,7 @@ import * as addPlayer from './add-player.js';
 import * as cancel from './cancel.js';
 import * as votes from './votes.js';
 import * as share from './share.js';
-import { follow } from './links.js';
+import { follow, openTab } from './links.js';
 import * as sessionForm from './session-form.js';
 import * as places from './places.js';
 import * as venues from './venues.js';
@@ -84,14 +84,7 @@ const ACTIONS = {
 	...hostFull.actions,
 	...timer.actions,
 	load,
-	tab: async id => {
-		if (!(await send(id === 'group' ? 'group' : 'me'))) return;
-		app.tab = id;
-		app.open = '';
-		app.hosting = '';
-		app.render();
-		scrollTo(0, 0);
-	},
+	tab: openTab,
 };
 const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
 
@@ -108,7 +101,7 @@ async function load() {
 	try {
 		app.S = await api('me');
 		app.render();
-		follow();
+		await follow();
 		start();
 	} catch (err) {
 		// Without reception, the hosting phone carries on from its own copy

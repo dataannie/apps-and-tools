@@ -204,10 +204,13 @@ A calendar entry does not update itself after it is added. If the time or venue 
 
 On an upcoming session, organisers can copy the player list. It has one name per line, with guests after their host. Pending players are left out.
 
-### Session links
+### Links
 
 - Each session and vote has its own link. Anyone in the group can copy it.
-- The link opens that session directly. Someone who has not joined enters the code and picks a name first, then lands on it.
+- The address also changes for Venues, Group, the courts, the host's tabs and full screen, so any page can be shared or refreshed.
+- A link opens its page directly. Someone who has not joined enters the code and picks a name first, then lands on it.
+- A link to one of the host's tabs shows everyone else the courts.
+- A player who opens a Venues or Group link sees the sessions list with "Only organisers can open that page".
 - A link to a removed session opens the sessions list with "That session is no longer listed".
 - The link reveals nothing without a code. In the real app, session IDs are random so they cannot be guessed.
 

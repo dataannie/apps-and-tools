@@ -43,6 +43,7 @@ export function hostScreen() {
 		${offline ? '<p class="note">No reception. Your changes will send later.</p>' : ''}
 		${{ rounds: hostRounds, players: playersTab, courts: courtsTab }[tab](state, info(now.id))}`;
 }
+export const hostTab = () => tab;
 export const setTab = id => { tab = id; };
 
 let starting = false;
