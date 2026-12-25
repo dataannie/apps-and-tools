@@ -4,7 +4,7 @@ import { closeList, combo, draw, lists } from './combo.js';
 import { box, number, openForm, removeButton, secondTap, values } from './form.js';
 import { called, ordered } from './players.js';
 import { commit, mine, shown } from './host-store.js';
-import { LEVELS, MODES, SORTS, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, nextSort, numbered, openCourts, played, player, removeCourt, removePlayer, renameCourt, renamePlayer, rests, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sortOf, sorted, tidyName } from './rounds.js';
+import { LEVELS, MODES, SORTS, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, nextSort, numbered, openCourts, player, removeCourt, removePlayer, renameCourt, renamePlayer, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sortOf, sorted, tidyName } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
@@ -28,7 +28,7 @@ export function playersTab(s) {
 	const row = p => {
 		const name = esc(p.name);
 		const level = s.mode === 'off' ? '' : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? 'on' : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
-		return `<li class="${p.out ? 'away' : ''}"><div class="who-row"><div class="about">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span></div>${level}
+		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${level}
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
