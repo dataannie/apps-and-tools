@@ -144,6 +144,7 @@ The end of the RSVP-by date is the cutoff.
 - A court can record up to 5 games in a round, each with its own partners. The winners start on the winning score, and any whole number up to 99 can be used, since timed rounds can end early. Ties are allowed.
 - The winning score is 11, 15, 21 or a number the host picks. Games are won by 2 up to 15 and by 1 from 21, unless the host changes it.
 - A court with a score can't be swapped or shuffled until the score is cleared.
+- Players can add scores for games they were in, in any round, even while the host has no reception. The first score saved for a game stays. If the host scores the same game, the host's score is used. Only the host can change or clear a score.
 - The timer counts down from 12 minutes by default, and can be started, paused, reset and changed. At zero it rings a bell for 2 seconds and vibrates if the phone can. A new round resets it and waits for Start.
 - The bell needs the app open on the screen. The screen stays on while the timer runs and in full screen.
 
@@ -158,7 +159,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any | See courts, RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
-| Courts (player) | Their own court, partner and opponents, or that they are resting. This round and the last one below, with their row highlighted. It checks for changes every 10 seconds | Full screen. Everything else is view only |
+| Courts (player) | Their own court, partner and opponents, or that they are resting. Every round below, newest first, with their row highlighted. It checks for changes every 10 seconds | Score their own games, Full screen. Everything else is view only |
 | Host: Players | Each player with their games and rests | Add, rename, remove, In or out, levels, sort by A-Z, least games or most rests, first names only |
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. This round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
@@ -253,7 +254,7 @@ Cloudflare Workers with its D1 database is the suggested home, because one free 
 - Supabase is a workable alternative, but it [pauses free projects after a quiet week](https://supabase.com/docs/guides/platform/paused-projects). That is a poor fit for occasional sessions.
 - The free web address is enough to start. A custom domain is optional and costs extra.
 
-The main tables are members, venues, sessions, time options, votes, RSVPs, changes and hosted sessions. A hosted session is one row, with its players, courts and rounds kept together as JSON.
+The main tables are members, venues, sessions, time options, votes, RSVPs, changes and hosted sessions. A hosted session is one row, with its players, courts and rounds kept together as JSON. Scores that players send wait in their own table until the host's phone has them.
 
 Free plan limits were checked on 24 December 2026.
 

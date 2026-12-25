@@ -22,13 +22,13 @@ function hold() {
 export function fullScreen() {
 	const now = shown(), s = mine() ?? now?.state;
 	if (!s) return '';
-	const edit = !!mine(), index = edit ? at(s) : s.rounds.length - 1, round = s.rounds[index], total = now.total;
+	const edit = !!mine(), index = edit ? at(s) : s.rounds.length - 1, round = s.rounds[index], total = s.rounds.length;
 	if (seen && total > seen) {
 		flash = total;
 		setTimeout(() => { flash = 0; }, 3000);
 	}
 	seen = total;
-	const names = shortNames(s), number = total - s.rounds.length + index, tap = edit ? tapping() : '';
+	const names = shortNames(s), number = index, tap = edit ? tapping() : '';
 	const exit = btn('hostFull', 'Exit full screen'), [back, on] = edit && round ? turn(s) : ['', ''];
 	const heading = `<h1>${round ? `Round ${number + 1}` : 'Waiting for round 1'}</h1>`;
 	const top = !controls ? `<div class="top">${heading}<span class="soft">Tap for controls</span>${clock(s)}</div>`

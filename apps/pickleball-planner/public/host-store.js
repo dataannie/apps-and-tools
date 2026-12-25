@@ -1,6 +1,7 @@
 import { toast } from './ui.js';
 import { api } from './api.js';
 import { app, organiser } from './state.js';
+import { addScores } from './rounds.js';
 
 /* The hosted session being looked at. The hosting phone keeps its own copy, changes that first and then sends it
    to the server, so it carries on without reception. Every other phone checks the server for changes. */
@@ -20,7 +21,7 @@ export function device() {
 }
 
 /* What is being looked at: { id, mine, host, version, total, state }. mine means this phone is hosting,
-   and unsaved that the server doesn't have the latest change yet. */
+   and unsaved that the server doesn't have the latest change yet. got has the ids of players' scores taken in since. */
 let live = null;
 /* Every copy on this phone, by id */
 const copies = new Map(Object.keys(localStorage).filter(k => k.startsWith('host:')).map(k => [k.slice(5), read(k)]).filter(([, c]) => c?.state));
@@ -79,18 +80,16 @@ async function push(id) {
 	sending.add(id);
 	let again = false;
 	try {
-		const { taken } = await api('hosted/save', { id, device: device(), state: copy.state });
+		const { taken } = await api('hosted/save', { id, device: device(), state: copy.state, got: copy.got });
 		setOffline(false);
 		if (taken) return lost(id, taken);
 		const latest = copies.get(id);
 		if (!latest) return;
 		// More may have changed while this was being sent
 		again = latest.state !== copy.state;
-		if (!again) {
-			const saved = { ...latest, unsaved: false };
-			keep(saved);
-			if (live?.id === id) live = saved;
-		}
+		const saved = { ...latest, unsaved: again, got: latest.got?.filter(x => !copy.got?.includes(x)) };
+		keep(saved);
+		if (live?.id === id) live = saved;
 		if (app.S.offline) await reload();
 	} catch (err) {
 		if (!err.status) setOffline(true);
@@ -134,6 +133,7 @@ export async function check() {
 			if (copy?.unsaved || sending.has(id)) return void push(id);
 			live = { ...got, unsaved: false, at: Date.now() };
 			keep(live);
+			collect();
 		} else {
 			if (copy) {
 				drop(id);
@@ -167,10 +167,50 @@ export async function check() {
 	}
 }
 
+/* ---------- scores from players ---------- */
+/* Take in the scores that players sent. A game the host has already scored stays as it is. */
+let collecting = false;
+async function collect() {
+	const id = live.id;
+	if (collecting || live.unsaved || sending.has(id)) return;
+	collecting = true;
+	try {
+		const { mine: still, host, scores } = await api(`hosted/scores?${new URLSearchParams({ id, device: device() })}`);
+		setOffline(false);
+		if (!still) return lost(id, host);
+		const seen = live?.got ?? [], fresh = scores.filter(x => !seen.includes(x.id));
+		if (!fresh.length || live?.id !== id || !live.mine || !quiet()) return;
+		live = { ...live, state: addScores(live.state, fresh), got: [...seen, ...fresh.map(x => x.id)], unsaved: true, at: Date.now() };
+		keep(live);
+		app.render();
+		push(id);
+	} catch (err) {
+		if (!err.status) setOffline(true);
+		else check();
+	} finally {
+		collecting = false;
+	}
+}
+/* Send a score from a player's phone. result is { a, b, score }. Returns false if it can be tried again. */
+export async function addScore(round, court, game, result) {
+	const id = app.hosting;
+	try {
+		await api('hosted/score', { id, round, court, game, ...result });
+	} catch (err) {
+		toast(err.message);
+		if (err.status) check();
+		return err.status === 409;
+	}
+	if (shown()) live = { ...live, state: addScores(live.state, [{ round, court, game, ...result }]) };
+	app.render();
+	return true;
+}
+
 /* Host from this phone, with the latest from the server */
 export async function take(id) {
 	live = { ...await api('hosted/take', { id, device: device() }), unsaved: false, at: Date.now() };
 	keep(live);
+	collect();
 }
 export const forget = drop;
 
@@ -187,9 +227,13 @@ export function openSaved() {
 }
 
 /* ---------- staying up to date ---------- */
-const calm = () => !document.hidden && app.S?.me && !document.querySelector('dialog[open]');
+/* Nobody is partway through a form or a list */
+const quiet = () => !document.querySelector('dialog[open]') && !document.activeElement?.matches('input:not([type=checkbox]),select,textarea');
+const calm = () => !document.hidden && app.S?.me && quiet();
 setInterval(() => {
-	if (!document.hidden && shown() && !live.mine) check();
+	if (document.hidden || !shown()) return;
+	if (!live.mine) check();
+	else if (quiet()) collect();
 }, CHECK);
 setInterval(pushAll, RETRY);
 addEventListener('online', () => {
@@ -203,7 +247,7 @@ document.addEventListener('visibilitychange', () => {
 });
 /* The Sessions tab shows a session once someone starts hosting it */
 setInterval(async () => {
-	if (!calm() || app.step || app.tab !== 'sessions' || app.hosting || document.activeElement?.matches('input,select,textarea')) return;
+	if (!calm() || app.step || app.tab !== 'sessions' || app.hosting) return;
 	try {
 		const next = await api('me'), was = JSON.stringify(app.S);
 		if (!calm() || app.step || app.tab !== 'sessions' || app.hosting || JSON.stringify(next) === was) return;

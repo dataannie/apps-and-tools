@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { phone } from './phone.js';
+import { join, phone } from './phone.js';
 import { guest, session } from './session.js';
-import { newRound, setLevel } from '../public/rounds.js';
+import { addScores, newRound, saveGame, setLevel } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
 const A = 'device-aaaaaaaaaaaa', B = 'device-bbbbbbbbbbbb';
@@ -43,13 +43,13 @@ test('an ad hoc session starts empty, and only organisers can host', async () =>
 	assert.equal((await jo.post('hosted/start', {})).status, 400);
 });
 
-test('players see this round and the last one, without skill levels', async () => {
+test('players see every round, without skill levels', async () => {
 	const { env, jo, members: [sam], hosted, state } = await hosting();
 	let s = setLevel(state, state.players[0].id, 2);
 	for (let i = 0; i < 3; i++) s = newRound(s, i);
 	assert.deepEqual(await jo.post('hosted/save', { id: hosted, device: A, state: s }), { status: 200, set: null, saved: true });
 	const seen = await look(sam, hosted);
-	assert.deepEqual([seen.total, seen.state.rounds, seen.mine], [3, s.rounds.slice(1), false]);
+	assert.deepEqual([seen.total, seen.state.rounds, seen.mine], [3, s.rounds, false]);
 	assert.doesNotMatch(JSON.stringify(seen), /level|mode|credit/);
 	// Knowing the hosting phone's id isn't enough
 	assert.equal((await look(sam, hosted, A)).mine, false);
@@ -96,4 +96,70 @@ test('hosted sessions go with their session, or after six months', async () => {
 	await jo.post('sessions/delete', { session: id });
 	assert.equal((await look(jo, hosted, A)).status, 404);
 	assert.equal((await jo.post('hosted/delete', { id: adhoc })).status, 404);
+});
+
+/* A round with Sam, Kat, Ben and Lee on the one court, and how each of them would score it */
+async function scoring() {
+	const h = await hosting(), save = (state, got) => h.jo.post('hosted/save', { id: h.hosted, device: A, state, got });
+	const s = newRound(h.state, 1), [m] = s.rounds[0].matches;
+	await save(s);
+	const send = (p, more) => p.post('hosted/score', { id: h.hosted, round: 0, court: m.court, game: 0, a: m.a, b: m.b, score: [11, 7], ...more });
+	const waiting = async () => (await h.jo.get(`hosted/scores?id=${h.hosted}&device=${A}`)).scores;
+	const seen = async p => (await look(p, h.hosted)).state.rounds[0].matches[0].games.map(g => g.score);
+	return { ...h, s, m, save, send, waiting, seen };
+}
+
+test('a player can add a score for their own game, and the host takes it in', async () => {
+	const { members: [sam, kat], env, hosted, s, m, save, send, waiting, seen } = await scoring();
+	const before = (await look(kat, hosted)).version;
+	assert.equal((await send(sam)).saved, true);
+	// Everyone sees it before the hosting phone has it
+	assert.deepEqual(await seen(kat), [[11, 7]]);
+	assert.ok((await look(kat, hosted)).version > before);
+	const [first] = await waiting();
+	const next = addScores(s, [first]);
+	assert.deepEqual(next.rounds[0].matches[0].games, [{ a: m.a, b: m.b, score: [11, 7] }]);
+	await save(next, [first.id]);
+	assert.deepEqual([await waiting(), await seen(kat)], [[], [[11, 7]]]);
+	assert.equal((await send(kat, { game: 1, score: [9, 11], a: [m.a[0], m.b[0]], b: [m.a[1], m.b[1]] })).saved, true);
+	assert.deepEqual(await seen(sam), [[11, 7], [9, 11]]);
+	// Only the hosting phone gets them, and they go with the session
+	assert.equal((await sam.get(`hosted/scores?id=${hosted}&device=${A}`)).status, 403);
+	await env.DB.prepare('DELETE FROM hosted').run();
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM hosted_scores').first()).n, 0);
+});
+
+test('the first score for a game stays, and the host wins a clash', async () => {
+	const { members: [sam, kat], s, m, save, send, waiting, seen } = await scoring();
+	assert.deepEqual((await Promise.all([send(sam), send(kat, { score: [5, 11] })])).map(r => r.status).sort(), [200, 409]);
+	assert.equal((await send(kat, { score: [5, 11] })).status, 409);
+	// The host scored it without reception
+	const own = saveGame(s, 0, m.court, 0, { a: m.a, b: m.b, score: [11, 2] });
+	await save(own);
+	assert.deepEqual(await seen(kat), [[11, 2]]);
+	const late = await waiting();
+	assert.equal(late.length, 1);
+	assert.equal(addScores(own, late), own);
+	await save(own, late.map(x => x.id));
+	assert.deepEqual(await waiting(), []);
+});
+
+test("a score that doesn't fit the round is refused or left out", async () => {
+	const { env, jo, s, m, members: [sam], save, send, waiting, seen } = await scoring();
+	const pat = await join(env, 'Pat');
+	assert.equal((await send(pat)).status, 403);
+	assert.equal((await send(phone(env))).status, 401);
+	assert.equal((await send(jo)).status, 403);
+	for (const bad of [{ round: 5 }, { round: '0' }, { court: 'x' }, { game: 1 }]) assert.equal((await send(sam, bad)).status, 409);
+	for (const bad of [{ score: [11] }, { score: [11, -1] }, { score: ['11', '7'] }, { score: 'x' }, { a: ['x', 'y'] }, { a: m.a, b: m.a }, { a: undefined }]) assert.equal((await send(sam, bad)).status, 400);
+	assert.deepEqual(await waiting(), []);
+	// The court got different players before the hosting phone had the score
+	await send(sam);
+	const other = structuredClone(s), [court] = other.rounds[0].matches;
+	court.b = ['p8', 'p9'];
+	other.players.push({ id: 'p8', name: 'Al' }, { id: 'p9', name: 'Di' });
+	await save(other);
+	assert.deepEqual(await seen(sam), []);
+	assert.equal(addScores(other, await waiting()), other);
+	if (court.a.includes(s.players.find(p => p.member === sam.id).id)) assert.equal((await send(sam, { b: court.b })).saved, true);
 });

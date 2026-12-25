@@ -236,6 +236,12 @@ export const saveGame = change((s, n, court, i, game) => {
 	m.games[i] = game;
 	if (i === 0) Object.assign(m, { a: game.a, b: game.b });
 });
+/* Add scores that players sent, as { round, court, game, a, b, score }. game is its place in the round, from 0.
+   A game that already has a score keeps it, and a score for a court whose players have changed is left out. */
+export const addScores = (s, scores) => [...scores].sort((x, y) => x.game - y.game).reduce((now, { round, court, game, a, b, score }) => {
+	const m = now.rounds[round]?.matches.find(q => q.court === court);
+	return m && game >= m.games.length ? saveGame(now, round, court, m.games.length, { a, b, score }) : now;
+}, s);
 export const clearGame = change((s, n, court, i) => { s.rounds[n].matches.find(q => q.court === court).games.splice(i, 1); });
 export const setTarget = change((s, target) => {
 	if (!isTarget(target)) return false;

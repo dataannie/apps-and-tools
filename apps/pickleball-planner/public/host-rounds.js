@@ -4,7 +4,7 @@ import { secondTap, removeButton } from './form.js';
 import { commit, mine, shown } from './host-store.js';
 import { bench, blocked, clearRounds, courtName, deleteRound, listed, locked, newRound, pairings, player, playing, redrawRound, scored, shortNames, sitOut, swap, switchPartners } from './rounds.js';
 import { pairKey } from './draw.js';
-import { winner } from './scores.js';
+import { MOST_GAMES, winner } from './scores.js';
 import { timerRow } from './host-timer.js';
 
 /* The Rounds tab, and what players see. n is the round showing, or -1 for the latest.
@@ -34,19 +34,21 @@ export function showing(m, round) {
 	return { i, count, a: game?.a ?? m.a, b: game?.b ?? m.b, won: game ? winner(game) : '', score: game?.score };
 }
 
-/* One round's courts. edit is for the host, and gives each court its buttons. number is the round's index. */
-function courts(s, round, number, { edit = false, tap = '', only = '' } = {}) {
+/* One round's courts. edit is for the host, and gives each court its buttons. own is for a player, who can score their games.
+   number is the round's index. */
+function courts(s, round, number, { edit = false, tap = '', only = '', own = false } = {}) {
 	const names = shortNames(s), mineId = me(s), order = new Map(s.courts.map((c, i) => [c.id, i]));
 	const person = id => `<button type="button" class="name ${isPicked(id) ? 'on' : ''} ${player(s, id)?.out ? 'away' : ''}" data-a="hostTap" data-i="${esc(id)}" aria-pressed="${isPicked(id)}">${esc(names.get(id) ?? '?')}</button>`;
 	const side = (ids, won) => `<span class="side ${won ? 'won' : ''}">${tap ? ids.map(person).join('') : team(ids, names)}</span>`;
 	return round.matches.filter(m => !only || playing(m).includes(only)).sort((x, y) => order.get(x.court) - order.get(y.court)).map(m => {
-		const court = s.courts.find(c => c.id === m.court) ?? { number: '?' }, { i, count, a, b, won, score } = showing(m, number), key = `${number}:${m.court}`, called = esc(courtName(court));
+		const court = s.courts.find(c => c.id === m.court) ?? { number: '?' }, { i, count, a, b, won, score } = showing(m, number), key = `${number}:${m.court}`, called = esc(courtName(court)), mineToo = own && playing(m).includes(mineId);
 		const points = score && `<span class="${won === 'a' ? 'won' : ''}">${+score[0]}</span><span class="${won === 'b' ? 'won' : ''}">${+score[1]}</span>`;
 		const result = points ? (edit ? `<button type="button" class="points" data-a="hostScore" data-i="${esc(key)}" aria-label="${called}: ${+score[0]} to ${+score[1]}. Change the score">${points}</button>` : `<span class="points">${points}</span>`)
-			: edit ? btn('hostScore', 'Score', '', key, `Score ${called}`) : '';
+			: edit || mineToo ? btn('hostScore', 'Score', '', key, `Score ${called}`) : '';
+		const another = mineToo && count && count < MOST_GAMES ? btn('hostScore', `Add game ${count + 1}`, 'link', key) : '';
 		const change = edit && !count && m.a.length === 2 && number === s.rounds.length - 1 ? btn('hostSwitch', SWITCH, 'plain', key, `Switch partners on ${called}`) : '';
 		return `<div class="court ${playing(m).includes(mineId) ? 'mine' : ''}"><span class="number-of ${court.name ? 'named' : ''}"><span class="sr">Court </span>${esc(court.name || court.number)}</span>
-			<div class="sides">${side(a, won === 'a')}<span class="sr">against</span>${side(b, won === 'b')}${count > 1 ? btn('hostGame', `Game ${i + 1} of ${count} &rsaquo;`, 'link', key, `Game ${i + 1} of ${count}. Show the next one`) : ''}</div>
+			<div class="sides">${side(a, won === 'a')}<span class="sr">against</span>${side(b, won === 'b')}${count > 1 ? btn('hostGame', `Game ${i + 1} of ${count} &rsaquo;`, 'link', key, `Game ${i + 1} of ${count}. Show the next one`) : ''}${another}</div>
 			${tap ? '' : `<div class="does">${change}${result}</div>`}</div>`;
 	}).join('');
 }
@@ -59,7 +61,7 @@ export const offCourt = (s, index, tap) => [...bench(s, index), ...(tap === 'out
 
 /* only is the one player to show courts for */
 const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card list">${title ? `<div class="ends head"><h2>${title}</h2>${extra}</div>` : ''}
-	${courts(s, s.rounds[index], how.number ?? index, how) || '<p class="soft head">No courts</p>'}${how.only ? '' : off(s, how.tap ? offCourt(s, index, how.tap) : bench(s, index), how.tap)}</div>`;
+	${courts(s, s.rounds[index], index, how) || '<p class="soft head">No courts</p>'}${how.only ? '' : off(s, how.tap ? offCourt(s, index, how.tap) : bench(s, index), how.tap)}</div>`;
 
 /* ---------- the host ---------- */
 export const tools = s => {
@@ -183,8 +185,8 @@ export const actions = {
 	},
 	hostSwitch: key => commit(switchPartners, ...parts(key)),
 	hostGame: key => {
-		const [round, court] = parts(key), { state, total } = shown();
-		const { count, i } = showing(state.rounds[round - total + state.rounds.length].matches.find(m => m.court === court), round);
+		const [round, court] = parts(key);
+		const { count, i } = showing(shown().state.rounds[round].matches.find(m => m.court === court), round);
 		games[key] = (i + 1) % count;
 		app.render();
 	},
@@ -215,9 +217,10 @@ function mySpot(s) {
 	return `<div class="card spot"><span>You're on</span><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>
 		<span>${partner.length ? `with ${team(partner, names)}, ` : ''}against ${team(them, names)}</span></div>`;
 }
-/* What players see: their own court, this round and the last one. now.state has only those two rounds when it's from the server. */
-export function watchRounds(now) {
-	const { total } = now, s = { ...now.state, rounds: now.state.rounds.slice(-2) }, last = s.rounds.length - 1;
+/* What players see: their own court, then every round with the newest first */
+export function watchRounds(s) {
+	const last = s.rounds.length - 1;
 	if (last < 0) return mySpot(s);
-	return `${mySpot(s)}${roundCard(s, last, `This round: round ${total}`, { number: total - 1 })}${last ? roundCard(s, 0, `Last round: round ${total - 1}`, { number: total - 2 }) : ''}${btn('hostFull', 'Full screen')}`;
+	const cards = s.rounds.map((r, i) => roundCard(s, i, i === last ? `This round: round ${i + 1}` : i === last - 1 ? `Last round: round ${i + 1}` : `Round ${i + 1}`, { own: true }));
+	return `${mySpot(s)}${cards.pop()}${btn('hostFull', 'Full screen')}${cards.reverse().join('')}`;
 }

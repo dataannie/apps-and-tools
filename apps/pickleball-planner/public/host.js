@@ -36,7 +36,7 @@ export function hostButton(s) {
 export function hostScreen() {
 	const now = shown(), state = mine();
 	if (!now?.state) return '<p class="soft">Loading</p>';
-	if (!state) return `${offline ? '<p class="note">No reception. May be out of date.</p>' : ''}${watchRounds(now)}
+	if (!state) return `${offline ? '<p class="note">No reception. May be out of date.</p>' : ''}${watchRounds(now.state)}
 		${organiser() ? `<p class="soft">${esc(now.host)} is hosting.</p>${btn('hostTake', 'Host from this phone')}` : ''}`;
 	const pick = Object.entries(TABS).map(([id, name]) => `<button type="button" data-a="hostTab" data-i="${id}" class="${tab === id ? 'on' : ''}" aria-pressed="${tab === id}">${name}</button>`).join('');
 	return `<div class="switch three" role="group" aria-label="Host">${pick}</div>

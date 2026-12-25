@@ -1,6 +1,7 @@
 import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
-import { LEVELS, MODES, addCourts, addPlayers, empty } from '../public/rounds.js';
+import { LEVELS, MODES, addCourts, addPlayers, addScores, empty, playing, saveGame } from '../public/rounds.js';
+import { MOST_GAMES } from '../public/scores.js';
 import { sessions } from './sessions.js';
 import { now } from '../public/dates.js';
 
@@ -37,10 +38,14 @@ const find = async (db, id) => {
 	return row;
 };
 
-/* What everyone but the host gets: this round and the last one, without skill levels */
-function viewed({ players, courts, rounds, firstNames, timer }) {
-	return { players: players.map(({ level, credit, ...p }) => p), courts, rounds: rounds.slice(-2), firstNames, timer };
+/* What everyone but the host gets: every round, without skill levels */
+function viewed({ players, courts, rounds, firstNames, timer, target, winBy }) {
+	return { players: players.map(({ level, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy };
 }
+
+/* Scores that players sent and the hosting phone doesn't have yet */
+const waiting = async (db, id) => (await db.prepare('SELECT id, round, court, game, result FROM hosted_scores WHERE hosted_id = ?').bind(id).all()).results
+	.map(({ result, ...s }) => ({ ...s, ...JSON.parse(result) }));
 
 /* The latest of a hosted session. The hosting phone gets everything. version is the one the page already has. */
 export async function look(db, who, { id, version, device }) {
@@ -49,7 +54,7 @@ export async function look(db, who, { id, version, device }) {
 	const about = { id: row.id, version: row.version, host: row.host, mine };
 	if (+version === row.version) return about;
 	const state = JSON.parse(row.state);
-	return { ...about, total: state.rounds.length, state: mine ? state : viewed(state) };
+	return { ...about, total: state.rounds.length, state: mine ? state : viewed(addScores(state, await waiting(db, row.id))) };
 }
 
 /* Check the parts every other phone relies on */
@@ -67,8 +72,8 @@ function check(state) {
 	return json;
 }
 
-/* Save the hosting phone's copy. taken means another organiser has taken over. */
-export async function saveHosted(db, who, { id, device, state }) {
+/* Save the hosting phone's copy. got has the ids of players' scores it has taken in. taken means another organiser has taken over. */
+export async function saveHosted(db, who, { id, device, state, got = [] }) {
 	const json = check(state), levels = JSON.stringify(state.players.filter(p => p.member && p.level).map(p => ({ id: String(p.member), level: p.level })));
 	const [{ meta }] = await db.batch([
 		db.prepare('UPDATE hosted SET state = ?, rounds = ?, version = version + 1, host_id = ? WHERE id = ? AND device = ?')
@@ -77,9 +82,40 @@ export async function saveHosted(db, who, { id, device, state }) {
 		db.prepare(`UPDATE members SET level = (SELECT json_extract(value, '$.level') FROM json_each(?1) WHERE json_extract(value, '$.id') = members.id)
 			WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
 			.bind(levels, String(id), device),
+		db.prepare(`DELETE FROM hosted_scores WHERE hosted_id = ?1 AND id IN (SELECT value FROM json_each(?2))
+			AND EXISTS (SELECT 1 FROM hosted WHERE id = ?1 AND device = ?3)`).bind(String(id), JSON.stringify(got), device),
 	]);
 	if (meta.changes) return { saved: true };
 	return { taken: (await find(db, id)).host };
+}
+
+/* For the hosting phone: whether it's still hosting, and the scores that players have sent */
+export async function newScores(db, { id, device }) {
+	const row = await find(db, id), mine = row.device === device;
+	return { host: row.host, mine, scores: mine ? await waiting(db, row.id) : [] };
+}
+
+/* Add the next score of a game the player was in */
+export async function sendScore(db, who, { id, round, court, game, a, b, score }) {
+	if (!who?.me) throw new Oops(401, 'Enter the code again');
+	const row = await find(db, id), saved = JSON.parse(row.state), sent = await waiting(db, row.id), state = addScores(saved, sent);
+	const m = Number.isInteger(round) && state.rounds[round]?.matches.find(x => x.court === court);
+	if (!m) throw new Oops(409, 'That round has changed');
+	const me = state.players.find(p => p.member === who.me.id);
+	if (!me || !playing(m).includes(me.id)) throw new Oops(403, "You weren't in that game");
+	if (game !== m.games.length) throw new Oops(409, 'That game already has a score');
+	const lists = [a, b, score].every(Array.isArray);
+	if (game >= MOST_GAMES || !lists || saveGame(state, round, court, game, { a, b, score }) === state) throw new Oops(400, "That can't be saved");
+	// One left over from before the court changed gives way
+	const old = sent.filter(x => x.round === round && x.court === court && x.game === game).map(x => x.id), key = crypto.randomUUID();
+	const [, { meta }] = await db.batch([
+		db.prepare('DELETE FROM hosted_scores WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(old)),
+		db.prepare('INSERT OR IGNORE INTO hosted_scores (id, hosted_id, round, court, game, result) VALUES (?, ?, ?, ?, ?, ?)')
+			.bind(key, row.id, round, court, game, JSON.stringify({ a, b, score })),
+		db.prepare('UPDATE hosted SET version = version + 1 WHERE id = ?1 AND EXISTS (SELECT 1 FROM hosted_scores WHERE id = ?2)').bind(row.id, key),
+	]);
+	if (!meta.changes) throw new Oops(409, 'That game already has a score');
+	return { saved: true };
 }
 
 /* Host from this phone instead */

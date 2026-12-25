@@ -1,15 +1,17 @@
 import { $, btn, esc, toast } from './ui.js';
 import { openForm, redraw } from './form.js';
-import { commit, mine } from './host-store.js';
+import { addScore, commit, mine, shown } from './host-store.js';
 import { clearGame, courtName, saveGame, setTarget, setWinBy, shortNames } from './rounds.js';
 import { MOST_GAMES, MOST_POINTS, TARGETS, lineUpOf, lineUps, losingScore, winBy, winner } from './scores.js';
 
-/* The form for one court's scores. at is the round, court and game. line is which of the three line-ups played,
+/* The form for one court's scores. The host can add, change and clear any game. A player can only add the next one.
+   at is the round, court and game. line is which of the three line-ups played,
    won is 'a', 'b' or 'tie', and points has each side's score, with null until it's picked. */
 let at = null, line = 0, won = '', points = [null, null], clearing = false;
 
 const side = which => (which === 'a' ? 0 : 1);
-const match = () => mine()?.rounds[at.round]?.matches.find(m => m.court === at.court);
+const state = () => mine() ?? shown()?.state;
+const match = () => state()?.rounds[at.round]?.matches.find(m => m.court === at.court);
 const ready = () => won && points.every(p => p !== null);
 
 /* Go to a game. A new one starts with the same partners as the game before. */
@@ -24,7 +26,7 @@ function open(i) {
 }
 
 function show() {
-	const s = mine(), m = match();
+	const s = state(), m = match(), host = !!mine();
 	if (!m) return $('form').close();
 	const names = shortNames(s), court = s.courts.find(c => c.id === at.court), sides = lineUps(m)[line], count = m.games.length;
 	const team = which => sides[which].map(id => esc(names.get(id) ?? '?')).join('<br>');
@@ -37,22 +39,26 @@ function show() {
 		scores = `<div class="winner"><span>Winners' score</span>${btn('scoreStep', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('scoreStep', '+', '', 1, 'One more')}</div>
 			<p class="soft">Other side's score</p>${pad('Other side', 'scoreLost', fixed ?? top - 1, fixed ?? 0, points[1 - side(won)])}`;
 	}
-	const tabs = count ? `<div class="choices">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}<br>${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';
-	const rules = `<div class="choices">${btn('scoreTarget', `Game to ${s.target}`, '', '', `Game to ${s.target}. Change it`)}${btn('scoreWinBy', `Win by ${winBy(s)}`, '', '', `Win by ${winBy(s)}. Change it`)}${m.a.length === 2 ? btn('scorePartners', 'Switch partners') : ''}</div>`;
-	openForm('score', `${esc(courtName(court))}, round ${at.round + 1}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
+	const tabs = count && host ? `<div class="choices">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}<br>${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';
+	const partners = m.a.length === 2 ? btn('scorePartners', 'Switch partners') : '';
+	const rules = !host ? partners : `<div class="choices">${btn('scoreTarget', `Game to ${s.target}`, '', '', `Game to ${s.target}. Change it`)}${btn('scoreWinBy', `Win by ${winBy(s)}`, '', '', `Win by ${winBy(s)}. Change it`)}${partners}</div>`;
+	openForm('score', `${esc(courtName(court))}, round ${at.round + 1}${!host && at.i ? `, game ${at.i + 1}` : ''}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
 		<div class="teams">${pick('a')}<button type="button" data-a="scoreWon" data-i="tie" class="${won === 'tie' ? 'on' : ''}" aria-pressed="${won === 'tie'}">Tie</button>${pick('b')}</div>${scores}
-		${ready() && at.i >= count - 1 && at.i + 1 < MOST_GAMES ? btn('scoreNext', `Save and add game ${at.i + 2}`) : ''}
-		${at.i < count ? btn('scoreClear', clearing ? 'Tap again to clear' : count > 1 ? `Delete game ${at.i + 1}` : 'Clear score', 'hot') : ''}`, ready() ? `Save ${points.join('-')}` : 'Save');
+		${host && ready() && at.i >= count - 1 && at.i + 1 < MOST_GAMES ? btn('scoreNext', `Save and add game ${at.i + 2}`) : ''}
+		${host && at.i < count ? btn('scoreClear', clearing ? 'Tap again to clear' : count > 1 ? `Delete game ${at.i + 1}` : 'Clear score', 'hot') : ''}`, ready() ? `Save ${points.join('-')}` : 'Save');
 }
 const draw = () => redraw(show);
 
+let sending = false;
+/* Returns whether the form is finished with. A player's score has to reach the server first. */
 function save() {
-	if (!ready()) {
-		toast(won ? 'Pick the score' : 'Pick who won');
+	if (!ready() || !match()) {
+		toast(!match() ? 'That round has changed' : won ? 'Pick the score' : 'Pick who won');
 		return false;
 	}
-	const { a, b } = lineUps(match())[line], more = at.i;
-	commit(saveGame, at.round, at.court, more, { a, b, score: [...points] });
+	const { a, b } = lineUps(match())[line], game = { a, b, score: [...points] };
+	if (!mine()) return addScore(at.round, at.court, at.i, game);
+	commit(saveGame, at.round, at.court, at.i, game);
 	return true;
 }
 
@@ -60,7 +66,8 @@ export const actions = {
 	hostScore: key => {
 		const cut = key.indexOf(':');
 		at = { round: +key.slice(0, cut), court: key.slice(cut + 1), i: 0 };
-		open(Math.max(0, match().games.length - 1));
+		const count = match().games.length;
+		open(mine() ? Math.max(0, count - 1) : count);
 		show();
 	},
 	scoreGame: i => {
@@ -68,13 +75,13 @@ export const actions = {
 		draw();
 	},
 	scoreWon: which => {
-		const { target } = mine();
+		const { target } = state();
 		won = which;
 		points = which === 'tie' ? [null, null] : which === 'a' ? [target, null] : [null, target];
 		draw();
 	},
 	scoreStep: by => {
-		const us = side(won), s = mine(), top = Math.min(MOST_POINTS, Math.max(1, points[us] + +by)), them = points[1 - us];
+		const us = side(won), s = state(), top = Math.min(MOST_POINTS, Math.max(1, points[us] + +by)), them = points[1 - us];
 		points[us] = top;
 		points[1 - us] = losingScore(s, top) ?? (them !== null && them < top ? them : null);
 		draw();
@@ -122,7 +129,11 @@ export const actions = {
 	},
 };
 export const forms = {
-	score: () => {
-		if (save()) $('form').close();
+	score: async () => {
+		if (sending) return;
+		sending = true;
+		const saved = await save();
+		sending = false;
+		if (saved) $('form').close();
 	},
 };

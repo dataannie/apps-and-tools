@@ -103,6 +103,19 @@ export const MIGRATIONS = [
 		// The skill level an organiser last gave a member, from 1 to 3
 		`ALTER TABLE members ADD COLUMN level INTEGER`,
 	],
+	[
+		// Scores that players sent, until the hosting phone has them. game is its place in the round, from 0,
+		// and result is { a, b, score } as JSON.
+		`CREATE TABLE hosted_scores (
+			id TEXT PRIMARY KEY,
+			hosted_id TEXT NOT NULL REFERENCES hosted (id) ON DELETE CASCADE,
+			round INTEGER NOT NULL,
+			court TEXT NOT NULL,
+			game INTEGER NOT NULL,
+			result TEXT NOT NULL,
+			UNIQUE (hosted_id, round, court, game)
+		)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

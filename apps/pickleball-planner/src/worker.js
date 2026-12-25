@@ -8,7 +8,7 @@ import { cancelSession, deleteSession, restoreSession, saveSession, sessions } f
 import { archiveVenue, saveVenue, venues } from './venues.js';
 import { answer, cancelVote, saveVote, votes } from './votes.js';
 import { calendarFile } from './event.js';
-import { deleteHosted, hosted, look, saveHosted, startHosting, takeOver } from './hosted.js';
+import { deleteHosted, hosted, look, newScores, saveHosted, sendScore, startHosting, takeOver } from './hosted.js';
 import { now, today } from '../public/dates.js';
 import { tidy } from './tidy.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
@@ -88,6 +88,11 @@ const hosting = run => async ({ db, request, who }) => {
 const ROUTES = {
 	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
 	'GET /api/hosted': async ({ db, request, who }) => json(await look(db, who, Object.fromEntries(new URL(request.url).searchParams))),
+	'GET /api/hosted/scores': async ({ db, request, who }) => {
+		needOrganiser(who);
+		return json(await newScores(db, Object.fromEntries(new URL(request.url).searchParams)));
+	},
+	'POST /api/hosted/score': async ({ db, request, who }) => json(await sendScore(db, who, await readBody(request))),
 	'POST /api/hosted/start': change(({ db, who, body }) => startHosting(db, who, body)),
 	'POST /api/hosted/save': hosting(saveHosted),
 	'POST /api/hosted/take': hosting(takeOver),
