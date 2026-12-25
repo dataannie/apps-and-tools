@@ -89,7 +89,18 @@ export const removePlayer = change((s, id) => {
 	if (s.rounds.some(r => took(r, id))) player(s, id).gone = true;
 	else s.players = s.players.filter(p => p.id !== id);
 });
-export const sortPlayers = change(s => { s.players.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); });
+/* The orders for the player list. The host's button steps through them. */
+export const SORTS = { az: 'A-Z', games: 'Least games', rests: 'Most rests' };
+export const sortOf = s => (Object.hasOwn(SORTS, s.sort ?? '') ? s.sort : 'az');
+export const nextSort = change(s => {
+	const all = Object.keys(SORTS);
+	s.sort = all[(all.indexOf(sortOf(s)) + 1) % all.length];
+});
+/* Everyone listed, in the chosen order. People who are level go A-Z. */
+export function sorted(s) {
+	const count = { az: () => 0, games: p => played(s, p.id), rests: p => -rests(s, p.id) }[sortOf(s)];
+	return listed(s).map(p => [count(p), p]).sort(([m, a], [n, b]) => m - n || a.name.localeCompare(b.name, undefined, { numeric: true })).map(([, p]) => p);
+}
 
 /* ---------- courts ---------- */
 /* A name of its own stands alone, such as Centre court, and a short one is like a number, such as Court 7B */

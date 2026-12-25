@@ -215,3 +215,18 @@ test('the timer counts down, pauses, resets and starts afresh each round', () =>
 	assert.equal(r.showLeft(r.timeLeft(r.resetTimer(s).timer)), '8:00');
 	assert.equal(r.setMinutes(s, 0), s);
 });
+
+test('the player list sorts by A-Z, then least games, then most rests', () => {
+	let s = rounds(start(11, 2), 4);
+	const names = () => r.sorted(s).map(p => p.name), az = names();
+	assert.deepEqual(az, Array.from({ length: 11 }, (_, i) => `N${i + 1}`));
+	for (const [order, count] of [['games', p => r.played(s, p.id)], ['rests', p => -r.rests(s, p.id)]]) {
+		s = r.nextSort(s);
+		assert.equal(r.sortOf(s), order);
+		const counts = r.sorted(s).map(count);
+		assert.ok(spread(counts) > 0);
+		assert.deepEqual(counts, [...counts].sort((a, b) => a - b));
+	}
+	s = r.nextSort(s);
+	assert.deepEqual(names(), az);
+});

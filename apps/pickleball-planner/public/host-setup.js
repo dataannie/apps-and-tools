@@ -4,7 +4,7 @@ import { closeList, combo, draw, lists } from './combo.js';
 import { box, number, openForm, removeButton, secondTap, values } from './form.js';
 import { called, ordered } from './players.js';
 import { commit, mine, shown } from './host-store.js';
-import { LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, played, player, removeCourt, removePlayer, renameCourt, renamePlayer, rests, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sortPlayers, tidyName } from './rounds.js';
+import { LEVELS, MODES, SORTS, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, nextSort, numbered, openCourts, played, player, removeCourt, removePlayer, renameCourt, renamePlayer, rests, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sortOf, sorted, tidyName } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
@@ -25,7 +25,7 @@ const fromGroup = id => {
 };
 
 export function playersTab(s) {
-	const people = listed(s), here = active(s).length, more = signedUp(s).length;
+	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
 	const row = p => {
 		const name = esc(p.name);
 		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span>
@@ -36,7 +36,7 @@ export function playersTab(s) {
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
-		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', 'Sort A-Z')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
+		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', `Sort: ${SORTS[sortOf(s)]}`, '', '', `Sorted by ${SORTS[sortOf(s)]}. Change it`)}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Skill levels</h2><div class="picks">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
 		<p class="soft small">${{ off: 'Rounds ignore levels.', teams: 'Each court gets two sides that add up to about the same level.', similar: 'People of about the same level share a court.' }[s.mode]}${s.mode === 'off' ? '' : ` 1 is the lowest and 3 the highest. Players don't see levels.${unset ? ` ${plural(unset, 'player')} without a level ${unset === 1 ? 'counts' : 'count'} as 2.` : ''}`}</p></div>
 		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only in rounds</label>`;
@@ -118,7 +118,7 @@ export const actions = {
 	hostMode: mode => commit(setMode, mode),
 	hostAllIn: () => commit(sitAllOut, false),
 	hostAllOut: () => commit(sitAllOut, true),
-	hostSort: () => commit(sortPlayers),
+	hostSort: () => commit(nextSort),
 	hostCourts: n => commit(addCourts, +n),
 	hostCourtName: id => {
 		editing = id;
