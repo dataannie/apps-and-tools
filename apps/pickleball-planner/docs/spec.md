@@ -30,7 +30,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 1. **Propose.** An organiser offers one or more times, or skips voting when the time is already settled.
 2. **Vote.** Players answer Yes or No for each time.
 3. **Lock in.** The organiser picks a time and sets the venue, courts, length, player limit, cost and RSVP-by date. Yes voters become In, in the order they voted, up to the limit.
-4. **RSVP.** Everyone else answers In or Out. Anyone over the limit goes to Pending.
+4. **RSVP.** Everyone else answers In or Out. Tapping the chosen answer again clears it and frees the spot. Anyone over the limit goes to Pending.
 5. **Adjust.** The organiser adds a court, extends the hours, raises the limit, approves pending players or cancels a court.
 6. **Play.** An organiser can host the session, which draws the rounds and shows everyone their court.
 7. **Settle.** The organiser finalises the cost, shares the amount each person owes and ticks off who has paid.
@@ -106,6 +106,8 @@ The end of the RSVP-by date is the cutoff.
 | Drops out later and the organiser cancels a court | No, once the organiser confirms who is released |
 | Organiser waives the charge | No |
 | Still pending when the session starts | No |
+
+Clearing In after the RSVP-by date counts as dropping out, with the same warning. A late dropout can't clear Out.
 
 ### Splitting the cost
 
@@ -189,6 +191,7 @@ The app is designed for phones first, with the main action on each screen reacha
 ### Visual style
 
 - Two fonts: Bebas Neue for page titles, a player's own court and full screen headings, and Inter for everything else.
+- The "Are you playing?" box is soft apricot (#FFDDC2) with a deeper apricot outline (#C9783A) until the player answers. In and Out look the same until one is chosen.
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
 - Four text sizes: page titles (36px), the round, timer and court numbers (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits and full screen have their own sizes.
 - Every card starts with a bold heading. A session's card starts with its date instead.

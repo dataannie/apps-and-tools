@@ -46,9 +46,9 @@ const calendarButton = s => `<a class="btn" href="/api/calendar?session=${s.id}"
 function rsvpCard(s) {
 	const at = mine(s), going = at === 'players' || at === 'pending';
 	const title = { players: "You're in", pending: "You're pending", out: "You're out", '': 'Are you playing?' }[at];
-	return `<div class="card"><h2>${title}</h2><div class="row">
-		<button type="button" data-a="rsvp" data-i="in" class="grow ${going ? 'on' : ''}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
-		<button type="button" data-a="rsvp" data-i="out" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
+	return `<div class="card ${at ? '' : 'ask'}"><h2>${title}</h2><div class="row">
+		<button type="button" data-a="rsvp" data-i="${going ? '' : 'in'}" class="grow ${going ? 'on' : ''}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
+		<button type="button" data-a="rsvp" data-i="${at === 'out' ? '' : 'out'}" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
 		${btn('addPlayer', 'Add other players')}
 		${s.late.some(p => isMe(p) && owes(p)) ? '<p class="hot">You owe a share unless your spot fills.</p>' : ''}
 		${s.by ? `<p class="soft">${at === 'out' ? `RSVP by ${showDay(s.by)}` : today() > s.by ? 'RSVPs closed. You may owe a share if you drop out.'
@@ -113,15 +113,18 @@ export const actions = {
 		app.render();
 		scrollTo(0, 0);
 	},
+	// Tapping the chosen answer again sends '', which clears it
 	rsvp: async answer => {
 		const s = session(app.open), before = mine(s), own = s.players.filter(p => p.id === app.S.me.id).length;
-		if (answer === 'out' && own && closed(s)) {
+		if (answer !== 'in' && own && closed(s)) {
 			return openForm('dropOut', 'Drop out?', `<p>RSVPs have closed. You'll owe about ${cents(share(s) * own)}${own > 1 ? ' with your guests' : ''} unless your spot fills.</p>`, 'Drop out', { keep: 'Stay in', look: 'hot' });
 		}
 		if (!(await send('rsvp', { session: app.open, answer }))) return;
 		app.render();
 		const now = mine(session(app.open));
-		if (now !== before) toast({ players: "You're in", pending: "You're pending", out: "You're out" }[now]);
+		if (now !== before) toast({ players: "You're in", pending: "You're pending", out: "You're out", '': 'RSVP cleared' }[now]);
+		// A late dropout stays out
+		else if (!answer) toast('RSVPs have closed');
 	},
 	approve: async rsvp => {
 		if (!(await send('players/approve', { rsvp }))) return;

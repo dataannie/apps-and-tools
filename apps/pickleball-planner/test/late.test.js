@@ -75,6 +75,19 @@ test("going through Pending doesn't clear a late charge", async () => {
 	assert.deepEqual([r.in, r.late], [['A'], []]);
 });
 
+test("clearing In late is dropping out late, and clearing again doesn't remove the charge", async () => {
+	const { members: [a, b], say, now } = await closed(1, ['A', 'B']);
+	await say(a, '');
+	assert.deepEqual((await now()).late, [['A', '']]);
+	assert.equal((await now()).s.changes[0], 'A is out');
+	await say(a, '');
+	assert.deepEqual((await now()).late, [['A', '']]);
+	// Someone who was only pending owes nothing
+	await say(b, '');
+	const r = await now();
+	assert.deepEqual([r.pending, r.out, r.late], [[], [], [['A', '']]]);
+});
+
 test('a pending player who gives up owes nothing', async () => {
 	const { members: [, b], say, now } = await closed(1, ['A', 'B']);
 	await say(b, 'out');
