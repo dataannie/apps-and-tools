@@ -39,6 +39,10 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .who-row{display:flex;align-items:center;gap:10px}
 .who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
 .who-row .small{white-space:nowrap}
+.scoring{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;padding-top:10px;padding-bottom:12px}
+.scoring span{font-size:14px;grid-column:span 4}
+.scoring span+span{grid-column:span 2}
+.scoring button{min-height:40px;padding:0;font-size:14px}
 .tick.only{min-width:44px;justify-content:center}
 .small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
 .levels{display:flex;gap:8px;padding-bottom:4px}

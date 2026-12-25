@@ -9,7 +9,7 @@ import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const choice = (action, i, text, on) => `<button type="button" data-a="${action}" data-i="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${text}</button>`;
+const choice = (action, i, text, on, label = text) => `<button type="button" data-a="${action}" data-i="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${label}">${text}</button>`;
 const levelName = level => `level ${level}`;
 
 /* ---------- players ---------- */
@@ -73,11 +73,10 @@ export function courtsTab(s) {
 			${btn('hostSingles', c.singles ? 'Singles' : 'Doubles', 'small-btn', c.id, `${courtName(c)} is ${c.singles ? 'singles' : 'doubles'}. Change it`)}
 			<label class="tick only"><input type="checkbox" data-host-court="${esc(c.id)}" ${c.off ? '' : 'checked'} aria-label="${called} is in use"></label>${removeButton('hostCut', c.id, courtName(c))}</div></li>`;
 	};
-	return `<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
+	return `<div class="card scoring"><span>Game to</span><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div>
+		<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
 		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, n === 1 ? 'go' : '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
-		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul><div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : '<p class="soft">No courts yet</p>'}</div>
-		<div class="card"><h2>Scoring</h2><div class="picks">${TARGETS.map(t => choice('hostTarget', t, `To ${t}`, s.target === t)).join('')}${choice('hostTargetForm', '', other ? `To ${s.target}` : 'Other', other)}</div>
-		<div class="picks">${[1, 2].map(b => choice('hostWinBy', b, `Win by ${b}`, winBy(s) === b)).join('')}</div></div>`;
+		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul><div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : '<p class="soft">No courts yet</p>'}</div>`;
 }
 
 let editing = '';
