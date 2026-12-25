@@ -46,7 +46,7 @@ const calendarButton = s => `<a class="btn" href="/api/calendar?session=${s.id}"
 function rsvpCard(s) {
 	const at = mine(s), going = at === 'players' || at === 'pending';
 	const title = { players: "You're in", pending: "You're pending", out: "You're out", '': 'Are you playing?' }[at];
-	return `<div class="card"><h2>${title}</h2><div class="row">
+	return `<div class="card ${at ? '' : 'ask'}"><h2>${title}</h2><div class="row">
 		<button type="button" data-a="rsvp" data-i="in" class="grow ${going ? 'on' : ''}" aria-pressed="${going}">${at === 'pending' ? 'Pending' : 'In'}</button>
 		<button type="button" data-a="rsvp" data-i="out" class="grow ${at === 'out' ? 'on' : ''}" aria-pressed="${at === 'out'}">Out</button></div>
 		${btn('addPlayer', 'Add other players')}
