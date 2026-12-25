@@ -43,7 +43,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 An organiser runs the rounds from their phone, and everyone else sees their court on their own.
 
 - **Starting.** Open a session and tap **Host this session** to start with its courts and the players who are In. Or tap **Host ad hoc session** on the Sessions tab to start with an empty list. An ad hoc session has no RSVPs or costs.
-- **Players.** Add members, visitors, a pasted list of names or numbered players. Visitors don't join the group. Untick **In** for someone who is late or taking a break.
+- **Players.** Add members, visitors, a pasted list of names or numbered players. Visitors don't join the group. Untick someone who is late or taking a break.
 - **Courts.** Each court is doubles or singles, and can have its own number or name. Untick a court to leave it out.
 - **Drawing a round.** The players with the fewest games go first, then whoever rested most recently, then at random. Courts are arranged to keep repeat partners and opponents low. Someone who arrives late or comes back from a break starts level with the group.
 - **Skill levels.** Players can have a level from 1 to 3. **Even teams** gives each court two sides of about the same total level. **Similar levels** puts people of about the same level together. Levels never change how many games someone gets. Only organisers see them, and members keep theirs for next time.

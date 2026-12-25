@@ -29,7 +29,7 @@ export function playersTab(s) {
 	const row = p => {
 		const name = esc(p.name);
 		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span>
-			<label class="tick"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing">In</label>${removeButton('hostRemove', p.id, p.name)}</div>
+			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div>
 			${s.mode === 'off' ? '' : `<div class="levels" role="group" aria-label="${name}'s level">${LEVELS.map(l => `<button type="button" data-a="hostLevel" data-i="${esc(p.id)}:${l}" class="${p.level === l ? 'on' : ''}" aria-pressed="${p.level === l}" aria-label="${name}, ${levelName(l)}">${l}</button>`).join('')}</div>`}</li>`;
 	};
 	const unset = s.mode === 'off' ? 0 : people.filter(p => !p.level).length;
@@ -106,7 +106,7 @@ export const actions = {
 	},
 	hostRemove: id => {
 		const s = mine(), { name } = player(s, id);
-		if (isBusy(s, id)) return toast(`${name} is on a court. Swap them off first, or untick In to leave them out of the next round.`);
+		if (isBusy(s, id)) return toast(`${name} is on a court. Swap them off first, or untick them to leave them out of the next round.`);
 		if (secondTap(id)) commit(removePlayer, id);
 	},
 	hostLevel: i => {
