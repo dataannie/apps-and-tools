@@ -6,7 +6,7 @@ const id = crypto.randomUUID();
 
 test('every page has its own address, which opens that page', () => {
 	const pages = [
-		{ tab: 'venues' }, { tab: 'group' }, { open: id }, { hosting: id },
+		{ tab: 'stats' }, { tab: 'venues' }, { tab: 'group' }, { open: id }, { hosting: id },
 		...['players', 'courts', 'full'].map(view => ({ hosting: id, view })),
 	];
 	assert.equal(new Set(pages.map(write)).size, pages.length);

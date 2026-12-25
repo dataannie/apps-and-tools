@@ -1,5 +1,5 @@
 import { toast } from './ui.js';
-import { app, organiser, send } from './state.js';
+import { app, dataFor, organiser, send } from './state.js';
 import { mine, show } from './host-store.js';
 import { hostTab, setTab } from './host.js';
 import { read, write } from './routes.js';
@@ -10,7 +10,12 @@ export const linkTo = id => `${location.origin}/${write({ open: id })}`;
 export const address = () => write({ ...app, view: app.full ? 'full' : mine() && hostTab() !== 'rounds' ? hostTab() : '' });
 
 export async function openTab(id) {
-	if (!(await send(id === 'group' ? 'group' : 'me'))) return;
+	const before = app.statsFor;
+	app.statsFor = '';
+	if (!(await send(dataFor(id)))) {
+		app.statsFor = before;
+		return;
+	}
 	app.tab = id;
 	app.open = '';
 	app.hosting = '';

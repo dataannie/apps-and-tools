@@ -21,17 +21,20 @@ import * as hostSetup from './host-setup.js';
 import * as hostScore from './host-score.js';
 import * as myScore from './my-score.js';
 import * as hostFull from './host-full.js';
+import * as stats from './stats.js';
 import * as timer from './host-timer.js';
 import { openSaved } from './host-store.js';
 
 const ICONS = {
 	sessions: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+	stats: '<path d="M5 20v-7M12 20V4M19 20v-11"/>',
 	venues: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 12h18"/>',
 	group: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
 };
-const TABS = [['sessions', 'Sessions'], ['venues', 'Venues'], ['group', 'Group']];
+const TABS = [['sessions', 'Sessions'], ['stats', 'Stats'], ['venues', 'Venues'], ['group', 'Group']];
 const SCREENS = {
 	sessions: () => sessions.openPage() || browse.browseScreen(),
+	stats: stats.statsScreen,
 	venues: venues.venuesScreen,
 	group: group.groupScreen,
 };
@@ -43,7 +46,7 @@ function title(at) {
 
 app.render = () => {
 	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && organiser() && !full;
-	// Venues and Group need their own data, which switching player clears
+	// The other tabs need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
 	const courts = !at && app.hosting, page = courts || (!at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open));
 	$('back').hidden = !page;
@@ -83,6 +86,7 @@ const ACTIONS = {
 	...myScore.actions,
 	...hostFull.actions,
 	...timer.actions,
+	...stats.actions,
 	load,
 	tab: openTab,
 };

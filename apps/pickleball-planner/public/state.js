@@ -4,11 +4,13 @@ import { toast } from './ui.js';
 /* S is what the server last sent: S.role is the code that was used, S.me the name picked, S.names the
    names it can pick from, and S.group the Group tab. step is the join step shown over a tab: '', 'code' or 'name'.
    open is the id of the session or vote being looked at. hosting is the id of the hosted session being looked at,
-   and full is whether it fills the screen. */
-export const app = { S: null, step: '', tab: 'sessions', open: '', hosting: '', full: false, render() {} };
+   and full is whether it fills the screen. statsFor is the hosted session the Stats tab is for, or '' for all of them. */
+export const app = { S: null, step: '', tab: 'sessions', open: '', hosting: '', full: false, statsFor: '', render() {} };
 
 export const memberView = () => localStorage.getItem('view') === 'member';
 export const organiser = () => app.S.role === 'organiser' && !memberView();
+/* What to ask the server for on each tab */
+export const dataFor = tab => ({ group: 'group', stats: `stats?${new URLSearchParams({ session: app.statsFor })}` })[tab] ?? 'me';
 export const joining = () => (!app.S.role ? 'code' : !app.S.me ? 'name' : app.step);
 
 /* Ask the server for something and keep its reply. Returns false, with a message, if it refuses.
@@ -35,7 +37,7 @@ document.addEventListener('visibilitychange', async () => {
 	if (document.hidden || busy || !app.S?.me || joining() || document.querySelector('dialog[open]')) return;
 	busy = true;
 	try {
-		app.S = await api(app.tab === 'group' ? 'group' : 'me');
+		app.S = await api(dataFor(app.tab));
 		app.render();
 	} catch {
 		// The next tap says what is wrong

@@ -16,11 +16,11 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - Cost per person and paid ticks
 - Copy-to-group-chat messages and an add to calendar button
 - Host mode: drawing rounds, scores, a timer and a live view for players
+- Stats from hosted sessions, for organisers
 
 **Not in version 1**
 
 - An automatic waitlist
-- Rankings or statistics from the scores
 - Taking payments, or balances carried between sessions
 - Phone notifications
 - Booking courts through a venue's system
@@ -152,6 +152,15 @@ The end of the RSVP-by date is the cutoff.
 - The timer counts down from 12 minutes by default, and can be started, paused, reset and changed. At zero it rings a bell for 2 seconds and vibrates if the phone can. A new round resets it and waits for Start.
 - The bell needs the app open on the screen. The screen stays on while the timer runs and in full screen.
 
+### Stats
+
+- Only organisers can see stats. The server refuses anyone else.
+- Stats cover every hosted session that has a round, or one the organiser picks.
+- Adjusted points treat each score as the difference between the two sides' ratings, and find the ratings that fit every score best. Ratings are pulled towards 0, so a player needs several good games to rank high.
+- Players who are level share a place. Anyone without a score is left out of the rankings.
+- Games, rests and pairings count rounds, with or without a score.
+- A member is the same person in every session, even after a name change. A visitor is matched by name. Numbered players and guests are someone different each time, so they are only listed for their own session.
+
 ## Screens
 
 The app is designed for phones first, with the main action on each screen reachable in one tap. Text is kept short: labels and messages say what something does or what to do next, and nothing else. Aim for one short sentence, and leave it out if the screen already makes it clear. Always warn about anything that can't be undone. Venue addresses open in Google Maps. The phone's back button closes the top layer (clock or calendar, then form, then session or tab) and leaves the app only from the Sessions list.
@@ -168,6 +177,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. The current round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
+| Stats (organiser) | A session picker, totals, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current player and organiser codes at the top, then player names with organisers ticked | Change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
@@ -212,7 +222,7 @@ On an upcoming session, organisers can copy the player list. It has one name per
 - The address also changes for Venues, Group, the courts, the host's tabs and full screen, so any page can be shared or refreshed.
 - A link opens its page directly. Someone who has not joined enters the code and picks a name first, then lands on it.
 - A link to one of the host's tabs shows everyone else the courts.
-- A player who opens a Venues or Group link sees the sessions list with "Only organisers can open that page".
+- A player who opens a Stats, Venues or Group link sees the sessions list with "Only organisers can open that page".
 - A link to a removed session opens the sessions list with "That session is no longer listed".
 - The link reveals nothing without a code. In the real app, session IDs are random so they cannot be guessed.
 

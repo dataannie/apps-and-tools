@@ -19,6 +19,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 - **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the player code, so change that too if they are leaving the group.
+- **Stats tab.** Organisers can see rankings, games and rests, and who has played with whom, for all hosted sessions or one of them. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Whoever creates it is In, and can tap **Out** if they aren't playing. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
 - **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept, and the RSVP-by date is optional.
@@ -55,6 +56,16 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 - **Scores from players.** A player taps **I won** or **I lost**, then the score, such as 11-7. Anyone who played the game can change its score later, including one the host entered. If two people score a game at the same time, the first one saved stays. A score the host enters without reception replaces a player's. Only the host can clear a score.
 - **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back.
 - **Changing hosts.** One phone hosts at a time. Another organiser can open the session and tap **Host from this phone**.
+
+### Stats
+
+Only organisers can open the Stats tab, and the server doesn't send its data to anyone else.
+
+- **Sessions.** Starts on all hosted sessions, which covers the last 6 months. Pick one to see it on its own.
+- **Rankings.** Go by adjusted points, wins or points won minus points lost. Adjusted points estimate how many points a game each player adds, whoever they were drawn with.
+- **Games and rests.** Each player's games, rests, and how many different partners and opponents they've had. Tap a heading to sort by it.
+- **Pairings.** Pick a player to see how many rounds they've partnered and played against everyone else.
+- **Names.** A visitor typed in with a group member's name counts as that member. Numbered players such as P3 only show when you pick their session.
 
 The phone remembers the name until the code changes or browser data is cleared.
 

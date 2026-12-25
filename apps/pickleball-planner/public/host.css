@@ -93,6 +93,26 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .winner{display:flex;align-items:center;gap:8px}
 .winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px}
 
+/* The Stats tab */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.tiles div{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center}
+.tiles dt{font-size:14px;line-height:1.25;color:var(--soft)}
+.tiles dd{margin:0;font-size:22px;font-weight:700;line-height:1.25;color:var(--court)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+thead th{font-size:14px;font-weight:400;line-height:1.25;color:var(--soft);padding:0 0 4px 8px}
+thead button{border:0;background:transparent;min-height:36px;padding:0;font-size:14px;font-weight:400;white-space:nowrap}
+.by,thead .by{color:var(--court);font-weight:700}
+td,tbody th{padding:6px 0 6px 8px;border-top:1px solid var(--line)}
+td,thead th{text-align:right;white-space:nowrap}
+tbody th{font-weight:400;text-align:left;overflow-wrap:anywhere}
+table :is(th,td):first-child,.ranks th:nth-child(2){text-align:left}
+table :is(th,td):first-child{padding-left:0}
+.up{color:var(--court)}
+.place{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.place.top{background:#E3ECE6;font-weight:700}
+.place.first{background:var(--ball);color:var(--ball-dark);font-weight:700}
+@media(max-width:360px){thead th,td,tbody th{padding-left:4px}}
+
 /* Full screen */
 .full{padding-left:0!important}
 .full header,.full #test{display:none}

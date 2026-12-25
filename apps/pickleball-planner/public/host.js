@@ -12,7 +12,7 @@ let tab = 'rounds';
 
 const session = h => app.S.sessions.find(s => s.id === h.session);
 const info = id => app.S.hosted.find(h => h.id === id);
-const title = h => (!h?.start ? 'Hosted session' : h.session ? `${showDay(h.start)}, ${showTime(h.start)}` : `Ad hoc session, ${showDay(h.start)}`);
+export const title = h => (!h?.start ? 'Hosted session' : h.session ? `${showDay(h.start)}, ${showTime(h.start)}` : `Ad hoc session, ${showDay(h.start)}`);
 const roundOf = h => (h.rounds ? `Round ${h.rounds}` : 'Not started');
 
 /* ---------- ways in ---------- */
