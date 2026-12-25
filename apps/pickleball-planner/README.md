@@ -30,7 +30,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Costs.** The court cost is split between the players, rounded up to the next 5 cents. Until RSVPs close, a session shows the price now and the price if full. After the RSVP-by date, or the session itself if there isn't one, an organiser finalises the cost and ticks off who has paid. The app doesn't take payments.
 - **Cancelling.** Organisers can cancel a session with a reason, and restore it later. Nobody owes anything, unless it's too late to cancel with the venue and the organiser chooses to split the cost. A cancelled vote is removed.
 - **Deleting.** Organisers can delete a session for good, with its players and payments. The button is at the bottom of the session.
-- **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and cancelled ones are hidden at first. The phone's back button closes whatever is on top, one step at a time.
+- **List and calendar.** The Sessions tab shows a list or a month. The month circles the dates you're signed up for. Past sessions can be filtered, and start on the ones you attended. The phone's back button closes whatever is on top, one step at a time.
 - **Session links.** Each session and vote has its own link. Someone new enters the code and picks a name first, then lands on the session.
 - **Group chat messages.** The app writes the messages for a vote, a session, an open spot, a payment, a change or a cancellation. Organisers can edit one before copying it into the group chat.
 - **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.

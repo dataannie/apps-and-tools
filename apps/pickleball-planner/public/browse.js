@@ -7,14 +7,15 @@ import { voteCard } from './votes.js';
 import { hostedNow, hostedPast } from './host.js';
 
 /* The Sessions tab, as a list or a month. day is the date picked in the month. */
-let view = 'list', filter = 'on', month = today().slice(0, 7), day = today();
+let view = 'list', filter = 'attended', month = today().slice(0, 7), day = today();
 
 const FILTERS = {
-	on: ['Not cancelled', s => !s.cancelled || owing(s)],
-	attended: ['Attended', s => !s.cancelled && wasIn(s)],
-	missed: ['Not attended', s => !s.cancelled && !wasIn(s)],
-	cancelled: ['Cancelled', s => s.cancelled],
 	all: ['All', () => true],
+	// The list starts here, so it always includes a session the person owes for
+	attended: ['Attended', s => (!s.cancelled && wasIn(s)) || owing(s)],
+	missed: ['Not attended', s => !s.cancelled && !wasIn(s)],
+	on: ['Not cancelled', s => !s.cancelled || owing(s)],
+	cancelled: ['Cancelled', s => s.cancelled],
 };
 const none = text => `<p class="soft">${text}</p>`;
 
