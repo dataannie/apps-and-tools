@@ -6,14 +6,14 @@ import { app, joining, memberView, organiser, send } from './state.js';
 export function joinScreen() {
 	const { S } = app, cancel = S.me ? btn('cancel', 'Cancel', 'grow') : '', other = btn('recode', 'Use another code', 'link');
 	if (joining() === 'code') {
-		return `<form class="card" data-f="code"><label>Code<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100"></label>
+		return `<form class="card" data-f="code"><h2>Enter your code</h2><label>Code<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100"></label>
 			<div class="row">${cancel}<button class="go grow">Continue</button></div></form>`;
 	}
 	if (S.first) {
-		return `<form class="card" data-f="first"><label>Your name<input id="first" autocomplete="off" maxlength="24"></label>
+		return `<form class="card" data-f="first"><h2>Add your name</h2><label>Name<input id="first" autocomplete="off" maxlength="24"></label>
 			<p class="hint">You'll be the first organiser</p><div class="row"><button class="go grow">Continue</button></div>${other}</form>`;
 	}
-	return `<div class="card">${combo('join', 'Your name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
+	return `<div class="card"><h2>Pick your name</h2>${combo('join', 'Name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
 }
 
 lists.join = typed => {

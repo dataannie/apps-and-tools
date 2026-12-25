@@ -117,7 +117,7 @@ async function load() {
 			return start();
 		}
 		$('title').textContent = 'Sessions';
-		$('app').innerHTML = `<div class="card"><p>${esc(err.message)}</p>${btn('load', 'Try again')}</div>`;
+		$('app').innerHTML = `<div class="card"><h2>Can't load the app</h2><p>${esc(err.message)}</p>${btn('load', 'Try again')}</div>`;
 	}
 }
 load();

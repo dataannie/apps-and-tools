@@ -75,7 +75,7 @@ function hints() {
 function venueBox() {
 	const own = (old ?? vote)?.venue, list = !own || app.S.venues.some(v => v.id === own.id) ? app.S.venues : [own, ...app.S.venues];
 	const option = (id, name) => `<option value="${esc(id)}" ${(adding ? '+' : f.venue) === id ? 'selected' : ''}>${esc(name)}</option>`;
-	return `<label>Venue<select name="venue">${voting ? option('', 'Not decided yet') : ''}${list.map(v => option(v.id, v.name)).join('')}${option('+', '+ Add new venue')}</select></label>
+	return `<label>Venue<span class="arrow"><select name="venue">${voting ? option('', 'Not decided yet') : ''}${list.map(v => option(v.id, v.name)).join('')}${option('+', '+ Add new venue')}</select></span></label>
 		${adding ? `<div class="new-venue"><h2>New venue</h2>${venueBoxes(f)}
 			<div class="row">${f.venue || voting ? btn('venueShut', 'Cancel venue', 'grow') : ''}${btn('venueSave', 'Save venue', 'on grow')}</div></div>` : ''}`;
 }

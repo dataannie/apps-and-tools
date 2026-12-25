@@ -29,7 +29,7 @@ function list() {
 	const options = Object.entries(FILTERS).map(([id, [name]]) => `<option value="${id}" ${filter === id ? 'selected' : ''}>${name}</option>`).join('');
 	return `${hostedNow()}<h2>Upcoming</h2>${next.map(card).join('') || none('No sessions yet')}
 		${votes.length ? `<h2>Vote on a time</h2>${votes.map(voteCard).join('')}` : ''}
-		${past.length ? `<div class="ends"><h2>Past</h2><select id="filter" aria-label="Show past sessions">${options}</select></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('None')}` : ''}${hostedPast()}`;
+		${past.length ? `<div class="ends"><h2>Past</h2><span class="arrow"><select id="filter" aria-label="Show past sessions">${options}</select></span></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('No sessions')}` : ''}${hostedPast()}`;
 }
 
 /* What is on each date, as { card, date, state }. state is mine, open or cancelled. */
@@ -54,7 +54,7 @@ function monthView() {
 			aria-label="${[showDay(d), d === now && 'today', ...says].filter(Boolean).join(', ')}"><span class="number ${ring}">${+d.slice(8)}</span>
 			<span class="dots">${others.slice(0, 3).map(x => `<i class="${x.state === 'cancelled' ? 'cancelled' : x.past ? 'past' : ''}"></i>`).join('')}</span></button>`;
 	};
-	return `<div class="month big"><div class="top">${btn('turn', '&lsaquo;', '', -1, 'Previous month')}<span>${showMonth(month)}</span>${btn('turn', '&rsaquo;', '', 1, 'Next month')}</div>
+	return `<div class="month big"><div class="top">${btn('turn', '&lsaquo;', '', -1, 'Previous month')}<h2>${showMonth(month)}</h2>${btn('turn', '&rsaquo;', '', 1, 'Next month')}</div>
 		<div class="days">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<small>${d}</small>`).join('')}${'<b></b>'.repeat(gap)}${dates.map(cell).join('')}</div>
 		<div class="ends"><div class="key"><span><i class="circle"></i>Signed up</span><span><i></i>Not signed up</span></div>${month === now.slice(0, 7) ? '' : btn('showToday', 'Today', 'link')}</div></div>
 		<h2>${showDay(day)}</h2>${on.map(x => x.card()).join('') || none('No sessions')}

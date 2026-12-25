@@ -40,7 +40,7 @@ function show() {
 	if (!m) return $('form').close();
 	const names = shortNames(s), [us, them] = teams().map(ids => ids.map(id => (id === me(s) ? 'You' : esc(names.get(id) ?? '?'))).join(' &amp; '));
 	const court = s.courts.find(c => c.id === at.court) ?? { number: '?' }, fixed = losingScore(s, top);
-	const step = other ? `<div class="winner"><span class="soft">Winners' score</span>${btn('myTop', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('myTop', '+', '', 1, 'One more')}</div>` : '';
+	const step = other ? `<div class="winner"><span class="label">Winners' score</span>${btn('myTop', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('myTop', '+', '', 1, 'One more')}</div>` : '';
 	const scores = won === 'tie' ? `<p><b>What was the score?</b></p>${pad('Score', Math.max(s.target, low ?? 0), 0, p => `${p}-${p}`)}`
 		: won ? `<p><b>By how much?</b></p>${step}${pad('Score', fixed ?? top - 1, fixed ?? 0, p => `${top}-${p}`)}${other ? '' : btn('myOther', 'Different score', 'link')}` : '';
 	openForm('myScore', `${esc(courtName(court))}, round ${at.round + 1}${at.i || m.games.length > 1 ? `, game ${at.i + 1}` : ''}`, `<div class="ends"><p>${us}<br><span class="soft">against</span> ${them}</p>${m.a.length === 2 ? btn('myPartners', 'Switch partners', 'small-btn') : ''}</div>

@@ -39,7 +39,7 @@ function summary(s) {
 
 /* A numbered list of players. more adds a button to each one. */
 const names = (title, s, list, more, foot = '') => `<div class="card"><h2>${title} (${list.length})</h2>
-	${list.length ? `<ol>${list.map((p, i) => `<li><span class="grow">${esc(called(p, s))}</span>${more(p, i)}</li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}${foot}</div>`;
+	${list.length ? `<ol>${list.map(p => `<li><span class="grow">${esc(called(p, s))}</span>${more(p)}</li>`).join('')}</ol>` : '<p class="soft">Nobody yet</p>'}${foot}</div>`;
 
 const calendarButton = s => `<a class="btn" href="/api/calendar?session=${s.id}">Add to calendar</a>`;
 
@@ -83,14 +83,14 @@ let showChanges = false;
 function page(s) {
 	const call = callDay(s.start, s.notice), edit = organiser() && !s.finalised && !s.cancelled, open = !s.finalised && !s.cancelled && !isPast(s);
 	const remove = p => (edit || (open && p.guest && p.id === app.S.me.id) ? removeButton('removePlayer', p.rsvp, called(p, s)) : '');
-	const approve = (p, i) => (edit && left(s) > 0 ? btn('approve', 'Approve', i ? '' : 'go', p.rsvp, `Approve ${called(p, s)}`) : '');
+	const approve = p => (edit && left(s) > 0 ? btn('approve', 'Approve', '', p.rsvp, `Approve ${called(p, s)}`) : '');
 	return `<div><h1>${when(s)}</h1><p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
 		${edit && call ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${shareButtons(choices(s), edit ? btn('session', 'Edit', '', s.id) : '', open ? calendarButton(s) : '')}
 		${hostButton(s)}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
-		${names('Players', s, ordered(s.players), remove, organiser() && open && s.players.length ? btn('copyPlayers', 'Copy player list') : '')}${s.pending.length ? names('Pending', s, s.pending, (p, i) => approve(p, i) + remove(p)) : ''}
+		${names('Players', s, ordered(s.players), remove, organiser() && open && s.players.length ? btn('copyPlayers', 'Copy player list') : '')}${s.pending.length ? names('Pending', s, s.pending, p => approve(p) + remove(p)) : ''}
 		${organiser() && s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
 		${s.finalised ? paidCard(s) : ''}

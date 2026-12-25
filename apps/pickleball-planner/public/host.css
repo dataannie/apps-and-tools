@@ -1,20 +1,21 @@
 /* Host mode: running the rounds, what players see, and full screen */
-.small{font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 button:disabled{opacity:.4;cursor:default}
 .note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
 .three{grid-template-columns:repeat(3,1fr)}
-.spot{gap:0;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
-.spot .big{font:400 44px/1.15 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
-.where{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px}
+.spot{gap:0;background:var(--court);border-color:var(--court);color:#fff}
+.spot .big{font:400 36px/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
+.where{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px}
 .where>*{min-width:0;overflow-wrap:anywhere}
 .spot.rest{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
 .list{padding:0;gap:0;overflow:hidden}
 .head{padding:10px 16px}
 .court{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);line-height:1.45}
 .list>.court:first-child{border-top:0}
-.number-of{min-width:28px;max-width:76px;font:400 30px/1 "Bebas Neue",Impact,sans-serif;color:var(--court);text-align:center;overflow-wrap:anywhere}
-.number-of.named{font-size:18px}
+.number-of{min-width:28px;max-width:76px;font-size:22px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--court);text-align:center;overflow-wrap:anywhere}
+.number-of.named{font-size:14px;line-height:1.25;letter-spacing:0}
+/* With a named court in the list, every row leaves the same room, so the players line up */
+.list:has(.named) .number-of{width:66px}
 .sides{display:grid;justify-items:start}
 .sides .link{margin:-3px 0}
 .side{overflow-wrap:anywhere}
@@ -23,7 +24,7 @@ button:disabled{opacity:.4;cursor:default}
 .does{display:flex;gap:8px;align-items:center}
 .does button{padding:8px 10px}
 .plain{color:var(--soft)}
-.points{display:grid;text-align:right;font-size:18px;line-height:1.25;font-weight:400;min-width:28px}
+.points{display:grid;text-align:right;font-weight:400;min-width:28px}
 button.points{border:0;background:transparent;padding:0 8px;margin-right:-8px;text-decoration:underline dotted;text-underline-offset:4px}
 /* Each score shares a row with its team, whatever is below the names and however long they are */
 .court:has(.points){grid-template-rows:repeat(4,auto);row-gap:0}
@@ -39,7 +40,7 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .group{display:flex;align-items:center;gap:6px}
 .group h1{white-space:nowrap}
 .group [data-a=hostTurn]{min-width:30px;padding:6px 0}
-.clock{font:700 28px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:80px;font-variant-numeric:tabular-nums}
+.clock{font:700 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:80px;font-variant-numeric:tabular-nums}
 .tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 /* The host's controls. Every row uses the same four columns, and the round takes two of them. */
 .controls{background:#DCEBE2;border-color:#C6DBCF;padding:10px;gap:8px}
@@ -53,16 +54,18 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .controls .tools button{padding:4px 0}
 .timer [data-a=timerSet],.controls .tools button{font-size:14px;font-weight:400;line-height:1.2;letter-spacing:-.02em}
 @media(max-width:360px){
-	.controls h1{font-size:16px}
-	.controls .clock{font-size:20px}
-	.run .go .icon{display:none}
+	.controls h1,.controls .clock{font-size:16px}
+	.court{column-gap:8px;padding:10px}
+	.list:has(.named) .number-of{width:52px}
+	/* The round above has this button too */
+	details .court .plain{display:none}
 }
 .tools button{padding:8px 4px}
 .armed:not(.x){background:var(--hot);border-color:var(--hot);color:#fff}
 .people li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:2px 0}
 .who-row{display:flex;align-items:center;gap:6px}
 .who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
-.scoring{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(43px,1fr) 13px repeat(2,minmax(0,1fr));gap:4px 6px;padding-top:10px;padding-bottom:12px}
+.scoring{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(43px,1fr) 13px repeat(2,minmax(0,1fr));gap:4px 6px}
 .scoring span{font-size:14px;grid-column:1/5}
 .scoring i{grid-area:1/5/3/6;justify-self:center;width:1px;background:#B9CCC2}
 .scoring i+span{grid-column:6/8}

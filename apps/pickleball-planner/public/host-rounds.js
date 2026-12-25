@@ -67,7 +67,7 @@ export const tools = s => {
 		+ (isLast(s) ? btn('hostRedraw', label('shuffle', armed ? 'Sure?' : 'Shuffle all'), armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
 };
 export const hint = () => (mode === 'swap' ? 'Tap two players' : mode === 'out' ? 'Tap who sits out next round' : '');
-export const nextButton = s => (isLast(s) ? btn('hostNew', `${icon('more')}New round`, 'go') : btn('hostLatest', `${icon('last')}Go to round ${s.rounds.length}`, 'go'));
+export const nextButton = s => (isLast(s) ? btn('hostNew', label('more', 'New round'), 'go') : btn('hostLatest', label('last', `Go to round ${s.rounds.length}`), 'go'));
 export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').replace('<button', current(s) > 0 ? '<button' : '<button disabled'),
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
 
@@ -75,7 +75,7 @@ export function hostRounds(s, info) {
 	const end = `${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
 	if (!s.rounds.length) {
 		const why = blocked(s);
-		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', `${icon('more')}Draw round 1`, 'go')}</div>${end}`;
+		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
 	}
 	const index = current(s), [back, on] = turn(s);
 	return `<div class="card controls"><div class="run"><div class="group">${back}<h1>Round ${index + 1}</h1>${on}</div>${nextButton(s)}</div>${timerRow(s)}
@@ -94,7 +94,7 @@ function history(s) {
 	const count = map => people.filter(p => p.id !== find).map(p => [names.get(p.id), map.get(pairKey(find, p.id)) ?? 0]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]).map(([name, c]) => `${esc(name)} ${c}`).join(', ') || 'None';
 	const { partners, opponents } = find ? pairings(s.rounds) : {};
 	return `<details class="card" id="host-history" ${historyOpen ? 'open' : ''}><summary>All rounds</summary><div class="stack">
-		<select id="host-find" aria-label="Show rounds with"><option value="">All players</option>${people.map(p => `<option value="${esc(p.id)}" ${p.id === find ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+		<span class="arrow"><select id="host-find" aria-label="Show rounds with"><option value="">All players</option>${people.map(p => `<option value="${esc(p.id)}" ${p.id === find ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></span>
 		${find ? `<p><b>Played with:</b> ${count(partners)}<br><b>Played against:</b> ${count(opponents)}</p>` : ''}
 		${had.map(i => roundCard(s, i, `Round ${i + 1}`, { edit: true, only: find }, removeButton('hostDrop', `round-${i}`, `round ${i + 1}`))).join('')}</div></details>`;
 }
@@ -209,12 +209,12 @@ export const forms = {
 /* ---------- players ---------- */
 function mySpot(s) {
 	const id = me(s), last = s.rounds[current(s)];
-	if (!last) return '<div class="card spot"><b>Waiting for the first round</b></div>';
+	if (!last) return '<div class="card spot"><h2>Your game</h2><span>Waiting for the first round</span></div>';
 	if (!id) return '';
 	const names = shortNames(s), m = last.matches.find(x => playing(x).includes(id));
-	if (!m) return `<div class="card spot rest"><span>You're</span><b class="big">${player(s, id).out ? 'Sitting out' : 'Resting'}</b><span>this round</span></div>`;
+	if (!m) return `<div class="card spot rest"><h2>Your game</h2><b class="big">${player(s, id).out ? 'Sitting out' : 'Resting'}</b></div>`;
 	const { a, b } = showing(m, 'spot'), [us, them] = a.includes(id) ? [a, b] : [b, a], partner = us.filter(x => x !== id);
-	return `<div class="card spot"><span>You're on</span>
+	return `<div class="card spot"><h2>Your game</h2>
 		<div class="where"><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>${partner.length ? `<span>with ${team(partner, names)}</span>` : ''}</div>
 		<span>against ${team(them, names)}</span></div>`;
 }
@@ -223,5 +223,5 @@ export function watchRounds(s) {
 	const last = current(s);
 	if (last < 0) return mySpot(s);
 	const cards = s.rounds.slice(0, last + 1).map((r, i) => roundCard(s, i, heading(s, i), { own: true }));
-	return `${mySpot(s)}${cards.pop()}${btn('hostFull', `${icon('full')}Full screen`)}${cards.reverse().join('')}`;
+	return `${mySpot(s)}${cards.pop()}${btn('hostFull', 'Full screen')}${cards.reverse().join('')}`;
 }
