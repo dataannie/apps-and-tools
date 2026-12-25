@@ -7,7 +7,7 @@ import { read, write } from './routes.js';
 export const linkTo = id => `${location.origin}/${write({ open: id })}`;
 
 /* The address of the page that is open. Only the hosting phone has tabs. */
-export const address = () => write({ ...app, view: app.full ? 'full' : mine() && hostTab() !== 'rounds' ? hostTab() : '' });
+export const address = () => write({ ...app, view: app.tab === 'stats' ? (organiser() && app.statsOf === 'everyone' ? 'everyone' : '') : app.full ? 'full' : mine() && hostTab() !== 'rounds' ? hostTab() : '' });
 
 export async function openTab(id) {
 	const before = app.statsFor;
@@ -28,7 +28,11 @@ export async function follow() {
 	const page = read(location.hash);
 	if (!page || !app.S?.me) return;
 	app.step = '';
-	if (page.tab !== 'sessions') return organiser() ? openTab(page.tab) : toast('Only organisers can open that page');
+	if (page.tab !== 'sessions') {
+		if (!organiser() && (page.tab !== 'stats' || page.view)) return toast('Only organisers can open that page');
+		if (page.tab === 'stats') app.statsOf = page.view || 'mine';
+		return openTab(page.tab);
+	}
 	if (page.hosting) {
 		setTab(page.view === 'players' || page.view === 'courts' ? page.view : 'rounds');
 		app.full = page.view === 'full';

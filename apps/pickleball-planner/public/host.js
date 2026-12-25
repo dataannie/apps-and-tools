@@ -28,7 +28,7 @@ export function hostedPast() {
 }
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);
-	if (h) return btn('hostOpen', `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id);
+	if (h) return btn('hostOpen', `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
 	return organiser() && !s.cancelled && (!isPast(s) || s.start.startsWith(today())) ? btn('hostSession', 'Host this session', '', s.id) : '';
 }
 

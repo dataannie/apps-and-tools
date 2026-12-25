@@ -1,0 +1,67 @@
+import { btn, esc } from './ui.js';
+import { app, dataFor, send } from './state.js';
+import { title } from './host.js';
+import { rate } from './ranks.js';
+import { perPerson, totals } from './results.js';
+import { option, record, signed, table, tile } from './stats-table.js';
+
+/* The Stats tab's own side: the results of the person using the app. side is who the last table lists. */
+let side = 'partners';
+
+const SIDES = { partners: 'Partners', opponents: 'Opponents' };
+const heading = ties => (ties ? 'W–L–T' : 'W–L');
+const points = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+
+function sessionsCard(list) {
+	const ties = list.some(s => s.tied);
+	return `<div class="card roomy"><h2>Sessions</h2><table><thead><tr><th scope="col">Date</th><th scope="col" aria-label="Won, lost${ties ? ', tied' : ''}">${heading(ties)}</th><th scope="col" aria-label="Points won minus points lost">+/−</th></tr></thead>
+		<tbody>${list.map(({ id, name, ...t }) => `<tr><th scope="row">${btn('myStats', esc(name), 'link', id)}</th><td>${t.games ? record(t, ties) : '–'}</td><td>${t.games ? signed(t.points) : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+const names = people => people.map(p => esc(p.name)).join(' &amp; ');
+const RESULTS = { won: ['W', 'Won', 'first'], lost: ['L', 'Lost', 'top'], tied: ['T', 'Tied', 'top'] };
+function gameRow(game) {
+	const t = totals([game]), [letter, word, look] = RESULTS[Object.keys(RESULTS).find(k => t[k])], against = `Against ${names(game.opponents)}`;
+	return `<li><span class="place ${look}" role="img" aria-label="${word}">${letter}</span><span class="grow">${game.partners.length ? `With ${names(game.partners)}<br><span class="hint">${against}</span>` : against}</span><b class="nowrap">${game.score.map(Number).join('–')}</b></li>`;
+}
+
+function peopleCard(games) {
+	const rows = perPerson(games, side).filter(p => app.statsFor || !p.unnamed), ties = rows.some(p => p.tied);
+	const columns = { name: 'Player', games: 'Games', won: heading(ties), points: '+/−' }, cells = { won: p => record(p, ties), points: p => signed(p.points) };
+	return `<div class="card roomy"><h2>Partners and opponents</h2>
+		<div class="switch" role="group" aria-label="Show">${Object.entries(SIDES).map(([id, name]) => `<button type="button" data-a="statsSide" data-i="${id}" class="${side === id ? 'on' : ''}" aria-pressed="${side === id}">${name}</button>`).join('')}</div>
+		${rows.length ? table('people', columns, rows, cells) : `<p class="soft">No ${side} yet</p>`}</div>`;
+}
+
+export function myStatsScreen() {
+	const mine = [...app.S.stats.mine].reverse(), one = mine.find(s => s.id === app.statsFor);
+	if (!mine.length) return '<div class="card"><h2>No stats yet</h2><p class="soft">Play in a hosted session to see them</p></div>';
+	const name = s => title(app.S.hosted.find(h => h.id === s.id)), games = (one ? [one] : mine).flatMap(s => s.games), t = totals(games);
+	return `<span class="arrow"><select id="my-session" aria-label="Stats for">${option('', 'All sessions', one?.id ?? '')}${mine.map(s => option(s.id, name(s), one?.id)).join('')}</select></span>
+		<dl class="tiles fit">${one ? '' : tile(mine.length, 'Sessions')}${tile(record(t), t.tied ? 'Won–lost–tied' : 'Won–lost')}${tile(t.games ? `${Math.round(100 * rate(t))}%` : '–', 'Win rate')}${tile(points(t.points), 'Points')}${one ? tile(one.rests, 'Rests') : ''}</dl>
+		${one ? `<div class="card"><h2>Games</h2>${games.length ? `<ul class="tall">${games.map(gameRow).join('')}</ul>` : '<p class="soft">No scores yet</p>'}</div>` : sessionsCard(mine.map(s => ({ id: s.id, name: name(s), ...totals(s.games) })))}
+		${games.length ? peopleCard(games) : ''}`;
+}
+
+export const actions = {
+	/* Open one session's stats, from its page or from the list of sessions */
+	myStats: async id => {
+		const { tab, statsOf, statsFor } = app;
+		Object.assign(app, { statsOf: 'mine', statsFor: id });
+		if (tab !== 'stats' && !(await send(dataFor('stats')))) return Object.assign(app, { statsOf, statsFor });
+		app.tab = 'stats';
+		app.render();
+		scrollTo(0, 0);
+	},
+	statsSide: id => {
+		side = id;
+		app.render();
+	},
+};
+
+document.addEventListener('change', e => {
+	if (e.target.id !== 'my-session') return;
+	app.statsFor = e.target.value;
+	app.render();
+	document.getElementById('my-session').focus({ preventScroll: true });
+});

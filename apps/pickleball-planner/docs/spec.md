@@ -16,7 +16,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - Cost per person and paid ticks
 - Copy-to-group-chat messages and an add to calendar button
 - Host mode: drawing rounds, scores, a timer and a live view for players
-- Stats from hosted sessions, for organisers
+- Stats from hosted sessions: each player's own, and the group's for organisers
 
 **Not in version 1**
 
@@ -154,8 +154,10 @@ The end of the RSVP-by date is the cutoff.
 
 ### Stats
 
-- Only organisers can see stats. The server refuses anyone else.
-- Stats cover every hosted session that has a round, or one the organiser picks.
+- Everyone can see their own stats, and only organisers can see the group's. The server sends a player nothing from sessions or games they weren't in.
+- Stats cover every hosted session that has a round, or one the person picks. My stats covers the sessions they had a round in.
+- My stats counts games with a score. Win rate is wins divided by games, and a tie counts as half a win.
+- A session has a My stats button under See courts for anyone who had a round in it.
 - Adjusted points treat each score as the difference between the two sides' ratings, and find the ratings that fit every score best. Ratings are pulled towards 0, so a player needs several good games to rank high.
 - Players who are level share a place. Anyone without a score is left out of the rankings.
 - Games, rests and pairings count rounds, with or without a score.
@@ -170,14 +172,15 @@ The app is designed for phones first, with the main action on each screen reacha
 | Join | One code box for the player or organiser code, then a searchable drop-down of names in alphabetical order. The organiser code lists organisers only. No sessions or menu until a name is picked | Enter the code, then pick a name or add one from the search |
 | Sessions | Upcoming sessions, soonest first, then open votes, then past sessions with the most recent first. A List / Calendar switch shows a month view instead, with the date circled in green when the viewer is signed up (In, Pending or voted Yes) and a gold dot under it when they are not. Past sessions use lighter shades and cancelled ones a grey dot. Upcoming cards show players signed up and the player's own status. Past cards show Attended or Not attended, the number of players, and a label of Owing or Paid with the amount, guests included; organisers also see how many are unpaid. Attended means the person was In when it took place. A drop-down filters past sessions: All, Attended (default), Not attended, Not cancelled or Cancelled. Attended also shows any session the person still owes for, and Not cancelled any cancelled one. An organiser removes a no-show from the player list | Open a session; in the calendar, tap a day to see its sessions, or for organisers start a new one |
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
-| Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any | See courts, RSVP, add other players, add to calendar |
+| Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any | See courts, My stats, RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
 | Courts (player) | Their own court, partner and opponents, or that they are resting. The round the host has selected and every earlier one below, newest first, with their row highlighted. It checks for changes every 10 seconds | Add and change scores for their own games, Full screen. Everything else is view only |
 | Host: Players | Each player from A-Z, with their level if levels are on | Add, rename, remove, In or out, levels, first names only |
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. The current round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
-| Stats (organiser) | A session picker, totals, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
+| My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers switch to Everyone |
+| Everyone's stats (organiser) | A session picker, totals, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current player and organiser codes at the top, then player names with organisers ticked | Change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
@@ -222,7 +225,8 @@ On an upcoming session, organisers can copy the player list. It has one name per
 - The address also changes for Venues, Group, the courts, the host's tabs and full screen, so any page can be shared or refreshed.
 - A link opens its page directly. Someone who has not joined enters the code and picks a name first, then lands on it.
 - A link to one of the host's tabs shows everyone else the courts.
-- A player who opens a Stats, Venues or Group link sees the sessions list with "Only organisers can open that page".
+- A Stats link opens the stats of the person using it. An organiser's link to the group's stats is separate.
+- A player who opens a link to the group's stats, Venues or Group sees the sessions list with "Only organisers can open that page".
 - A link to a removed session opens the sessions list with "That session is no longer listed".
 - The link reveals nothing without a code. In the real app, session IDs are random so they cannot be guessed.
 
@@ -261,7 +265,7 @@ Picking a name is not proof of identity, so a player could change someone else's
 
 ## Build and hosting
 
-The real app is a PWA: it opens from the link and can be added to the home screen. It follows PickleMix's colours, fonts, cards and bottom menu. Players see no bottom menu, since they have only one tab. The clickable prototype is the reference for layout and flow, except its sample data and the sample codes and links on the code screen.
+The real app is a PWA: it opens from the link and can be added to the home screen. It follows PickleMix's colours, fonts, cards and bottom menu. Players have two tabs in the menu, Sessions and Stats. The clickable prototype is the reference for layout and flow, except its sample data and the sample codes and links on the code screen.
 
 The Google key and the starting value of both codes are hosting secrets, never in the repository. After first use the codes are kept in the database, so organisers can change them in the Group tab. Venue search goes through the app's server, so the Google key never reaches a phone.
 

@@ -106,8 +106,9 @@ const go = id => {
 export const actions = {
 	open: go,
 	back: () => {
-		if (!app.hosting) return go('');
+		if (!app.hosting && app.tab === 'sessions') return go('');
 		app.hosting = '';
+		app.tab = 'sessions';
 		app.render();
 		scrollTo(0, 0);
 	},

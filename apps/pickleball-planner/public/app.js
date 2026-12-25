@@ -22,6 +22,8 @@ import * as hostScore from './host-score.js';
 import * as myScore from './my-score.js';
 import * as hostFull from './host-full.js';
 import * as stats from './stats.js';
+import * as myStats from './my-stats.js';
+import * as statsTable from './stats-table.js';
 import * as timer from './host-timer.js';
 import { openSaved } from './host-store.js';
 
@@ -31,6 +33,7 @@ const ICONS = {
 	venues: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16M3 12h18"/>',
 	group: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
 };
+/* Players have the first two */
 const TABS = [['sessions', 'Sessions'], ['stats', 'Stats'], ['venues', 'Venues'], ['group', 'Group']];
 const SCREENS = {
 	sessions: () => sessions.openPage() || browse.browseScreen(),
@@ -45,12 +48,12 @@ function title(at) {
 }
 
 app.render = () => {
-	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && organiser() && !full;
+	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && !full;
 	// The other tabs need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
-	const courts = !at && app.hosting, page = courts || (!at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open));
+	const courts = !at && app.hosting, fromSession = !at && app.tab === 'stats' && app.open, page = courts || fromSession || (!at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open));
 	$('back').hidden = !page;
-	$('back').innerHTML = `&lsaquo; ${courts && app.open ? 'Session' : 'Sessions'}`;
+	$('back').innerHTML = `&lsaquo; ${(courts || fromSession) && app.open ? 'Session' : 'Sessions'}`;
 	$('title').hidden = page;
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
@@ -58,7 +61,7 @@ app.render = () => {
 	$('who').textContent = S.me ? S.me.name + (organiser() ? ' (organiser)' : '') : '';
 	$('nav').hidden = !menu;
 	document.body.classList.toggle('menu', menu);
-	$('nav').innerHTML = TABS.map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
+	$('nav').innerHTML = TABS.slice(0, organiser() ? TABS.length : 2).map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${name}</button>`).join('');
 	document.body.classList.toggle('full', full);
 	$('app').innerHTML = at ? join.joinScreen() : full ? hostFull.fullScreen() : courts ? host.hostScreen() : SCREENS[app.tab]();
@@ -87,6 +90,8 @@ const ACTIONS = {
 	...hostFull.actions,
 	...timer.actions,
 	...stats.actions,
+	...myStats.actions,
+	...statsTable.actions,
 	load,
 	tab: openTab,
 };

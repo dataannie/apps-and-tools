@@ -95,6 +95,8 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 
 /* The Stats tab */
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.tiles.fit{grid-template-columns:repeat(4,auto)}
+.fit dd{white-space:nowrap}
 .tiles div{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center}
 .tiles dt{font-size:14px;line-height:1.25;color:var(--soft)}
 .tiles dd{margin:0;font-size:22px;font-weight:700;line-height:1.25;color:var(--court)}
@@ -111,6 +113,7 @@ table :is(th,td):first-child{padding-left:0}
 .place{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
 .place.top{background:#E3ECE6;font-weight:700}
 .place.first{background:var(--ball);color:var(--ball-dark);font-weight:700}
+@media(min-width:361px){.roomy :is(td,thead th):not(:first-child){padding-left:16px}}
 @media(max-width:360px){thead th,td,tbody th{padding-left:4px}}
 
 /* Full screen */
