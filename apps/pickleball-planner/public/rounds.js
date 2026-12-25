@@ -36,10 +36,10 @@ export const rests = (s, id) => s.rounds.filter(r => r.resting.includes(id)).len
 
 /* Games for deciding who plays next. credit puts someone who missed rounds level with the group. */
 const games = (s, p) => played(s, p.id) + (p.credit ?? 0);
+const least = (s, people) => Math.min(...people.map(p => games(s, p)));
+/* The group is whoever was in the last round, even if they're sitting out now */
 function catchUp(s, p) {
-	const others = active(s).filter(q => q !== p);
-	const least = others.length ? Math.min(...others.map(q => games(s, q))) : 0;
-	p.credit = Math.max(p.credit ?? 0, least - played(s, p.id));
+	p.credit = Math.max(p.credit ?? 0, least(s, s.players.filter(q => took(s.rounds.at(-1), q.id))) - played(s, p.id));
 }
 /* Someone in the last round, playing or resting, hasn't missed anything */
 const arrive = (s, p) => s.rounds.length && !took(s.rounds.at(-1), p.id) && catchUp(s, p);
@@ -173,19 +173,20 @@ const drawRound = (s, seed) => {
 };
 export const newRound = change(drawRound);
 
-const dropLast = s => {
-	const old = s.rounds.pop();
+function dropRound(s, n) {
+	const old = s.rounds[n], last = s.rounds.at(-1), group = s.players.filter(p => took(old, p.id) && took(last, p.id));
+	const before = least(s, group);
+	s.rounds.splice(n, 1);
+	const fell = group.length ? before - least(s, group) : 0;
 	// Anyone who came after it was level with a group that had played it
-	for (const p of active(s)) if (p.credit && !took(old, p.id)) {
-		p.credit = 0;
-		catchUp(s, p);
-	}
-};
+	const came = p => !took(old, p.id) && (!(p.out || p.gone) || s.rounds.slice(n).some(r => took(r, p.id)));
+	for (const p of s.players) if (p.credit && came(p)) p.credit = Math.max(0, p.credit - fell);
+}
 /* Draw the last round again */
 export const redrawRound = change((s, seed) => {
 	if (!s.rounds.length || scored(s.rounds.at(-1))) return false;
 	const { held } = s;
-	dropLast(s);
+	dropRound(s, s.rounds.length - 1);
 	if (drawRound(s, seed) === false) return false;
 	if (held) s.held = held;
 });
@@ -208,10 +209,8 @@ export const showRound = change((s, n) => {
 });
 export const deleteRound = change((s, n) => {
 	const last = s.rounds.length - 1, on = current(s);
-	if (n === last) {
-		if (on === last && last) turnTo(s, last - 1);
-		dropLast(s);
-	} else s.rounds.splice(n, 1);
+	if (n === last && on === last && last) turnTo(s, last - 1);
+	dropRound(s, n);
 	delete s.held;
 	delete s.on;
 	if (on > n ? on - 1 < last - 1 : on < n && on < last - 1) s.on = on > n ? on - 1 : on;

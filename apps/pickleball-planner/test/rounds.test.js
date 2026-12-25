@@ -86,6 +86,22 @@ test('drawing a round again lets a late arrival in without a head start', () => 
 	assert.equal(last(s).resting.length, 1);
 });
 
+test('deleting an earlier round leaves a late arrival level with the group', () => {
+	for (const seed of [1, 2, 3, 4, 5]) {
+		let s = r.addPlayers(rounds(start(8, 1), 8, seed), [{ name: 'Late' }]);
+		for (let i = 0; i < 3; i++) s = r.deleteRound(s, 0);
+		assert.ok(!resting(r.newRound(s, seed), id(s, 'Late')));
+	}
+});
+
+test('All out then All in brings someone who missed rounds back level with the group', () => {
+	let s = rounds(start(10, 2), 2);
+	const back = s.players[0].id;
+	s = rounds(r.sitOut(s, back, true), 8, 2);
+	s = rounds(r.sitAllOut(r.sitAllOut(s, true), false), 8, 3);
+	assert.ok(s.rounds.slice(10).some(x => x.resting.includes(back)));
+});
+
 test('groups mix when there are twice as many players as spots', () => {
 	for (const [players, courts] of [[8, 1], [16, 2]]) for (const seed of [1, 2, 3, 4]) {
 		const s = rounds(start(players, courts), 12, seed), pairs = r.pairings(s.rounds).met.size;
