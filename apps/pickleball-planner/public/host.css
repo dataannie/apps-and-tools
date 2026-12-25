@@ -110,9 +110,9 @@ tbody th{font-weight:400;text-align:left;overflow-wrap:anywhere}
 table :is(th,td):first-child,.ranks th:nth-child(2){text-align:left}
 table :is(th,td):first-child{padding-left:0}
 .up{color:var(--court)}
-.place{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
-.place.top{background:#E3ECE6;font-weight:700}
-.place.first{background:var(--ball);color:var(--ball-dark);font-weight:700}
+.rank{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
+.rank.top{background:#E3ECE6;font-weight:700}
+.rank.first{background:var(--ball);color:var(--ball-dark);font-weight:700}
 @media(min-width:361px){.roomy :is(td,thead th):not(:first-child){padding-left:16px}}
 @media(max-width:360px){thead th,td,tbody th{padding-left:4px}}
 
