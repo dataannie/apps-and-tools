@@ -184,7 +184,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers switch to Everyone |
 | Everyone's stats (organiser) | A session picker, totals, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
-| Group (organiser) | Current player and organiser codes at the top, then player names with organisers ticked | Change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
+| Group (organiser) | Current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Show, hide or change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
 ### Visual style
 
