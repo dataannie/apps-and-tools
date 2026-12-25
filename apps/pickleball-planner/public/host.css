@@ -91,6 +91,3 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .grid .team .name{font-size:max(16px,.6em);min-height:0;padding:.15em .5em;margin:0 .15em}
 .off{background:#E7E1D2;border-radius:12px;padding:6px 14px;font-weight:700;font-size:clamp(20px,4.6vmin,46px);line-height:1.35}
 .off>span{font-weight:400;color:#5B4E33;margin-right:8px}
-.flash{position:fixed;inset:0;display:grid;place-items:center;background:var(--court);color:#fff;font:400 24vmin/1 "Bebas Neue",Impact,sans-serif;pointer-events:none;animation:flash 2.6s forwards}
-@keyframes flash{0%,65%{opacity:1}100%{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){.flash{animation-timing-function:step-end}}
