@@ -3,9 +3,9 @@
 button:disabled{opacity:.4;cursor:default}
 .note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
 .three{grid-template-columns:repeat(3,1fr)}
-.spot{gap:0;background:var(--court);border-color:var(--court);color:#fff}
+.spot{gap:0;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
 .spot .big{font:400 36px/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
-.where{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px}
+.where{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px}
 .where>*{min-width:0;overflow-wrap:anywhere}
 .spot.rest{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
 .list{padding:0;gap:0;overflow:hidden}

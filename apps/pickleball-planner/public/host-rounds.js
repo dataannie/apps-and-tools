@@ -209,12 +209,12 @@ export const forms = {
 /* ---------- players ---------- */
 function mySpot(s) {
 	const id = me(s), last = s.rounds[current(s)];
-	if (!last) return '<div class="card spot"><h2>Your game</h2><span>Waiting for the first round</span></div>';
+	if (!last) return '<div class="card spot"><h2>Waiting for the first round</h2></div>';
 	if (!id) return '';
 	const names = shortNames(s), m = last.matches.find(x => playing(x).includes(id));
-	if (!m) return `<div class="card spot rest"><h2>Your game</h2><b class="big">${player(s, id).out ? 'Sitting out' : 'Resting'}</b></div>`;
+	if (!m) return `<div class="card spot rest"><h2>You're</h2><b class="big">${player(s, id).out ? 'Sitting out' : 'Resting'}</b><span>this round</span></div>`;
 	const { a, b } = showing(m, 'spot'), [us, them] = a.includes(id) ? [a, b] : [b, a], partner = us.filter(x => x !== id);
-	return `<div class="card spot"><h2>Your game</h2>
+	return `<div class="card spot"><h2>You're on</h2>
 		<div class="where"><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>${partner.length ? `<span>with ${team(partner, names)}</span>` : ''}</div>
 		<span>against ${team(them, names)}</span></div>`;
 }
