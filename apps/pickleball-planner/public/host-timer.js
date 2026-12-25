@@ -10,7 +10,8 @@ import { pauseTimer, resetTimer, setMinutes, showLeft, startTimer, timeLeft } fr
 const running = t => t.ends > Date.now();
 
 export const clock = s => `<b class="clock ${s.timer.ends && !running(s.timer) ? 'hot' : ''}" data-clock role="timer">${showLeft(timeLeft(s.timer))}</b>`;
-export const timerButtons = s => `${running(s.timer) ? btn('timerPause', label('pause', 'Pause'), 'on') : btn('timerStart', label('start', 'Start'), '', '', 'Start the timer')}${btn('timerReset', label('reset', 'Reset'), '', '', 'Reset the timer')}${btn('timerSet', label('time', `${s.timer.minutes} min`), '', '', `${s.timer.minutes} minutes. Change it`)}`;
+/* small leaves the words off the Start, Pause and Reset buttons */
+export const timerButtons = (s, small) => `${running(s.timer) ? btn('timerPause', label('pause', small ? '' : 'Pause'), 'on', '', 'Pause the timer') : btn('timerStart', label('start', small ? '' : 'Start'), '', '', 'Start the timer')}${btn('timerReset', label('reset', small ? '' : 'Reset'), '', '', 'Reset the timer')}${btn('timerSet', label('time', `${s.timer.minutes} min`), '', '', `${s.timer.minutes} minutes. Change it`)}`;
 export const timerRow = s => `<div class="timer">${clock(s)}${timerButtons(s)}</div>`;
 
 /* ---------- the bell ---------- */

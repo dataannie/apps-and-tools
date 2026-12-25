@@ -69,16 +69,28 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .full main{max-width:none;padding:0;display:block}
 #full{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;gap:clamp(4px,1vmin,10px);background:var(--bg);touch-action:manipulation;
 	padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-#full .top{display:flex;align-items:center;gap:clamp(8px,2vmin,24px);padding:0 6px}
-#full .middle{flex:1;align-self:stretch;display:grid;align-items:center;text-align:center;user-select:none;-webkit-user-select:none}
-#full .middle button{height:100%;padding:2px 8px;font-size:clamp(16px,3vmin,30px)}
-#full h1,#full .clock{font-size:clamp(40px,13vmin,130px);line-height:1;white-space:nowrap}
+/* The middle stays in the centre with the controls showing or hidden, so a double tap lands on New round */
+#full .top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:6px clamp(6px,2vmin,24px)}
+#full .group{display:flex;align-items:center;gap:6px;min-height:44px}
+#full .group:last-child{justify-self:end}
+#full .top button{min-height:clamp(44px,6vmin,64px);min-width:44px;padding:6px 10px;font-size:clamp(15px,2.2vmin,24px)}
+#full .top [data-a=hostTurn]{min-width:30px;padding:6px 0}
+#full .middle{text-align:center;user-select:none;-webkit-user-select:none}
+#full .middle button{padding:6px 18px}
+#full h1,#full .clock{font-size:clamp(34px,9.5vmin,100px);line-height:1;white-space:nowrap}
 #full h1.wait{font-size:clamp(28px,6vmin,72px);white-space:normal}
-#full .bars,#full .bar{display:flex;flex-wrap:wrap;gap:6px}
-#full .bar{flex:1 1 auto}
+#full .bar{display:flex;flex-wrap:wrap;gap:6px}
 #full .bar button{flex:1 1 auto;padding:8px 6px;font-size:clamp(14px,2vmin,18px)}
 #full button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px}
 #full .icon{flex:none;width:1.2em;height:1.2em}
+@media(max-width:640px){
+	#full .top{grid-template-columns:minmax(0,max-content) minmax(66px,1fr) max-content}
+	#full .middle .soft{display:block;width:66px;line-height:1.2;margin-left:auto}
+	#full.open .middle{grid-column:2/4}
+	#full.open .middle button{width:100%;padding:6px}
+	#full.open .group:last-child{grid-column:1/4;justify-self:stretch}
+	#full.open .group:last-child button{flex:1 1 auto;white-space:nowrap}
+}
 .grid{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;grid-template-columns:repeat(var(--across,1),minmax(0,1fr));grid-auto-rows:max(84px,calc((100% - (var(--down,1) - 1)*8px)/var(--down,1)))}
 .grid article{display:flex;flex-direction:column;min-height:0;background:var(--court);border-radius:16px;padding:0 5px 5px;overflow:hidden}
 .grid h2{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:8px;color:#fff;font:400 clamp(20px,4.6vmin,46px)/1.25 "Bebas Neue",Impact,sans-serif;letter-spacing:.05em;padding:3px 6px}

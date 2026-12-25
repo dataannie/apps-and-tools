@@ -29,8 +29,8 @@ export function fullScreen() {
 	const exit = btn('hostFull', `${icon('exit')}Exit`, '', '', 'Exit full screen'), [back, on] = edit && round ? turn(s) : ['', ''];
 	const heading = `<h1 class="${round ? '' : 'wait'}">${round ? `Round ${index + 1}` : 'Waiting for round 1'}</h1>`;
 	const middle = !controls ? '<span class="soft">Tap for controls</span>' : !edit ? '' : round ? nextButton(s) : btn('hostNew', 'Draw round 1', 'go');
-	const top = `<div class="top">${heading}<div class="middle">${middle}</div>${clock(s)}</div>${!controls ? ''
-		: `<div class="bars">${edit ? `<div class="bar">${back}${on}${timerButtons(s)}</div>` : ''}<div class="bar">${edit && round ? tools(s) : ''}${exit}</div></div>${tap ? `<p class="hot">${hint()}</p>` : ''}`}`;
+	const top = `<div class="top"><div class="group">${controls ? back : ''}${heading}${controls ? on : ''}</div><div class="middle">${middle}</div><div class="group">${clock(s)}${controls && edit ? timerButtons(s, true) : ''}</div></div>${!controls ? ''
+		: `<div class="bar">${edit && round ? tools(s) : ''}${exit}</div>${tap ? `<p class="hot">${hint()}</p>` : ''}`}`;
 	const person = id => (tap ? `<button type="button" class="name ${isPicked(id) ? 'on' : ''} ${player(s, id)?.out ? 'away' : ''}" data-a="hostTap" data-i="${esc(id)}" aria-pressed="${isPicked(id)}">${esc(names.get(id) ?? '?')}</button>` : esc(names.get(id) ?? '?'));
 	const team = (ids, which, won) => `<div class="team ${which} ${won ? 'won' : ''}"><span>${ids.map(person).join(tap ? ' ' : ' &amp; ')}</span></div>`;
 	const courts = [...(round?.matches ?? [])].map(m => {
