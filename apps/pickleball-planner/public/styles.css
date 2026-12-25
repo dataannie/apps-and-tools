@@ -84,7 +84,7 @@ main>.stack{gap:16px}
 .pill.owing{background:var(--hot-bg);color:var(--hot)}
 .ends{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pill.ask{background:var(--ball);color:var(--ball-dark)}
-.card.ask{background:#C8DDF6;border-color:#3F74B5}
+.card.ask{background:#FFDDC2;border-color:#C9783A}
 .card.ask .soft{color:inherit}
 ol{list-style:none;counter-reset:place;margin:0;padding:0}
 ol li{counter-increment:place;justify-content:flex-start}
