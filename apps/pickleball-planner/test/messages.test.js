@@ -21,6 +21,12 @@ test('session messages', () => {
 	assert.match(message('pay', s({ ...pay, paid: ['Sam', 'Kat'] }), LINK), /Everyone has paid/);
 });
 
+test('the cost message has the price with the current players, ready for a PayID', () => {
+	const players = [person('Sam'), person('Kat')];
+	assert.equal(message('cost', s({ players }), LINK), '$25.00 per person, please PayID to ');
+	assert.equal(message('cost', s({ players, finalised: true, late: [{ ...person('Lee'), released: '' }] }), LINK), '$16.70 per person, please PayID to ');
+});
+
 test('cancellations give the reason and any cost, without a link', () => {
 	assert.equal(message('off', s({ cancelled: true, reason: 'Weather' }), LINK), 'Pickleball is cancelled: Sat 3 Jan, 9:00am-11:00am\nExample Hall\nReason: Weather\nPlease remove it from your calendar.');
 	assert.match(message('off', s({ cancelled: true, finalised: true }), LINK), /The court cost still applies: \$50\.00 each\./);
@@ -33,9 +39,12 @@ test('vote messages list the times', () => {
 });
 
 test('the messages offered suit the session', () => {
-	assert.deepEqual(choices(s()), ['on', 'spot']);
-	assert.deepEqual(choices(s({ limit: 1 })), ['on']);
-	assert.deepEqual(choices(s({ start: '2020-01-01T09:00' })), []);
-	assert.deepEqual(choices(s({ finalised: true })), ['pay']);
-	assert.deepEqual(choices(s({ finalised: true, cancelled: true })), ['off']);
+	assert.deepEqual(choices(s()), ['on', 'spot', 'cost']);
+	assert.deepEqual(choices(s({ limit: 1 })), ['on', 'cost']);
+	assert.deepEqual(choices(s({ start: '2020-01-01T09:00' })), ['cost']);
+	assert.deepEqual(choices(s({ finalised: true })), ['pay', 'cost']);
+	assert.deepEqual(choices(s({ cancelled: true })), ['off']);
+	assert.deepEqual(choices(s({ finalised: true, cancelled: true })), ['off', 'cost']);
+	assert.deepEqual(choices(s({ players: [] })), ['on', 'spot']);
+	assert.deepEqual(choices(s({ rate: 0 })), ['on', 'spot']);
 });

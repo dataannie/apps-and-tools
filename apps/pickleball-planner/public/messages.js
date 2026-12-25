@@ -20,14 +20,17 @@ const MESSAGES = {
 	off: s => `Pickleball is cancelled: ${when(s)}\n${s.venue.name}${reason(s.reason)}${s.finalised ? `\nThe court cost still applies: ${cents(share(s))} each.` : ''}\nPlease remove it from your calendar.`,
 	spot: s => `${left(s) === 1 ? 'A spot has' : `${left(s)} spots have`} opened for ${showDay(s.start)}, ${showTime(s.start)}. Reply In on the app if you want to play:`,
 	pay: s => `Pickleball on ${showDay(s.start)} came to ${cents(quote(s))} each.\n${toPay(s) ? `Still to pay: ${toPay(s)}.` : 'Everyone has paid.'}`,
+	// Ends with a space, ready for the organiser's PayID
+	cost: s => `${cents(share(s))} per person, please PayID to `,
 };
-/* A cancellation has no link */
-export const message = (kind, x, link) => MESSAGES[kind](x) + (kind === 'off' || kind === 'unvote' ? '' : '\n' + link);
+const NO_LINK = ['off', 'unvote', 'cost'];
+export const message = (kind, x, link) => MESSAGES[kind](x) + (NO_LINK.includes(kind) ? '' : '\n' + link);
 
 /* The messages that suit a session as it is now */
 export function choices(s) {
-	if (s.cancelled) return ['off'];
-	if (s.finalised) return ['pay'];
-	if (isPast(s)) return [];
-	return left(s) > 0 ? ['on', 'spot'] : ['on'];
+	const cost = share(s) ? ['cost'] : [];
+	if (s.cancelled) return s.finalised ? ['off', ...cost] : ['off'];
+	if (s.finalised) return ['pay', ...cost];
+	if (isPast(s)) return cost;
+	return left(s) > 0 ? ['on', 'spot', ...cost] : ['on', ...cost];
 }
