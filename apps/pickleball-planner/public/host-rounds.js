@@ -1,6 +1,6 @@
-import { btn, esc, toast } from './ui.js';
+import { $, btn, esc, toast } from './ui.js';
 import { app } from './state.js';
-import { secondTap, removeButton } from './form.js';
+import { openForm, removeButton, secondTap } from './form.js';
 import { commit, mine, shown } from './host-store.js';
 import { bench, blocked, clearRounds, courtName, current, deleteRound, listed, locked, newRound, pairings, player, playing, redrawRound, scored, shortNames, showRound, sitOut, swap, switchPartners } from './rounds.js';
 import { pairKey } from './draw.js';
@@ -69,14 +69,14 @@ export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
 
 export function hostRounds(s, info) {
-	const end = `${s.rounds.length ? btn('hostClear', clearing ? 'Tap again to clear' : 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting and delete rounds' : 'Delete this session', 'hot')}`;
+	const end = `${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
 	if (!s.rounds.length) {
 		const why = blocked(s);
 		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', `${icon('more')}Draw round 1`, 'go')}</div>${end}`;
 	}
 	const index = current(s), [back, on] = turn(s), last = s.rounds.length - 1;
 	return `<div class="card controls"><div class="run"><div class="group">${back}<h1>Round ${index + 1}</h1>${on}</div>${nextButton(s)}</div>${timerRow(s)}
-			<div class="tools">${tools(s)}${btn('hostFull', `${icon('full')}Full screen`)}</div>${mode ? `<p class="hot">${hint()}</p>` : ''}</div>
+			<div class="tools">${tools(s)}${btn('hostFull', `${icon('full')}Full screen`)}</div>${mode ? `<p class="soft">${hint()}</p>` : ''}</div>
 		${roundCard(s, index, '', { edit: true, tap: mode })}
 		${index > 0 ? roundCard(s, index - 1, index === last ? `Last round: round ${index}` : `Round ${index}`, { edit: true }) : ''}
 		${history(s)}${end}`;
@@ -108,17 +108,16 @@ document.addEventListener('change', e => {
 	document.getElementById('host-find')?.focus({ preventScroll: true });
 });
 
-/* Shuffle all and Clear need a second tap within a few seconds */
-let armed = false, clearing = false, timer;
-function twice(which) {
-	const second = which === 'redraw' ? armed : clearing;
+/* Shuffle all needs a second tap within a few seconds */
+let armed = false, timer;
+function sure() {
+	const second = armed;
 	clearTimeout(timer);
-	armed = !second && which === 'redraw';
-	clearing = !second && which === 'clear';
+	armed = !second;
 	if (!second) {
 		app.render();
 		timer = setTimeout(() => {
-			armed = clearing = false;
+			armed = false;
 			app.render();
 		}, 3500);
 	}
@@ -174,7 +173,7 @@ export const actions = {
 		const s = mine();
 		if (scored(s.rounds.at(-1))) return toast('Clear the scores first');
 		if (blocked(s)) return toast(blocked(s));
-		if (!twice('redraw')) return;
+		if (!sure()) return;
 		stop();
 		commit(redrawRound, seed());
 	},
@@ -193,10 +192,13 @@ export const actions = {
 		commit(deleteRound, +id.slice(6));
 		app.render();
 	},
+	hostClear: () => openForm('hostClear', 'Clear all rounds?', "<p>This deletes every round and score. It can't be undone.</p>", 'Clear all rounds', { keep: 'Keep', look: 'hot' }),
+};
+export const forms = {
 	hostClear: () => {
-		if (!twice('clear')) return;
 		stop();
 		games = {};
+		$('form').close();
 		commit(clearRounds);
 	},
 };

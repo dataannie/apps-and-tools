@@ -9,7 +9,7 @@ export const number = (n, label, value, mode = 'decimal', more = '') => box(n, l
 
 /* Open a form. name says which entry of FORMS saves it, and keep is the button that closes it. */
 export function openForm(name, title, boxes, save = 'Save', { keep = 'Cancel', look = 'go' } = {}) {
-	$('form').innerHTML = `<form data-f="${name}" novalidate><h2>${title}</h2>${boxes}
+	$('form').innerHTML = `<form data-f="${name}" novalidate><h2 id="form-title">${title}</h2>${boxes}
 		<div class="row foot">${btn('shut', keep, 'grow')}<button class="${look} grow">${save}</button></div></form>`;
 	if ($('form').open) return;
 	$('form').showModal();

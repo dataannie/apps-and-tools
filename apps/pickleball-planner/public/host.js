@@ -1,7 +1,7 @@
 import { $, btn, esc, toast } from './ui.js';
 import { app, organiser, send } from './state.js';
 import { openForm } from './form.js';
-import { showDay, showTime, today } from './dates.js';
+import { isPast, showDay, showTime, today } from './dates.js';
 import { device, forget, mine, offline, show, shown, take } from './host-store.js';
 import { hostRounds, watchRounds } from './host-rounds.js';
 import { courtsTab, playersTab } from './host-setup.js';
@@ -29,7 +29,7 @@ export function hostedPast() {
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);
 	if (h) return btn('hostOpen', `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id);
-	return organiser() && !s.cancelled ? btn('hostSession', 'Host this session', '', s.id) : '';
+	return organiser() && !s.cancelled && (!isPast(s) || s.start.startsWith(today())) ? btn('hostSession', 'Host this session', '', s.id) : '';
 }
 
 /* ---------- the page ---------- */
@@ -68,7 +68,10 @@ export const actions = {
 		scrollTo(0, 0);
 	},
 	hostTake: () => openForm('hostTake', 'Host from this phone?', `<p>${esc(shown().host)} will stop hosting. Any unsent changes are lost.</p>`, 'Host'),
-	hostDelete: () => openForm('hostDelete', 'Delete these rounds?', `<p>This deletes everyone's rounds and scores.${info(app.hosting)?.session ? ' The session stays.' : ''}</p>`, 'Delete', { keep: 'Keep', look: 'hot' }),
+	hostDelete: () => {
+		const what = info(app.hosting)?.session ? 'Stop hosting' : 'Delete session';
+		openForm('hostDelete', `${what}?`, `<p>This deletes every round and score. It can't be undone.${what === 'Stop hosting' ? ' The session and its players stay.' : ''}</p>`, what, { keep: 'Keep', look: 'hot' });
+	},
 };
 export const forms = {
 	hostTake: async () => {
@@ -83,12 +86,12 @@ export const forms = {
 		}
 	},
 	hostDelete: async () => {
-		const id = app.hosting;
+		const id = app.hosting, done = info(id)?.session ? 'Hosting stopped' : 'Session deleted';
 		if (!(await send('hosted/delete', { id }))) return;
 		forget(id);
 		app.hosting = '';
 		$('form').close();
 		app.render();
-		toast('Rounds deleted');
+		toast(done);
 	},
 };

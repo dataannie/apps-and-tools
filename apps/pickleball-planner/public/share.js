@@ -15,7 +15,7 @@ export async function copy(text, done) {
 		await navigator.clipboard.writeText(text);
 		toast(done);
 	} catch {
-		$('form').innerHTML = `<div class="stack"><h2>Copy this text</h2><textarea id="value" rows="4" readonly aria-label="Text to copy">${esc(text)}</textarea>${btn('shut', 'Close')}</div>`;
+		$('form').innerHTML = `<div class="stack"><h2 id="form-title">Copy this text</h2><textarea id="value" rows="4" readonly aria-label="Text to copy">${esc(text)}</textarea>${btn('shut', 'Close')}</div>`;
 		$('form').showModal();
 		$('value').select();
 	}
@@ -32,7 +32,7 @@ export const actions = {
 	message: () => {
 		const x = current(), kinds = x.times ? ['vote'] : choices(x);
 		if (kinds.length === 1) return offer(kinds[0]);
-		$('form').innerHTML = `<div class="stack"><h2>Message</h2>${kinds.map(k => btn('offer', NAMES[k], '', k)).join('')}${btn('shut', 'Cancel', 'link')}</div>`;
+		$('form').innerHTML = `<div class="stack"><h2 id="form-title">Message</h2>${kinds.map(k => btn('offer', NAMES[k], '', k)).join('')}${btn('shut', 'Cancel')}</div>`;
 		$('form').showModal();
 	},
 	offer: kind => offer(kind),

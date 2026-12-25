@@ -16,7 +16,7 @@ button:disabled{opacity:.4;cursor:default}
 .number-of{min-width:28px;max-width:76px;font:400 30px/1 "Bebas Neue",Impact,sans-serif;color:var(--court);text-align:center;overflow-wrap:anywhere}
 .number-of.named{font-size:18px}
 .sides{display:grid;justify-items:start}
-.sides .link{min-height:28px;padding:2px 0}
+.sides .link{margin:-3px 0}
 .side{overflow-wrap:anywhere}
 .won{font-weight:700}
 .mine{background:#EEF5A8}
@@ -43,7 +43,12 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .controls{background:#DCEBE2;border-color:#C6DBCF;padding:10px;gap:8px}
 .controls button{min-height:40px}
 .controls .tools{grid-auto-columns:minmax(max-content,1fr);gap:6px}
-@media(max-width:640px){.controls .tools button{flex-direction:column;gap:2px;padding:5px 3px;font-size:13px;line-height:1.2}}
+@media(max-width:640px){.controls .tools button{flex-direction:column;gap:2px;padding:5px 3px;font-size:14px;line-height:1.2}}
+@media(max-width:360px){
+	.controls .tools button{padding:5px 2px;font-size:13px}
+	/* Leave the room for words */
+	.run .go .icon,.does button:not(.plain) .icon{display:none}
+}
 .tools button{padding:8px 4px}
 .armed:not(.x){background:var(--hot);border-color:var(--hot);color:#fff}
 .people li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:2px 0}

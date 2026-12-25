@@ -36,7 +36,7 @@ function show() {
 	if (won === 'tie') scores = `<p class="soft">Each side's score</p>${pad('Each side', 'scoreTie', Math.max(s.target, points[0] ?? 0), 0, points[0])}`;
 	else if (won) {
 		const top = points[side(won)], fixed = losingScore(s, top);
-		scores = `<div class="winner"><span>Winners' score</span>${btn('scoreStep', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('scoreStep', '+', '', 1, 'One more')}</div>
+		scores = `<div class="winner"><span class="soft">Winners' score</span>${btn('scoreStep', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('scoreStep', '+', '', 1, 'One more')}</div>
 			<p class="soft">Other side's score</p>${pad('Other side', 'scoreLost', fixed ?? top - 1, fixed ?? 0, points[1 - side(won)])}`;
 	}
 	const tabs = count && host ? `<div class="choices">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}<br>${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';

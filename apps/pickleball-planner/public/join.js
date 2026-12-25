@@ -63,7 +63,7 @@ export const actions = {
 	menu: () => {
 		$('menu').innerHTML = `<h2>${esc(app.S.me.name)}</h2>
 			${app.S.role === 'organiser' ? btn('view', `Switch to ${memberView() ? 'organiser' : 'player'} view`) : ''}
-			${btn('switch', 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel', 'link')}`;
+			${btn('switch', 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel')}`;
 		$('menu').showModal();
 	},
 };

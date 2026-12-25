@@ -37,7 +37,7 @@ export function playersTab(s) {
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
 		${s.mode === 'off' ? '' : `<p class="soft small">${{ teams: 'Evens out the two sides.', similar: 'Puts similar levels together.' }[s.mode]} Level 3 is the highest.${people.some(p => !p.level) ? ' Players without a level count as 2.' : ''}</p>`}</div>
-		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label>`;
+		<label class="card tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label>`;
 }
 
 let picks = [];
@@ -73,8 +73,8 @@ export function courtsTab(s) {
 	};
 	return `<div class="card choices scoring"><span>Game to</span><i></i><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div>
 		<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
-		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, n === 1 ? 'go' : '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
-		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul><div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : '<p class="soft">No courts yet</p>'}</div>`;
+		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
+		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul>${courts.length > 1 ? `<div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : ''}` : '<p class="soft">No courts yet</p>'}</div>`;
 }
 
 let editing = '';

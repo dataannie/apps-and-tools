@@ -16,7 +16,7 @@ export function fullScreen() {
 	const heading = `<h1 class="${round ? '' : 'wait'}">${round ? `Round ${index + 1}` : 'Waiting for round 1'}</h1>`;
 	const middle = !edit ? exit : round ? nextButton(s) : btn('hostNew', `${icon('more')}Draw round 1`, 'go');
 	const top = `<div class="top"><div class="group">${back}${heading}${on}</div><div class="middle">${middle}</div><div class="group">${clock(s)}${edit ? timerButtons(s) : ''}</div></div>${!edit ? ''
-		: `<div class="bar">${round ? tools(s) : ''}${exit}</div>${tap ? `<p class="hot">${hint()}</p>` : ''}`}`;
+		: `<div class="bar">${round ? tools(s) : ''}${exit}</div>${tap ? `<p class="soft">${hint()}</p>` : ''}`}`;
 	const person = id => (tap ? `<button type="button" class="name ${isPicked(id) ? 'on' : ''} ${player(s, id)?.out ? 'away' : ''}" data-a="hostTap" data-i="${esc(id)}" aria-pressed="${isPicked(id)}">${esc(names.get(id) ?? '?')}</button>` : esc(names.get(id) ?? '?'));
 	const team = (ids, which, won) => `<div class="team ${which} ${won ? 'won' : ''}"><span>${ids.map(person).join(tap ? ' ' : ' &amp; ')}</span></div>`;
 	const courts = [...(round?.matches ?? [])].map(m => {
