@@ -153,6 +153,8 @@ export function blocked(s) {
 
 /* Rounds in a row someone has rested. Anyone who has just arrived is due a game. */
 const waited = (s, id) => (s.rounds.length && !took(s.rounds.at(-1), id) ? Infinity : s.rounds.length - 1 - s.rounds.findLastIndex(r => !r.resting.includes(id)));
+/* The share of someone's games that were singles */
+const singlesShare = (s, id) => s.rounds.filter(r => r.matches.some(m => m.a.length === 1 && playing(m).includes(id))).length / Math.max(1, played(s, id));
 
 const drawRound = (s, seed) => {
 	if (blocked(s)) return false;
@@ -160,7 +162,7 @@ const drawRound = (s, seed) => {
 	const people = active(s).map(p => ({ id: p.id, games: games(s, p), waited: waited(s, p.id) }));
 	const courts = courtsToFill(openCourts(s), people.length), sizes = courts.map(seats);
 	const chosen = choosePlayers(people, sizes.reduce((a, b) => a + b, 0), rng).map(p => p.id);
-	const history = { ...pairings(s.rounds), recent: new Set(last ? pairings(s.rounds.slice(-1)).met.keys() : []) };
+	const history = { ...pairings(s.rounds), recent: new Set(last ? pairings(s.rounds.slice(-1)).met.keys() : []), singles: new Map(chosen.map(id => [id, singlesShare(s, id)])) };
 	const order = arrange(chosen, sizes, history, rng, { mode: s.mode, level: id => player(s, id).level ?? 2 });
 	const matches = courts.map((c, i) => {
 		const ids = order.splice(0, sizes[i]), half = sizes[i] / 2;

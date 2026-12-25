@@ -127,6 +127,7 @@ The end of the RSVP-by date is the cutoff.
 - The players with the fewest games play first. Between equals, anyone who has rested as many rounds in a row as they should plays, then it is random, so that groups mix.
 - With twice as many players as spots or more, someone can rest two or more rounds in a row. With 8 players on 1 court, the most is 2.
 - Someone who joins late or comes back from a break is credited with enough games to be level with the group. The credit isn't shown as games played.
+- With singles and doubles courts in use, singles turns are shared around.
 - Players are arranged to keep repeat partners and repeat opponents low. Repeat partners count for more.
 - Every game counts towards who has partnered whom, so partners switched for a second game are remembered in the next draw.
 - Removing a court during a round sends its players back to resting, with no game counted, unless the court has a score.

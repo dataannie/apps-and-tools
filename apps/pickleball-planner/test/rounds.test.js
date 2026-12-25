@@ -120,6 +120,16 @@ test('nobody rests longer than they need to', () => {
 	}
 });
 
+test('singles turns are shared when there are doubles courts too', () => {
+	for (const [players, courts, singles] of [[7, 2, 1], [8, 2, 1], [10, 3, 1], [14, 4, 2]]) for (const seed of [1, 2, 3, 4, 5, 6]) {
+		let s = start(players, courts);
+		for (const c of s.courts.slice(-singles)) s = r.setCourt(s, c.id, { singles: true });
+		s = rounds(s, 12, seed);
+		const turns = s.players.map(p => s.rounds.filter(x => x.matches.some(m => m.a.length === 1 && r.playing(m).includes(p.id))).length);
+		assert.ok(spread(turns) <= 2, `${players} on ${courts}: ${turns}`);
+	}
+});
+
 test('a court removed partway through a round gives its players no game', () => {
 	let s = rounds(start(8, 2), 1);
 	const [cut, kept] = last(s).matches;
