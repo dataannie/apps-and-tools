@@ -1,6 +1,6 @@
 import { $, btn, toast } from './ui.js';
 import { app } from './state.js';
-import { icon } from './icons.js';
+import { icon, label } from './icons.js';
 import { number, openForm, values } from './form.js';
 import { commit, mine, shown } from './host-store.js';
 import { pauseTimer, resetTimer, setMinutes, showLeft, startTimer, timeLeft } from './rounds.js';
@@ -10,7 +10,7 @@ import { pauseTimer, resetTimer, setMinutes, showLeft, startTimer, timeLeft } fr
 const running = t => t.ends > Date.now();
 
 export const clock = s => `<b class="clock ${s.timer.ends && !running(s.timer) ? 'hot' : ''}" data-clock role="timer">${showLeft(timeLeft(s.timer))}</b>`;
-export const timerButtons = s => `${running(s.timer) ? btn('timerPause', icon('pause'), 'on', '', 'Pause the timer') : btn('timerStart', icon('start'), '', '', 'Start the timer')}${btn('timerReset', icon('reset'), '', '', 'Reset the timer')}${btn('timerSet', `${icon('time')}${s.timer.minutes} min`, '', '', `${s.timer.minutes} minutes. Change it`)}`;
+export const timerButtons = s => `${running(s.timer) ? btn('timerPause', icon('pause'), 'on', '', 'Pause the timer') : btn('timerStart', icon('start'), 'on', '', 'Start the timer')}${btn('timerReset', icon('reset'), '', '', 'Reset the timer')}${btn('timerSet', label('time', `${s.timer.minutes} min`), '', '', `${s.timer.minutes} minutes. Change it`)}`;
 export const timerRow = s => `<div class="timer">${clock(s)}${timerButtons(s)}</div>`;
 
 /* ---------- the bell ---------- */

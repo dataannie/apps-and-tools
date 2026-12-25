@@ -39,20 +39,23 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .group{display:flex;align-items:center;gap:6px}
 .group h1{white-space:nowrap}
 .group [data-a=hostTurn]{min-width:30px;padding:6px 0}
-.run{display:flex;gap:8px}
-.run>button{flex:1;padding:6px}
-.timer{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:center}
-.timer button{padding:8px;white-space:nowrap}
 .clock{font:700 28px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:80px;font-variant-numeric:tabular-nums}
 .tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+/* The host's controls. Every row uses the same four columns, and the round takes two of them. */
 .controls{background:#DCEBE2;border-color:#C6DBCF;padding:10px;gap:8px}
-.controls button{min-height:40px}
-.controls .tools{grid-auto-columns:minmax(max-content,1fr);gap:6px}
-@media(max-width:640px){.controls .tools button{flex-direction:column;gap:2px;padding:5px 3px;font-size:14px;line-height:1.2}}
+.controls button{min-height:40px;padding:4px 2px}
+.run,.timer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center}
+.timer{grid-template-columns:repeat(4,minmax(0,1fr))}
+.run .group{justify-content:space-between;gap:0}
+.controls h1,.controls .clock{font:700 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);min-width:0;text-align:center}
+.controls .clock.hot{color:var(--hot)}
+.controls .tools{grid-auto-columns:minmax(0,1fr);gap:6px}
+.controls .tools button{padding:4px 0}
+.timer [data-a=timerSet],.controls .tools button{font-size:14px;font-weight:400;line-height:1.2;letter-spacing:-.02em}
 @media(max-width:360px){
-	.controls .tools button{padding:5px 2px;font-size:13px}
-	/* Leave the room for words */
-	.run .go .icon,.does button:not(.plain) .icon{display:none}
+	.controls h1{font-size:16px}
+	.controls .clock{font-size:20px}
+	.run .go .icon{display:none}
 }
 .tools button{padding:8px 4px}
 .armed:not(.x){background:var(--hot);border-color:var(--hot);color:#fff}

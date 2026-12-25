@@ -1,3 +1,5 @@
+import { app } from './state.js';
+
 const PATHS = {
 	more: 'M12 5v14M5 12h14',
 	last: 'm6 17 5-5-5-5M13 17l5-5-5-5',
@@ -13,3 +15,5 @@ const PATHS = {
 	score: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
 };
 export const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;
+/* A button's text, with an icon before it in full screen */
+export const label = (name, text) => (app.full ? icon(name) + text : text);

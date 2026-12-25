@@ -6,7 +6,7 @@ import { bench, blocked, clearRounds, courtName, current, deleteRound, listed, l
 import { pairKey } from './draw.js';
 import { MOST_GAMES, winner } from './scores.js';
 import { timerRow } from './host-timer.js';
-import { icon } from './icons.js';
+import { icon, label } from './icons.js';
 
 /* The Rounds tab, and what players see. mode is what tapping a name does: '', 'swap' or 'out'. picked is the first of two to swap. */
 let mode = '', picked = '', find = '';
@@ -38,7 +38,7 @@ function courts(s, round, number, { edit = false, tap = '', only = '', own = fal
 		const court = s.courts.find(c => c.id === m.court) ?? { number: '?' }, { i, count, a, b, won, score } = showing(m, number), key = `${number}:${m.court}`, called = esc(courtName(court)), mineToo = own && playing(m).includes(mineId);
 		const points = score && `<span class="${won === 'a' ? 'won' : ''}">${+score[0]}</span><span class="${won === 'b' ? 'won' : ''}">${+score[1]}</span>`;
 		const result = points ? (edit ? `<button type="button" class="points" data-a="hostScore" data-i="${esc(key)}" aria-label="${called}: ${+score[0]} to ${+score[1]}. Change the score">${points}</button>` : `<span class="points">${points}</span>`)
-			: edit || mineToo ? btn('hostScore', `${icon('score')}Score`, '', key, `Score ${called}`) : '';
+			: edit || mineToo ? btn('hostScore', 'Score', '', key, `Score ${called}`) : '';
 		const another = mineToo && count && count < MOST_GAMES ? btn('hostScore', `Add game ${count + 1}`, 'link', key) : '';
 		const change = edit && !count && m.a.length === 2 && number === s.rounds.length - 1 ? btn('hostSwitch', icon('shuffle'), 'plain', key, `Switch partners on ${called}`) : '';
 		return `<div class="court ${playing(m).includes(mineId) ? 'mine' : ''}"><span class="number-of ${court.name ? 'named' : ''}"><span class="sr">Court </span>${esc(court.name || court.number)}</span>
@@ -59,9 +59,9 @@ const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card l
 
 /* ---------- the host ---------- */
 export const tools = s => {
-	const tool = (id, name, text, on) => `<button type="button" data-a="${id}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${icon(name)}${on ? 'Done' : text}</button>`;
+	const tool = (id, name, text, on) => `<button type="button" data-a="${id}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${label(name, on ? 'Done' : text)}</button>`;
 	return tool('hostSwap', 'swap', 'Swap', mode === 'swap') + tool('hostOut', 'out', 'Sit out', mode === 'out')
-		+ (isLast(s) ? btn('hostRedraw', icon('shuffle') + (armed ? 'Sure?' : 'Shuffle all'), armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
+		+ (isLast(s) ? btn('hostRedraw', label('shuffle', armed ? 'Sure?' : 'Shuffle all'), armed ? 'armed' : '', '', armed ? 'Tap again to draw this round again' : 'Shuffle all courts') : '');
 };
 export const hint = () => (mode === 'swap' ? 'Tap two players' : mode === 'out' ? 'Tap who sits out next round' : '');
 export const nextButton = s => (isLast(s) ? btn('hostNew', `${icon('more')}New round`, 'go') : btn('hostLatest', `${icon('last')}Go to round ${s.rounds.length}`, 'go'));
@@ -76,7 +76,7 @@ export function hostRounds(s, info) {
 	}
 	const index = current(s), [back, on] = turn(s), last = s.rounds.length - 1;
 	return `<div class="card controls"><div class="run"><div class="group">${back}<h1>Round ${index + 1}</h1>${on}</div>${nextButton(s)}</div>${timerRow(s)}
-			<div class="tools">${tools(s)}${btn('hostFull', `${icon('full')}Full screen`)}</div>${mode ? `<p class="soft">${hint()}</p>` : ''}</div>
+			<div class="tools">${tools(s)}${btn('hostFull', 'Full screen')}</div>${mode ? `<p class="soft">${hint()}</p>` : ''}</div>
 		${roundCard(s, index, '', { edit: true, tap: mode })}
 		${index > 0 ? roundCard(s, index - 1, index === last ? `Last round: round ${index}` : `Round ${index}`, { edit: true }) : ''}
 		${history(s)}${end}`;
