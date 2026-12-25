@@ -88,8 +88,9 @@ function page(s) {
 		${edit && call && !isPast(s) ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
 		${shareButtons(choices(s), edit ? btn('session', 'Edit', '', s.id) : '', open ? calendarButton(s) : '')}
 		${hostButton(s)}
+		${open ? rsvpCard(s) : ''}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
-		${open ? rsvpCard(s) : edit ? btn('addPlayer', 'Add other players') : ''}
+		${edit && !open ? btn('addPlayer', 'Add other players') : ''}
 		${names('Players', s, ordered(s.players), remove, organiser() && open && s.players.length ? btn('copyPlayers', 'Copy player list') : '')}${s.pending.length ? names('Pending', s, s.pending, p => approve(p) + remove(p)) : ''}
 		${organiser() && s.late.length ? `<div class="card"><h2>Dropped out late</h2><ul>${s.late.map(p => `<li><span>${esc(called(p, s))}<br><span class="${owes(p) ? 'hot' : 'soft'}">${WHY[p.released]}</span></span>
 			${edit && (owes(p) || p.released === 'waived') ? btn('waive', owes(p) ? 'Waive charge' : 'Undo', '', p.rsvp, `${owes(p) ? 'Waive' : 'Restore'} the charge for ${called(p, s)}`) : ''}</li>`).join('')}</ul></div>` : ''}
