@@ -81,7 +81,7 @@ let editing = '';
 export const actions = {
 	hostAdd: () => {
 		picks = [];
-		openForm('hostAdd', 'Add players', `${combo('host', 'Member or visitor', true)}<div class="picks" id="picked"></div>
+		openForm('hostAdd', 'Add players', `${combo('host', 'Player or visitor', true)}<div class="picks" id="picked"></div>
 			<label>Paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'Numbered players (P1, P2...)', '', 'numeric')}`, 'Add');
 	},
 	hostPick: i => {

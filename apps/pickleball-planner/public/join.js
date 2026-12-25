@@ -58,11 +58,11 @@ export const actions = {
 		localStorage.setItem('view', memberView() ? 'organiser' : 'member');
 		app.tab = 'sessions';
 		go('');
-		toast(organiser() ? 'Organiser view' : 'Member view');
+		toast(organiser() ? 'Organiser view' : 'Player view');
 	},
 	menu: () => {
 		$('menu').innerHTML = `<h2>${esc(app.S.me.name)}</h2>
-			${app.S.role === 'organiser' ? btn('view', `Switch to ${memberView() ? 'organiser' : 'member'} view`) : ''}
+			${app.S.role === 'organiser' ? btn('view', `Switch to ${memberView() ? 'organiser' : 'player'} view`) : ''}
 			${btn('switch', 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel', 'link')}`;
 		$('menu').showModal();
 	},
