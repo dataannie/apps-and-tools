@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, phone } from './phone.js';
 import { guest, session } from './session.js';
-import { addScores, newRound, saveGame, setLevel } from '../public/rounds.js';
+import { addScores, newRound, saveGame, setLevel, showRound } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
 const A = 'device-aaaaaaaaaaaa', B = 'device-bbbbbbbbbbbb';
@@ -51,9 +51,11 @@ test('players see every round, without skill levels', async () => {
 	const seen = await look(sam, hosted);
 	assert.deepEqual([seen.total, seen.state.rounds, seen.mine], [3, s.rounds, false]);
 	assert.doesNotMatch(JSON.stringify(seen), /level|mode|credit/);
+	await jo.post('hosted/save', { id: hosted, device: A, state: showRound(s, 1) });
+	assert.equal((await look(sam, hosted)).state.on, 1);
 	// Knowing the hosting phone's id isn't enough
 	assert.equal((await look(sam, hosted, A)).mine, false);
-	assert.equal((await look(sam, hosted, '', seen.version)).state, undefined);
+	assert.equal((await look(sam, hosted, '', (await look(sam, hosted)).version)).state, undefined);
 	assert.equal((await look(phone(env), hosted)).status, 401);
 	assert.equal((await sam.me()).members[0].level, undefined);
 	assert.equal((await jo.me()).members.find(m => m.id === s.players[0].member).level, 2);

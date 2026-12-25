@@ -230,3 +230,35 @@ test('the player list sorts by A-Z, then least games, then most rests', () => {
 	s = r.nextSort(s);
 	assert.deepEqual(names(), az);
 });
+
+test('going back to a round drawn over by mistake keeps the new one and brings the timer back', () => {
+	let s = r.startTimer(r.newRound(start(5, 1), 1), 1000);
+	const ticking = s.timer;
+	s = r.newRound(s, 2);
+	assert.deepEqual([r.current(s), s.timer.ends], [1, 0]);
+	const extra = s.rounds[1];
+	s = r.showRound(s, 0);
+	assert.deepEqual([r.current(s), s.timer, s.rounds.length], [0, ticking, 2]);
+	s = r.showRound(s, 1);
+	assert.deepEqual([r.current(s), s.on, s.timer.ends, s.timer.left, s.rounds[1]], [1, undefined, 0, 720000, extra]);
+	// Once the new round's timer has started, looking back leaves it alone
+	s = r.startTimer(s, 5000);
+	assert.equal(r.showRound(s, 0).timer.ends, s.timer.ends);
+	assert.equal(r.showRound(s, 5), s);
+	assert.equal(r.showRound(s, -1), s);
+});
+
+test('the round showing stays right when rounds are drawn, shuffled or deleted', () => {
+	const s = r.showRound(rounds(start(5, 1), 4), 1);
+	assert.equal(r.current(s), 1);
+	assert.deepEqual([0, 1, 2, 3].map(n => r.current(r.deleteRound(s, n))), [0, 2, 1, 1]);
+	assert.equal(r.current(r.newRound(s, 9)), 4);
+	assert.equal(r.current(r.clearRounds(s)), -1);
+	// Deleting a round drawn by mistake brings the timer back too
+	let t = r.startTimer(r.newRound(start(5, 1), 1), 1000);
+	const { timer } = t;
+	t = r.newRound(t, 2);
+	assert.deepEqual(r.deleteRound(t, 1).timer, timer);
+	t = r.redrawRound(t, 3);
+	assert.deepEqual(r.showRound(t, 0).timer, timer);
+});

@@ -6,6 +6,8 @@ import { TARGETS, isGame, isTarget, lineUps } from './scores.js';
    courts   { id, number, name, singles, off, gone }
    rounds   { matches: [{ court, a, b, games }], resting }, oldest first
    mode     'off', 'teams' or 'similar', for skill levels
+   on       the index of the earlier round everyone is looking at. Without it, that's the latest.
+   held     { round, timer } the last round's timer as it was when the latest was drawn, or the latest's while back on the last
    Games, rests and pairings are always counted from the rounds, so an edit to any round counts.
    The functions below that change a session return a new one, or the same one if the change isn't allowed. */
 export const MODES = { off: 'Off', teams: 'Even teams', similar: 'Similar levels' };
@@ -171,6 +173,8 @@ const drawRound = (s, seed) => {
 		const ids = order.splice(0, sizes[i]), half = sizes[i] / 2;
 		return { court: c.id, a: ids.slice(0, half), b: ids.slice(half), games: [] };
 	});
+	if (last) s.held = { round: last - 1, timer: s.timer };
+	delete s.on;
 	s.rounds.push({ matches, resting: people.map(p => p.id).filter(id => !chosen.includes(id)) });
 	s.timer = timer(s.timer.minutes);
 };
@@ -187,12 +191,42 @@ const dropLast = s => {
 /* Draw the last round again */
 export const redrawRound = change((s, seed) => {
 	if (!s.rounds.length || scored(s.rounds.at(-1))) return false;
+	const { held } = s;
 	dropLast(s);
-	return drawRound(s, seed);
+	if (drawRound(s, seed) === false) return false;
+	if (held) s.held = held;
 });
-export const deleteRound = change((s, n) => (n === s.rounds.length - 1 ? dropLast(s) : void s.rounds.splice(n, 1)));
+/* The index of the round everyone is looking at */
+export const current = s => Math.min(s.on ?? Infinity, s.rounds.length - 1);
+/* Drawing a round resets the timer. Going back to the round before gives it its timer again, unless the new one has started,
+   and going on to the latest resets it once more. */
+function turnTo(s, n) {
+	const last = s.rounds.length - 1, { held, timer: t } = s, fresh = !t.ends && t.left === t.minutes * 60000;
+	if (held && (held.back ? n === last : n === held.round && fresh)) {
+		s.held = { round: held.round, timer: t, back: !held.back };
+		s.timer = held.back ? timer(t.minutes) : held.timer;
+	}
+	if (n === last) delete s.on;
+	else s.on = n;
+}
+export const showRound = change((s, n) => {
+	if (!s.rounds[n] || n === current(s)) return false;
+	turnTo(s, n);
+});
+export const deleteRound = change((s, n) => {
+	const last = s.rounds.length - 1, on = current(s);
+	if (n === last) {
+		if (on === last && last) turnTo(s, last - 1);
+		dropLast(s);
+	} else s.rounds.splice(n, 1);
+	delete s.held;
+	delete s.on;
+	if (on > n ? on - 1 < last - 1 : on < n && on < last - 1) s.on = on > n ? on - 1 : on;
+});
 export const clearRounds = change(s => {
 	s.rounds = [];
+	delete s.on;
+	delete s.held;
 	s.players = listed(s);
 	s.courts = s.courts.filter(c => !c.gone);
 	for (const p of s.players) delete p.credit;

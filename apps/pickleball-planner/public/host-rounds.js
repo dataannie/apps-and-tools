@@ -2,28 +2,22 @@ import { btn, esc, toast } from './ui.js';
 import { app } from './state.js';
 import { secondTap, removeButton } from './form.js';
 import { commit, mine, shown } from './host-store.js';
-import { bench, blocked, clearRounds, courtName, deleteRound, listed, locked, newRound, pairings, player, playing, redrawRound, scored, shortNames, sitOut, swap, switchPartners } from './rounds.js';
+import { bench, blocked, clearRounds, courtName, current, deleteRound, listed, locked, newRound, pairings, player, playing, redrawRound, scored, shortNames, showRound, sitOut, swap, switchPartners } from './rounds.js';
 import { pairKey } from './draw.js';
 import { MOST_GAMES, winner } from './scores.js';
 import { timerRow } from './host-timer.js';
 import { icon, label } from './icons.js';
 
-/* The Rounds tab, and what players see. n is the round showing, or -1 for the latest.
-   mode is what tapping a name does: '', 'swap' or 'out'. picked is the first of two to swap. */
-let n = -1, mode = '', picked = '', find = '';
+/* The Rounds tab, and what players see. mode is what tapping a name does: '', 'swap' or 'out'. picked is the first of two to swap. */
+let mode = '', picked = '', find = '';
 /* Which game each court shows, by round and court. The latest shows until another is picked. */
 let games = {};
 
 export const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
-export const at = s => (n < 0 || n >= s.rounds.length ? s.rounds.length - 1 : n);
 export const tapping = () => mode;
 export const isPicked = id => picked === id;
-const isLast = s => at(s) === s.rounds.length - 1;
+const isLast = s => current(s) === s.rounds.length - 1;
 const stop = () => { mode = picked = ''; };
-export function toLatest() {
-	n = -1;
-	stop();
-}
 
 const SWITCH = icon('swap');
 const team = (ids, names) => ids.map(id => esc(names.get(id) ?? '?')).join(' &amp; ');
@@ -72,7 +66,7 @@ export const tools = s => {
 };
 export const hint = () => (mode === 'swap' ? 'Tap two players' : mode === 'out' ? 'Tap who sits out next round' : '');
 export const nextButton = s => (isLast(s) ? btn('hostNew', label('more', 'New round'), 'go') : btn('hostLatest', label('last', `Go to round ${s.rounds.length}`), 'go'));
-export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').replace('<button', at(s) > 0 ? '<button' : '<button disabled'),
+export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').replace('<button', current(s) > 0 ? '<button' : '<button disabled'),
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
 
 export function hostRounds(s, info) {
@@ -81,7 +75,7 @@ export function hostRounds(s, info) {
 		const why = blocked(s);
 		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
 	}
-	const index = at(s), [back, on] = turn(s), last = s.rounds.length - 1;
+	const index = current(s), [back, on] = turn(s), last = s.rounds.length - 1;
 	return `<div class="card controls"><div class="ends">${back}<h1>Round ${index + 1}</h1>${on}</div>${timerRow(s)}${nextButton(s)}
 			<div class="tools">${tools(s)}${btn('hostFull', 'Full screen')}</div>${mode ? `<p class="hot">${hint()}</p>` : ''}</div>
 		${roundCard(s, index, '', { edit: true, tap: mode })}
@@ -140,22 +134,19 @@ export const actions = {
 		if (Date.now() - drawn < 1000) return;
 		const why = blocked(mine());
 		if (why) return toast(why);
-		toLatest();
+		stop();
 		drawn = Date.now();
 		commit(newRound, seed());
 		scrollTo(0, 0);
 	},
 	hostLatest: () => {
-		toLatest();
-		app.render();
+		drawn = Date.now();
+		stop();
+		commit(showRound, mine().rounds.length - 1);
 	},
 	hostTurn: by => {
-		const s = mine();
-		n = Math.max(0, Math.min(s.rounds.length - 1, at(s) + +by));
-		// The latest keeps showing the latest, even after another is drawn
-		if (n === s.rounds.length - 1) n = -1;
 		stop();
-		app.render();
+		commit(showRound, current(mine()) + +by);
 	},
 	hostSwap: () => {
 		mode = mode === 'swap' ? '' : 'swap';
@@ -168,7 +159,7 @@ export const actions = {
 		app.render();
 	},
 	hostTap: id => {
-		const s = mine(), index = at(s);
+		const s = mine(), index = current(s);
 		if (mode === 'out') return commit(sitOut, id, !player(s, id).out);
 		const fixed = locked(s, index, id);
 		if (fixed) return toast(`Clear the score on ${courtName(s.courts.find(c => c.id === fixed.court))} first`);
@@ -197,7 +188,7 @@ export const actions = {
 	},
 	hostDrop: id => {
 		if (!secondTap(id)) return;
-		toLatest();
+		stop();
 		// A game picked for one round would show on another once they move up
 		games = {};
 		commit(deleteRound, +id.slice(6));
@@ -205,7 +196,7 @@ export const actions = {
 	},
 	hostClear: () => {
 		if (!twice('clear')) return;
-		toLatest();
+		stop();
 		games = {};
 		commit(clearRounds);
 	},
@@ -213,7 +204,7 @@ export const actions = {
 
 /* ---------- players ---------- */
 function mySpot(s) {
-	const id = me(s), last = s.rounds.at(-1);
+	const id = me(s), last = s.rounds[current(s)];
 	if (!last) return '<div class="card spot"><b>Waiting for the first round</b></div>';
 	if (!id) return '';
 	const names = shortNames(s), m = last.matches.find(x => playing(x).includes(id));
@@ -223,10 +214,10 @@ function mySpot(s) {
 		<div class="where"><b class="big">${esc(courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }))}</b>${partner.length ? `<span>with ${team(partner, names)}</span>` : ''}</div>
 		<span>against ${team(them, names)}</span></div>`;
 }
-/* What players see: their own court, then every round with the newest first */
+/* What players see: their own court, then the round the host has on and every one before it, newest first */
 export function watchRounds(s) {
-	const last = s.rounds.length - 1;
+	const last = current(s);
 	if (last < 0) return mySpot(s);
-	const cards = s.rounds.map((r, i) => roundCard(s, i, i === last ? `This round: round ${i + 1}` : i === last - 1 ? `Last round: round ${i + 1}` : `Round ${i + 1}`, { own: true }));
+	const cards = s.rounds.slice(0, last + 1).map((r, i) => roundCard(s, i, i === last ? `This round: round ${i + 1}` : i === last - 1 ? `Last round: round ${i + 1}` : `Round ${i + 1}`, { own: true }));
 	return `${mySpot(s)}${cards.pop()}${btn('hostFull', 'Full screen')}${cards.reverse().join('')}`;
 }

@@ -38,9 +38,9 @@ const find = async (db, id) => {
 	return row;
 };
 
-/* What everyone but the host gets: every round, without skill levels */
-function viewed({ players, courts, rounds, firstNames, timer, target, winBy }) {
-	return { players: players.map(({ level, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy };
+/* What everyone but the host gets: every round and which one the host has on, without skill levels */
+function viewed({ players, courts, rounds, firstNames, timer, target, winBy, on }) {
+	return { players: players.map(({ level, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy, on };
 }
 
 /* Scores that players sent and the hosting phone doesn't have yet */

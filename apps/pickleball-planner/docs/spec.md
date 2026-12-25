@@ -129,6 +129,7 @@ The end of the RSVP-by date is the cutoff.
 - Players are arranged to keep repeat partners and repeat opponents low. Repeat partners count for more.
 - Every game counts towards who has partnered whom, so partners switched for a second game are remembered in the next draw.
 - Removing a court during a round sends its players back to resting, with no game counted, unless the court has a score.
+- Everyone sees the round the host has selected. A round drawn by mistake is kept: the host goes back to the round before, then taps "Go to round" when it's time to play the new one. It counts towards games and rests unless it's deleted.
 
 | Skill levels | What the draw does |
 | --- | --- |
@@ -159,11 +160,11 @@ The app is designed for phones first, with the main action on each screen reacha
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any | See courts, RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
-| Courts (player) | Their own court, partner and opponents, or that they are resting. Every round below, newest first, with their row highlighted. It checks for changes every 10 seconds | Score their own games, Full screen. Everything else is view only |
+| Courts (player) | Their own court, partner and opponents, or that they are resting. The round the host has selected and every earlier one below, newest first, with their row highlighted. It checks for changes every 10 seconds | Score their own games, Full screen. Everything else is view only |
 | Host: Players | Each player with their games and rests | Add, rename, remove, In or out, levels, sort by A-Z, least games or most rests, first names only |
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. This round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
-| Full screen | Every court with names as large as fit, the timer and who is resting. The new round number shows for a moment | Tap to show the controls, which hide after 7 seconds. New round takes the place of "Tap for controls", so a double tap there draws one round. Players see only Exit |
+| Full screen | Every court with names as large as fit, the timer and who is resting | Tap to show the controls, which hide after 7 seconds. New round takes the place of "Tap for controls", so a double tap there draws one round. Players see only Exit |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current player and organiser codes at the top, then player names with organisers ticked | Change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
 
