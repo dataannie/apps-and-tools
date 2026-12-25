@@ -22,6 +22,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Stats tab.** Players can see their own results from hosted sessions. Organisers can also see rankings, games and rests, and who has played with whom. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Whoever creates it is In, and can tap **Out** if they aren't playing. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
+- **Past sessions.** Organisers can add a session that has already been played, up to 6 months back. Add who played, finalise the cost, and host it to add rounds and scores for Stats.
 - **Suggestions.** The session form fills in 6 players per court, the venue's usual price and an RSVP-by date based on its cancellation notice. Anything you change by hand is kept, and the RSVP-by date is optional.
 - **Votes.** Organisers can offer 2 to 6 times, with or without a venue, and players answer Yes or No to each one. Changing a time clears its votes.
 - **Locking in.** When an organiser locks in a time, the Yes voters become players in the order they voted, up to the player limit. The rest are pending.
@@ -44,6 +45,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 An organiser runs the rounds from their phone, and everyone else sees their court on their own.
 
 - **Starting.** Open a session and tap **Host this session** to start with its courts and the players who are In. Or tap **Host ad hoc session** on the Sessions tab to start with an empty list. An ad hoc session has no RSVPs or costs.
+- **Past sessions.** A past session can be hosted too. Rounds are drawn at random, so swap players to match who played.
 - **Players.** Add players from the group, visitors, a pasted list of names or numbered players. Visitors don't join the group. Untick someone who is late or taking a break.
 - **Courts.** Each court is doubles or singles, and can have its own number or name. Untick a court to leave it out.
 - **Drawing a round.** The players with the fewest games go first, then anyone who has waited long enough, then at random. Courts are arranged to keep repeat partners and opponents low. Someone who arrives late or comes back from a break starts level with the group.
