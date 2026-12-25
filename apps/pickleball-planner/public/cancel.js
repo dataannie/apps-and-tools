@@ -16,7 +16,7 @@ export const actions = {
 		openForm('cancel', `Cancel ${what}?`, `${s ? `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>` : ''}
 			${tooLate ? '<label class="tick"><input type="checkbox" name="split">Still split the court cost</label>' : ''}
 			${box('reason', 'Reason (optional)', '', 'autocomplete="off" maxlength="80"')}
-			<div class="picks">${REASONS.map(r => btn('reason', r, '', r)).join('')}</div>`, `Cancel ${what}`, { keep: 'Keep', look: 'hot' });
+			<div class="choices">${REASONS.map(r => btn('reason', r, '', r)).join('')}</div>`, `Cancel ${what}`, { keep: 'Keep', look: 'hot' });
 	},
 	deleteForm: () => {
 		const s = session();

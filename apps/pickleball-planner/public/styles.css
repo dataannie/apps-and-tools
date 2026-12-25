@@ -20,6 +20,9 @@ button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radi
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
 .link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:14px;font-weight:400;color:var(--court);text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
+/* A row of options, all the same size and as wide as the page */
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.choices button{min-height:40px;padding:4px 0;font-size:14px;font-weight:400}
 .picks{display:flex;flex-wrap:wrap;gap:8px}
 .picks:empty{display:none}
 .picks button{min-height:36px;padding:4px 12px;font-weight:400}

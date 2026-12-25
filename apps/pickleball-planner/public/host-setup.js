@@ -30,14 +30,14 @@ export function playersTab(s) {
 		const name = esc(p.name);
 		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}<span class="soft small">${plural(played(s, p.id), 'game')}, ${plural(rests(s, p.id), 'rest')}</span>
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div>
-			${s.mode === 'off' ? '' : `<div class="levels" role="group" aria-label="${name}'s level">${LEVELS.map(l => `<button type="button" data-a="hostLevel" data-i="${esc(p.id)}:${l}" class="${p.level === l ? 'on' : ''}" aria-pressed="${p.level === l}" aria-label="${name}, ${levelName(l)}">${l}</button>`).join('')}</div>`}</li>`;
+			${s.mode === 'off' ? '' : `<div class="choices levels" role="group" aria-label="${name}'s level">${LEVELS.map(l => `<button type="button" data-a="hostLevel" data-i="${esc(p.id)}:${l}" class="${p.level === l ? 'on' : ''}" aria-pressed="${p.level === l}" aria-label="${name}, ${levelName(l)}">${l}</button>`).join('')}</div>`}</li>`;
 	};
 	const unset = s.mode === 'off' ? 0 : people.filter(p => !p.level).length;
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', `Sort: ${SORTS[sortOf(s)]}`, '', '', `Sorted by ${SORTS[sortOf(s)]}. Change it`)}</div>` : '<p class="soft">Nobody yet</p>'}</div>
-		<div class="card"><h2>Skill levels</h2><div class="picks">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
+		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
 		<p class="soft small">${{ off: 'Rounds ignore levels.', teams: 'Each court gets two sides that add up to about the same level.', similar: 'People of about the same level share a court.' }[s.mode]}${s.mode === 'off' ? '' : ` 1 is the lowest and 3 the highest. Players don't see levels.${unset ? ` ${plural(unset, 'player')} without a level ${unset === 1 ? 'counts' : 'count'} as 2.` : ''}`}</p></div>
 		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only in rounds</label>`;
 }
@@ -73,7 +73,7 @@ export function courtsTab(s) {
 			${btn('hostSingles', c.singles ? 'Singles' : 'Doubles', 'small-btn', c.id, `${courtName(c)} is ${c.singles ? 'singles' : 'doubles'}. Change it`)}
 			<label class="tick only"><input type="checkbox" data-host-court="${esc(c.id)}" ${c.off ? '' : 'checked'} aria-label="${called} is in use"></label>${removeButton('hostCut', c.id, courtName(c))}</div></li>`;
 	};
-	return `<div class="card scoring"><span>Game to</span><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div>
+	return `<div class="card choices scoring"><span>Game to</span><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div>
 		<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
 		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, n === 1 ? 'go' : '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
 		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul><div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : '<p class="soft">No courts yet</p>'}</div>`;

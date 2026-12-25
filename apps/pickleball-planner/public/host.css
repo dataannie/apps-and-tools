@@ -42,11 +42,10 @@ button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;
 .scoring{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;padding-top:10px;padding-bottom:12px}
 .scoring span{font-size:14px;grid-column:span 4}
 .scoring span+span{grid-column:span 2}
-.scoring button{min-height:40px;padding:0;font-size:14px}
+.scoring button{padding:0}
 .tick.only{min-width:44px;justify-content:center}
 .small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
-.levels{display:flex;gap:8px;padding-bottom:4px}
-.levels button{min-height:36px;width:52px;padding:0}
+.levels{padding-bottom:4px}
 .teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}
 .team.a{background:#C8DDF6;border-color:#7FA9DC}
 .team.b{background:#F7E1A0;border-color:#D4AC45}

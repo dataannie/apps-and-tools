@@ -172,6 +172,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
 - Three text sizes: page title (36px), normal text (16px, bold for headings, card first lines and buttons), and hints and labels (14px). The clock picker's digits are the one exception.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
+- A row of options, such as skill levels, has buttons of equal width that fill the row.
 - Main buttons are at least 44px tall. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
 - Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the member code, and to everyone in Add other players. Names already in the session show as already signed up.
