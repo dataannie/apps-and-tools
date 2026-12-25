@@ -27,7 +27,7 @@ export function playersTab(s) {
 	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
 	const row = p => {
 		const name = esc(p.name);
-		const level = s.mode === 'off' ? '' : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? 'on' : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
+		const level = s.mode === 'off' ? '' : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? `l${+p.level}` : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
 		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${level}
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
