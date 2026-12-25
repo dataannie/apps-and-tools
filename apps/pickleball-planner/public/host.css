@@ -23,8 +23,13 @@ button:disabled{opacity:.4;cursor:default}
 .does{display:flex;gap:8px;align-items:center}
 .does button{padding:8px 10px}
 .plain{color:var(--soft)}
-.points{display:grid;text-align:right;font-size:18px;line-height:1.35;font-weight:400;min-width:28px}
-button.points{border:0;background:transparent;padding:4px 8px;margin-right:-8px;text-decoration:underline dotted;text-underline-offset:4px}
+.points{display:grid;text-align:right;font-size:18px;line-height:1.25;font-weight:400;min-width:28px}
+button.points{border:0;background:transparent;padding:0 8px;margin-right:-8px;text-decoration:underline dotted;text-underline-offset:4px}
+/* Each score shares a row with its team, whatever is below the names and however long they are */
+.court:has(.points){grid-template-rows:repeat(4,auto);row-gap:0}
+.court:has(.points) :is(.sides,.does,.points){display:grid;grid-template-rows:subgrid;grid-row:1/3;row-gap:0;align-items:center}
+.court:has(.points) .sides{grid-row:1/5}
+.court:has(.points) .number-of{grid-row:1/3}
 .rest{padding:10px 16px;border-top:1px solid var(--line);background:#F4F1E8}
 .rest.mine{background:#EEF5A8}
 .name{min-height:40px;margin:2px 6px 2px 0;padding:6px 12px}
