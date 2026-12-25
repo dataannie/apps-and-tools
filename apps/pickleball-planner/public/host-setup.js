@@ -71,7 +71,7 @@ export function courtsTab(s) {
 		const called = esc(courtName(c));
 		return `<li class="${c.off ? 'away' : ''}"><div class="who-row">${btn('hostCourtName', called, 'rename', c.id, `Rename ${courtName(c)}`)}
 			${btn('hostSingles', c.singles ? 'Singles' : 'Doubles', 'small-btn', c.id, `${courtName(c)} is ${c.singles ? 'singles' : 'doubles'}. Change it`)}
-			<label class="tick"><input type="checkbox" data-host-court="${esc(c.id)}" ${c.off ? '' : 'checked'} aria-label="${called} is in use">Use</label>${removeButton('hostCut', c.id, courtName(c))}</div></li>`;
+			<label class="tick only"><input type="checkbox" data-host-court="${esc(c.id)}" ${c.off ? '' : 'checked'} aria-label="${called} is in use"></label>${removeButton('hostCut', c.id, courtName(c))}</div></li>`;
 	};
 	return `<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
 		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, n === 1 ? 'go' : '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
