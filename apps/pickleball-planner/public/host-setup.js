@@ -4,7 +4,7 @@ import { closeList, combo, draw, lists } from './combo.js';
 import { box, number, openForm, removeButton, secondTap, values } from './form.js';
 import { called, ordered } from './players.js';
 import { commit, mine, shown } from './host-store.js';
-import { LEVELS, MODES, SORTS, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, nextSort, numbered, openCourts, player, removeCourt, removePlayer, renameCourt, renamePlayer, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sortOf, sorted, tidyName } from './rounds.js';
+import { LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, removeCourt, removePlayer, renameCourt, renamePlayer, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
@@ -34,7 +34,7 @@ export function playersTab(s) {
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
-		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', `Sort: ${SORTS[sortOf(s)]}`, '', '', `Sorted by ${SORTS[sortOf(s)]}. Change it`)}</div>` : '<p class="soft">Nobody yet</p>'}</div>
+		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
 		${s.mode === 'off' ? '' : `<p class="soft small">${{ teams: 'Evens out the two sides.', similar: 'Puts similar levels together.' }[s.mode]} Level 3 is the highest.${people.some(p => !p.level) ? ' Players without a level count as 2.' : ''}</p>`}</div>
 		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label>`;
@@ -115,7 +115,6 @@ export const actions = {
 	hostMode: mode => commit(setMode, mode),
 	hostAllIn: () => commit(sitAllOut, false),
 	hostAllOut: () => commit(sitAllOut, true),
-	hostSort: () => commit(nextSort),
 	hostCourts: n => commit(addCourts, +n),
 	hostCourtName: id => {
 		editing = id;
