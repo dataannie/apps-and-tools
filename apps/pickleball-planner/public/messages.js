@@ -21,7 +21,7 @@ const MESSAGES = {
 	spot: s => `${left(s) === 1 ? 'A spot has' : `${left(s)} spots have`} opened for ${showDay(s.start)}, ${showTime(s.start)}. Reply In on the app if you want to play:`,
 	pay: s => `Pickleball on ${showDay(s.start)} came to ${cents(quote(s))} each.\n${toPay(s) ? `Still to pay: ${toPay(s)}.` : 'Everyone has paid.'}`,
 	// Ends with a space, ready for the organiser's PayID
-	cost: s => `${cents(share(s))} per person, please PayID to `,
+	cost: s => `${when(s)} @ ${s.venue.name}\n${cents(share(s))} per person, please PayID to `,
 };
 const NO_LINK = ['off', 'unvote', 'cost'];
 export const message = (kind, x, link) => MESSAGES[kind](x) + (NO_LINK.includes(kind) ? '' : '\n' + link);

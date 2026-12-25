@@ -217,7 +217,7 @@ The app writes each message, and the organiser pastes it into the group chat. Ev
 | Cancelled | Pickleball is cancelled: Sat 2 Jan, 9:00am-11:00am, Example Courts. Please remove it from your calendar. |
 | Open spot | A spot has opened for Sat 2 Jan, 9:00am. Reply In on the app if you want to play. |
 | Payment | Pickleball on Sat 2 Jan came to $8.35 each. Still to pay: Sam, Kat. |
-| Cost per person | $12.00 per person, please PayID to |
+| Cost per person | Sat 2 Jan, 9:00am-11:00am @ Example Courts. $12.00 per person, please PayID to |
 
 The cost per person is the price with the current players, or the final cost once it is finalised. The organiser adds their number at the end.
 
