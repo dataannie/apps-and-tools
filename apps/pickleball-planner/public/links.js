@@ -14,7 +14,7 @@ export function follow() {
 	app.open = [...app.S.sessions, ...app.S.votes].some(s => s.id === id) ? id : '';
 	app.render();
 	scrollTo(0, 0);
-	if (!app.open) toast('Session not found');
+	if (!app.open) toast('That session is no longer listed');
 }
 
 // A link tapped while the app is already open. Loading again also gets a session added since.

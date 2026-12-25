@@ -21,7 +21,7 @@ export async function group(db, env) {
 export async function addMember(db, name) {
 	const id = crypto.randomUUID();
 	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, name) VALUES (?, ?)').bind(id, cleanName(name)).run();
-	if (!meta.changes) throw new Oops(409, 'That name is already taken');
+	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 	return id;
 }
 
@@ -34,7 +34,7 @@ const listed = async (db, id) => {
 export async function renameMember(db, { id, name }) {
 	await listed(db, id);
 	const { meta } = await db.prepare('UPDATE OR IGNORE members SET name = ? WHERE id = ?').bind(cleanName(name), String(id)).run();
-	if (!meta.changes) throw new Oops(409, 'That name is already taken');
+	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 }
 
 /* The count is part of each write, so two organisers can't remove each other at the same moment */

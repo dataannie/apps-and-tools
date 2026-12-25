@@ -36,7 +36,7 @@ export function playersTab(s) {
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}${btn('hostSort', `Sort: ${SORTS[sortOf(s)]}`, '', '', `Sorted by ${SORTS[sortOf(s)]}. Change it`)}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
-		${s.mode === 'off' ? '' : `<p class="soft small">${{ teams: 'Evens out the two sides.', similar: 'Puts similar levels together.' }[s.mode]} 3 is the highest.${people.some(p => !p.level) ? ' No level counts as 2.' : ''}</p>`}</div>
+		${s.mode === 'off' ? '' : `<p class="soft small">${{ teams: 'Evens out the two sides.', similar: 'Puts similar levels together.' }[s.mode]} Level 3 is the highest.${people.some(p => !p.level) ? ' Players without a level count as 2.' : ''}</p>`}</div>
 		<label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label>`;
 }
 
@@ -53,7 +53,7 @@ lists.host = typed => {
 	];
 };
 function drawPicks() {
-	$('picked').innerHTML = picks.map((p, i) => btn('hostUnpick', `${esc(p.name)} &#10005;`, '', i, `Take off ${p.name}`)).join('');
+	$('picked').innerHTML = picks.map((p, i) => btn('hostUnpick', `${esc(p.name)} &#10005;`, '', i, `Remove ${p.name}`)).join('');
 }
 const pasted = text => text.split(/[\n,]+/).map(tidyName).filter(Boolean);
 /* A typed name that matches a member is that member */
@@ -82,7 +82,7 @@ export const actions = {
 	hostAdd: () => {
 		picks = [];
 		openForm('hostAdd', 'Add players', `${combo('host', 'Player or visitor', true)}<div class="picks" id="picked"></div>
-			<label>Paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'Numbered players (P1, P2...)', '', 'numeric')}`, 'Add');
+			<label>Paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'How many unnamed players', '', 'numeric')}`, 'Add');
 	},
 	hostPick: i => {
 		const at = i.indexOf(':'), value = i.slice(at + 1);

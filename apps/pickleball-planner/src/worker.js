@@ -73,7 +73,7 @@ async function calendar({ db, request, who }) {
 	if (!who?.me) throw new Oops(401, 'Enter the code first');
 	const { origin, searchParams } = new URL(request.url), id = searchParams.get('session');
 	const session = (await sessions(db)).find(s => s.id === id && !s.cancelled);
-	if (!session) throw new Oops(404, 'Session not found');
+	if (!session) throw new Oops(404, 'That session is no longer listed');
 	return new Response(calendarFile(session, `${origin}/#session-${id}`, now()), {
 		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `inline; filename="pickleball-${session.start.slice(0, 10)}.ics"`, 'Cache-Control': 'no-store' },
 	});

@@ -36,11 +36,11 @@ export function hostButton(s) {
 export function hostScreen() {
 	const now = shown(), state = mine();
 	if (!now?.state) return '<p class="soft">Loading</p>';
-	if (!state) return `${offline ? '<p class="note">No reception. May be out of date.</p>' : ''}${watchRounds(now.state)}
+	if (!state) return `${offline ? '<p class="note">No reception. This may be out of date.</p>' : ''}${watchRounds(now.state)}
 		${organiser() ? `<p class="soft">${esc(now.host)} is hosting.</p>${btn('hostTake', 'Host from this phone')}` : ''}`;
 	const pick = Object.entries(TABS).map(([id, name]) => `<button type="button" data-a="hostTab" data-i="${id}" class="${tab === id ? 'on' : ''}" aria-pressed="${tab === id}">${name}</button>`).join('');
 	return `<div class="switch three" role="group" aria-label="Host">${pick}</div>
-		${offline ? '<p class="note">No reception. Changes will send later.</p>' : ''}
+		${offline ? '<p class="note">No reception. Your changes will send later.</p>' : ''}
 		${{ rounds: hostRounds, players: playersTab, courts: courtsTab }[tab](state, info(now.id))}`;
 }
 export const setTab = id => { tab = id; };
@@ -68,7 +68,7 @@ export const actions = {
 		scrollTo(0, 0);
 	},
 	hostTake: () => openForm('hostTake', 'Host from this phone?', `<p>${esc(shown().host)} will stop hosting. Any unsent changes are lost.</p>`, 'Host'),
-	hostDelete: () => openForm('hostDelete', 'Delete these rounds?', `<p>This deletes all scores too, for everyone.${info(app.hosting)?.session ? ' The session stays.' : ''}</p>`, 'Delete', { keep: 'Keep', look: 'hot' }),
+	hostDelete: () => openForm('hostDelete', 'Delete these rounds?', `<p>This deletes everyone's rounds and scores.${info(app.hosting)?.session ? ' The session stays.' : ''}</p>`, 'Delete', { keep: 'Keep', look: 'hot' }),
 };
 export const forms = {
 	hostTake: async () => {

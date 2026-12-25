@@ -205,7 +205,7 @@ On an upcoming session, organisers can copy the player list. It has one name per
 
 - Each session and vote has its own link. Anyone in the group can copy it.
 - The link opens that session directly. Someone who has not joined enters the code and picks a name first, then lands on it.
-- A link to a removed session opens the sessions list with "Session not found".
+- A link to a removed session opens the sessions list with "That session is no longer listed".
 - The link reveals nothing without a code. In the real app, session IDs are random so they cannot be guessed.
 
 ## Access and data

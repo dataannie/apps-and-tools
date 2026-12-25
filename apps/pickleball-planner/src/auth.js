@@ -92,7 +92,7 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	const client = await hash(network(request.headers.get('CF-Connecting-IP') ?? 'local'));
 	const set = await codes(db, env), wait = await countTry(db, client, now);
 	const role = typeof code !== 'string' ? '' : sameCode(code, set.organiser) ? 'organiser' : sameCode(code, set.member) ? 'member' : '';
-	if (!role) throw new Oops(403, 'That code does not match');
+	if (!role) throw new Oops(403, "That code doesn't match");
 	const raw = crypto.randomUUID() + crypto.randomUUID(), token = await hash(raw), old = tokenIn(request);
 	await db.batch([
 		uncount(db, client, role, wait),
