@@ -63,10 +63,10 @@ async function leave(db, session, which, value) {
 }
 const withGuests = n => (n > 2 ? ' with their guests' : n > 1 ? ' with their guest' : '');
 
-/* Answer In or Out */
+/* Answer In or Out, or clear the answer with ''. A late dropout stays out, so clearing never hides a share they owe. */
 export async function rsvp(db, who, { session, answer }) {
 	needName(who);
-	if (answer !== 'in' && answer !== 'out') throw new Oops(400, 'Answer In or Out');
+	if (!['in', 'out', ''].includes(answer)) throw new Oops(400, 'Answer In or Out');
 	const s = await openSession(db, session), { me } = who;
 	if (answer === 'in') {
 		const status = await enter(db, s.id, me.id);
@@ -74,8 +74,12 @@ export async function rsvp(db, who, { session, answer }) {
 		return;
 	}
 	let left = await leave(db, s, 'member_id', me.id);
+	if (!answer) {
+		const { meta } = await db.prepare("DELETE FROM rsvps WHERE session_id = ? AND member_id = ? AND guest = 0 AND status = 'out' AND late = 0").bind(s.id, me.id).run();
+		if (meta.changes) return void (await log(db, s.id, `${me.name} cleared their RSVP${withGuests(left)}`));
+	}
 	// Someone who never signed up can still say they are out
-	if (!left) left = (await db.prepare("INSERT OR IGNORE INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'out')").bind(crypto.randomUUID(), s.id, me.id).run()).meta.changes;
+	if (!left && answer) left = (await db.prepare("INSERT OR IGNORE INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'out')").bind(crypto.randomUUID(), s.id, me.id).run()).meta.changes;
 	if (left) await log(db, s.id, `${me.name} is out${withGuests(left)}`);
 }
 

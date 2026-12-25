@@ -68,6 +68,22 @@ test('someone who was never in can say they are out', async () => {
 	assert.deepEqual((await now()).out, ['A']);
 });
 
+test('clearing an answer frees the spot and takes the player off every list', async () => {
+	const { members: [a, b, c], say, now } = await session(1, letters(3));
+	await say(a, 'in');
+	await say(b, 'in');
+	await say(c, 'out');
+	for (const m of [a, b, c]) assert.equal((await say(m, '')).status, 200);
+	const r = await now();
+	assert.deepEqual([r.in, r.pending, r.out, r.late], [[], [], [], []]);
+	assert.equal(r.s.changes[0], 'C cleared their RSVP');
+	// Clearing again changes nothing
+	await say(c, '');
+	assert.equal((await now()).s.changes.filter(t => t === 'C cleared their RSVP').length, 1);
+	await say(b, 'in');
+	assert.deepEqual((await now()).in, ['B']);
+});
+
 test('only organisers approve, and only the group can answer', async () => {
 	const { env, id, jo, members: [a, b], say, now, resize } = await session(1, letters(2)), stranger = phone(env);
 	await say(a, 'in');

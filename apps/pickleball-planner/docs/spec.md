@@ -30,7 +30,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 1. **Propose.** An organiser offers one or more times, or skips voting when the time is already settled.
 2. **Vote.** Players answer Yes or No for each time.
 3. **Lock in.** The organiser picks a time and sets the venue, courts, length, player limit, cost and RSVP-by date. Yes voters become In, in the order they voted, up to the limit.
-4. **RSVP.** Everyone else answers In or Out. Anyone over the limit goes to Pending.
+4. **RSVP.** Everyone else answers In or Out. Tapping the chosen answer again clears it and frees the spot. Anyone over the limit goes to Pending.
 5. **Adjust.** The organiser adds a court, extends the hours, raises the limit, approves pending players or cancels a court.
 6. **Play.** An organiser can host the session, which draws the rounds and shows everyone their court.
 7. **Settle.** The organiser finalises the cost, shares the amount each person owes and ticks off who has paid.
@@ -106,6 +106,8 @@ The end of the RSVP-by date is the cutoff.
 | Drops out later and the organiser cancels a court | No, once the organiser confirms who is released |
 | Organiser waives the charge | No |
 | Still pending when the session starts | No |
+
+Clearing In after the RSVP-by date counts as dropping out, with the same warning. A late dropout can't clear Out.
 
 ### Splitting the cost
 
