@@ -37,8 +37,8 @@ function show() {
 		scores = `<div class="winner"><span>Winners' score</span>${btn('scoreStep', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('scoreStep', '+', '', 1, 'One more')}</div>
 			<p class="soft">Other side's score</p>${pad('Other side', 'scoreLost', fixed ?? top - 1, fixed ?? 0, points[1 - side(won)])}`;
 	}
-	const tabs = count ? `<div class="picks">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}: ${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';
-	const rules = `<div class="picks">${btn('scoreTarget', `Game to ${s.target}`, '', '', `Game to ${s.target}. Change it`)}${btn('scoreWinBy', `Win by ${winBy(s)}`, '', '', `Win by ${winBy(s)}. Change it`)}${m.a.length === 2 ? btn('scorePartners', 'Switch partners') : ''}</div>`;
+	const tabs = count ? `<div class="choices">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}<br>${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';
+	const rules = `<div class="choices">${btn('scoreTarget', `Game to ${s.target}`, '', '', `Game to ${s.target}. Change it`)}${btn('scoreWinBy', `Win by ${winBy(s)}`, '', '', `Win by ${winBy(s)}. Change it`)}${m.a.length === 2 ? btn('scorePartners', 'Switch partners') : ''}</div>`;
 	openForm('score', `${esc(courtName(court))}, round ${at.round + 1}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
 		<div class="teams">${pick('a')}<button type="button" data-a="scoreWon" data-i="tie" class="${won === 'tie' ? 'on' : ''}" aria-pressed="${won === 'tie'}">Tie</button>${pick('b')}</div>${scores}
 		${ready() && at.i >= count - 1 && at.i + 1 < MOST_GAMES ? btn('scoreNext', `Save and add game ${at.i + 2}`) : ''}
