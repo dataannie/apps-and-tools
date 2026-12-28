@@ -98,6 +98,6 @@ To try it locally, run `npx wrangler dev --var APP_ENV:test`.
 | Preview command | `npx wrangler preview` |
 | Build watch paths | `apps/share-expenses/*` |
 
-Cloudflare fills in the repository's name, so change it to `shared-expenses`. It must match the name in `wrangler.jsonc`.
+Cloudflare fills in the repository's name, so change it to `shared-expenses`. It must match the name in `wrangler.jsonc`. Write the root directory without a leading slash. A Worker's settings apply to every branch it builds, so a branch that doesn't have the folder yet fails with "root directory not found".
 
 Database IDs aren't secret, so they are kept in `wrangler.jsonc`. Test links share the test database, so only put made-up names and costs in them.
