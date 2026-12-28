@@ -1,4 +1,8 @@
-/* Adding up a player's own games. Each is { partners, opponents, score }, with their side's points first. */
+/* A player's own games are { partners, opponents, score }, with their side's points first. A game without a score has null,
+   and isn't part of their results. */
+export const scored = games => games.filter(g => g.score);
+
+/* Adding up games with a score */
 export function totals(games) {
 	const t = { games: games.length, won: 0, lost: 0, tied: 0, points: 0 };
 	for (const { score: [us, them] } of games) {
