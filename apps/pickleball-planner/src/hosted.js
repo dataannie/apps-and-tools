@@ -1,6 +1,6 @@
 import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
-import { LEVELS, MODES, addCourts, addPlayers, addScores, empty, playing, saveGame } from '../public/rounds.js';
+import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, empty, playing, saveGame } from '../public/rounds.js';
 import { MOST_GAMES, sameGame } from '../public/scores.js';
 import { sessions } from './sessions.js';
 import { now } from '../public/dates.js';
@@ -29,8 +29,8 @@ const phone = device => {
 export async function startHosting(db, who, { session, device }) {
 	const s = session ? (await sessions(db)).find(x => x.id === session && !x.cancelled) : null;
 	if (session && !s) throw new Oops(404, 'That session is no longer listed');
-	const levels = new Map((await db.prepare('SELECT id, level FROM members').all()).results.map(m => [m.id, m.level]));
-	const people = s ? ordered(s.players).map(p => ({ name: called(p, s), ...(!p.guest && { member: p.id, level: levels.get(p.id) }) })) : [];
+	const skills = new Map((await db.prepare('SELECT id, level, rank FROM members').all()).results.map(({ id, ...skill }) => [id, skill]));
+	const people = s ? ordered(s.players).map(p => ({ name: called(p, s), ...(!p.guest && { member: p.id, ...skills.get(p.id) }) })) : [];
 	const state = addCourts(addPlayers(empty(), people), s ? s.courts : 1);
 	await db.prepare('INSERT OR IGNORE INTO hosted (id, session_id, starts_at, host_id, device, state) VALUES (?, ?, ?, ?, ?, ?)')
 		.bind(crypto.randomUUID(), s?.id ?? null, s?.start ?? now(), who.me.id, phone(device), JSON.stringify(state)).run();
@@ -43,9 +43,9 @@ const find = async (db, id) => {
 	return row;
 };
 
-/* What everyone but the host gets: every round and which one the host has on, without skill levels */
+/* What everyone but the host gets: every round and which one the host has on, without skill levels or ranks */
 function viewed({ players, courts, rounds, firstNames, timer, target, winBy, on }) {
-	return { players: players.map(({ level, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy, on };
+	return { players: players.map(({ level, rank, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy, on };
 }
 
 /* Scores that players sent and the hosting phone doesn't have yet, oldest first */
@@ -65,9 +65,9 @@ export async function look(db, who, { id, version, device }) {
 /* Check the parts every other phone relies on */
 function check(state) {
 	const text = (v, max) => typeof v === 'string' && v.length <= max, ids = list => Array.isArray(list) && list.every(v => text(v, 12));
-	const ok = state && [state.players, state.courts, state.rounds].every(Array.isArray) && Object.hasOwn(MODES, state.mode)
+	const ok = state && [state.players, state.courts, state.rounds].every(Array.isArray) && Object.hasOwn(MODES, state.mode) && Object.hasOwn(BY, state.by ?? 'levels')
 		&& state.players.length <= 500 && state.courts.length <= 200 && state.rounds.length <= 200
-		&& state.players.every(p => text(p?.id, 12) && text(p.name, 40) && (p.level == null || LEVELS.includes(p.level)))
+		&& state.players.every(p => text(p?.id, 12) && text(p.name, 40) && (p.level == null || LEVELS.includes(p.level)) && (p.rank == null || Number.isFinite(p.rank)))
 		&& state.courts.every(c => text(c?.id, 12) && Number.isInteger(c.number) && (c.name === undefined || text(c.name, 24)))
 		&& state.rounds.every(r => ids(r?.resting) && Array.isArray(r.matches) && r.matches.every(m => text(m?.court, 12) && ids(m.a) && ids(m.b)
 			&& Array.isArray(m.games) && m.games.every(g => ids(g?.a) && ids(g.b) && Array.isArray(g.score) && g.score.length === 2 && g.score.every(Number.isInteger))))
@@ -77,9 +77,17 @@ function check(state) {
 	return json;
 }
 
+/* The members whose rank has changed since the last save, as { id, rank }. The rest are left alone, since they may have
+   been ranked in another session since. */
+function newRanks(old, state) {
+	const before = new Map(old.players.filter(p => p.member).map(p => [p.member, p.rank]));
+	return state.players.filter(p => p.member && (p.rank ?? null) !== (before.get(p.member) ?? null)).map(p => ({ id: String(p.member), rank: p.rank ?? null }));
+}
+
 /* Save the hosting phone's copy. got has the ids of players' scores it has taken in. taken means another organiser has taken over. */
 export async function saveHosted(db, who, { id, device, state, got = [] }) {
 	const json = check(state), levels = JSON.stringify(state.players.filter(p => p.member && p.level).map(p => ({ id: String(p.member), level: p.level })));
+	const old = await db.prepare('SELECT state FROM hosted WHERE id = ?').bind(String(id)).first(), ranks = JSON.stringify(old ? newRanks(JSON.parse(old.state), state) : []);
 	const [{ meta }] = await db.batch([
 		db.prepare('UPDATE hosted SET state = ?, rounds = ?, version = version + 1, host_id = ? WHERE id = ? AND device = ?')
 			.bind(json, state.rounds.length, who.me.id, String(id), phone(device)),
@@ -87,6 +95,9 @@ export async function saveHosted(db, who, { id, device, state, got = [] }) {
 		db.prepare(`UPDATE members SET level = (SELECT json_extract(value, '$.level') FROM json_each(?1) WHERE json_extract(value, '$.id') = members.id)
 			WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
 			.bind(levels, String(id), device),
+		db.prepare(`UPDATE members SET rank = (SELECT json_extract(value, '$.rank') FROM json_each(?1) WHERE json_extract(value, '$.id') = members.id)
+			WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
+			.bind(ranks, String(id), device),
 		db.prepare(`DELETE FROM hosted_scores WHERE hosted_id = ?1 AND id IN (SELECT value FROM json_each(?2))
 			AND EXISTS (SELECT 1 FROM hosted WHERE id = ?1 AND device = ?3)`).bind(String(id), JSON.stringify(got), device),
 	]);

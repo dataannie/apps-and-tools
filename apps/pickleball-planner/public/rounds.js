@@ -2,20 +2,22 @@ import { arrange, choosePlayers, courtsToFill, pairKey, seats, seeded } from './
 import { TARGETS, isGame, isTarget, lineUps, sameGame } from './scores.js';
 
 /* A hosted session, as one plain object:
-   players  { id, name, member, level, out, gone, credit }. out means sitting out, and gone means removed after playing.
+   players  { id, name, member, level, rank, out, gone, credit }. A lower rank is stronger, and only the order matters. out means sitting out, and gone means removed after playing.
    courts   { id, number, name, singles, off, gone }
    rounds   { matches: [{ court, a, b, games }], resting }, oldest first
-   mode     'off', 'teams' or 'similar', for skill levels
+   mode     'off', 'teams' or 'similar', for even matching
+   by       'levels' or 'ranking', which even matching goes by. Older sessions don't have it, and use levels.
    on       the index of the earlier round everyone is looking at. Without it, that's the latest.
    held     { round, timer } the last round's timer as it was when the latest was drawn, or the latest's while back on the last
    Games, rests and pairings are always counted from the rounds, so an edit to any round counts.
    The functions below that change a session return a new one, or the same one if the change isn't allowed. */
-export const MODES = { off: 'Off', teams: 'Even teams', similar: 'Similar levels' };
+export const MODES = { off: 'Off', teams: 'Even teams', similar: 'Similar skill' };
+export const BY = { levels: 'Levels', ranking: 'Ranking' };
 export const LEVELS = [1, 2, 3];
 export const MINUTES = 12;
 const timer = minutes => ({ minutes, left: minutes * 60000, ends: 0 });
 
-export const empty = () => ({ players: [], courts: [], rounds: [], mode: 'off', target: TARGETS[0], winBy: 0, firstNames: true, timer: timer(MINUTES), next: 1 });
+export const empty = () => ({ players: [], courts: [], rounds: [], mode: 'off', by: 'levels', target: TARGETS[0], winBy: 0, firstNames: true, timer: timer(MINUTES), next: 1 });
 
 /* Run a change on a copy. The change returns false to leave the session as it was. */
 const change = run => (s, ...args) => {
@@ -49,9 +51,9 @@ export const tidyName = name => String(name).trim().replace(/\s+/g, ' ').slice(0
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 export const nameTaken = (s, name, except) => listed(s).some(p => p.id !== except && same(p.name, name));
 
-/* Add people, as { name, member, level }. Names already listed are skipped. Someone who was removed gets their games back. */
+/* Add people, as { name, member, level, rank }. Names already listed are skipped. Someone who was removed gets their games back. */
 export const addPlayers = change((s, people) => {
-	for (const { name: raw, member, level } of people) {
+	for (const { name: raw, member, level, rank } of people) {
 		const name = tidyName(raw);
 		if (!name || nameTaken(s, name) || (member && listed(s).some(p => p.member === member))) continue;
 		let p = s.players.find(q => q.gone && (member ? q.member === member : !q.member && same(q.name, name)));
@@ -62,6 +64,7 @@ export const addPlayers = change((s, people) => {
 			s.players.push(p);
 		}
 		if (LEVELS.includes(level)) p.level = level;
+		if (rank != null) p.rank ??= rank;
 		arrive(s, p);
 	}
 });
@@ -77,6 +80,7 @@ export const renamePlayer = change((s, id, raw) => {
 });
 export const setLevel = change((s, id, level) => { player(s, id).level = level; });
 export const setMode = change((s, mode) => { s.mode = mode; });
+export const setBy = change((s, by) => { s.by = by; });
 export const setFirstNames = change((s, on) => { s.firstNames = on; });
 export const sitOut = change((s, id, out) => {
 	const p = player(s, id);
@@ -93,6 +97,43 @@ export const removePlayer = change((s, id) => {
 });
 /* Everyone listed, A-Z */
 export const sorted = s => listed(s).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+/* ---------- ranking ---------- */
+const byRank = (a, b) => a.rank - b.rank || a.name.localeCompare(b.name, undefined, { numeric: true });
+/* Everyone listed with a rank, strongest first */
+export const ranking = s => listed(s).filter(p => p.rank != null).sort(byRank);
+/* Two ranks closer than this count as a tie */
+const NEAR = 1e-6;
+/* Spread out any ranks that tie, and leave the others as they are, so that people who aren't here keep their place among them */
+function spread(order) {
+	for (let i = 1; i < order.length; i++) {
+		const from = order[i - 1].rank;
+		if (order[i].rank - from > NEAR) continue;
+		let end = i + 1;
+		while (end < order.length && order[end].rank - from <= NEAR * (end - i + 2)) end++;
+		const steps = end - i + 1, to = order[end]?.rank ?? from + steps;
+		for (let j = i; j < end; j++) order[j].rank = from + ((to - from) * (j - i + 1)) / steps;
+	}
+}
+/* Put a player in a place, from 1. A place past the end is the last one, and no place takes their rank away. */
+export const setPlace = change((s, id, place) => {
+	const p = player(s, id), order = ranking(s).filter(q => q !== p);
+	if (!place) return p.rank != null && void delete p.rank;
+	const at = Math.min(place - 1, order.length);
+	if (p.rank != null && ranking(s).indexOf(p) === at) return false;
+	const above = order[at - 1]?.rank, below = order[at]?.rank;
+	p.rank = above == null ? (below ?? 2) - 1 : below == null ? above + 1 : (above + below) / 2;
+	order.splice(at, 0, p);
+	spread(order);
+});
+/* Rank everyone who isn't yet, after those who are. The highest level goes first, then A-Z. */
+export const rankRest = s => sorted(s).filter(p => p.rank == null).sort((a, b) => (b.level ?? 2) - (a.level ?? 2)).reduce((now, p) => setPlace(now, p.id, Infinity), s);
+/* How strong everyone playing is, from 1 to 3. Ranks are spread evenly over that, and someone without one is in the middle. */
+function strengths(s) {
+	if (s.by !== 'ranking') return new Map(active(s).map(p => [p.id, p.level ?? 2]));
+	const order = ranking(s).filter(p => !p.out), last = order.length - 1;
+	return new Map(active(s).map(p => [p.id, p.rank == null || !last ? 2 : 3 - (2 * order.indexOf(p)) / last]));
+}
 
 /* ---------- courts ---------- */
 /* A name of its own stands alone, such as Centre court, and a short one is like a number, such as Court 7B */
@@ -163,7 +204,8 @@ const drawRound = (s, seed) => {
 	const courts = courtsToFill(openCourts(s), people.length), sizes = courts.map(seats);
 	const chosen = choosePlayers(people, sizes.reduce((a, b) => a + b, 0), rng).map(p => p.id);
 	const history = { ...pairings(s.rounds), recent: new Set(last ? pairings(s.rounds.slice(-1)).met.keys() : []), singles: new Map(chosen.map(id => [id, singlesShare(s, id)])) };
-	const order = arrange(chosen, sizes, history, rng, { mode: s.mode, level: id => player(s, id).level ?? 2 });
+	const strength = strengths(s);
+	const order = arrange(chosen, sizes, history, rng, { mode: s.mode, level: id => strength.get(id) });
 	const matches = courts.map((c, i) => {
 		const ids = order.splice(0, sizes[i]), half = sizes[i] / 2;
 		return { court: c.id, a: ids.slice(0, half), b: ids.slice(half), games: [] };

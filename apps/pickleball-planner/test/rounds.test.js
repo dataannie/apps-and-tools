@@ -180,6 +180,77 @@ test('skill levels make games more even', () => {
 	assert.ok(share('similar') > 0.7, `${share('similar')}`);
 });
 
+const order = s => r.ranking(s).map(p => p.name);
+
+test('ranking makes teams more even than levels do', () => {
+	const gap = by => {
+		let sum = 0, all = 0;
+		for (let t = 0; t < 6; t++) {
+			let s = start(16, 3, { mode: 'teams', by });
+			// N1 is the strongest. Levels put the players in three groups.
+			s = s.players.reduce((now, p, i) => r.setLevel(r.setPlace(now, p.id, i + 1), p.id, 3 - Math.floor((i * 3) / 16)), s);
+			s = rounds(s, 8, t + 1);
+			const at = team => team.reduce((n, p) => n + s.players.findIndex(q => q.id === p), 0);
+			for (const m of s.rounds.flatMap(x => x.matches)) {
+				sum += Math.abs(at(m.a) - at(m.b));
+				all++;
+			}
+			assert.ok(spread(s.players.map(p => r.played(s, p.id))) <= 1);
+		}
+		return sum / all;
+	};
+	assert.ok(gap('ranking') < gap('levels') / 2, `${gap('ranking')} and ${gap('levels')}`);
+});
+
+test('similar skill keeps the strongest and weakest apart, and someone without a rank is in the middle', () => {
+	let s = start(12, 3, { mode: 'similar', by: 'ranking' });
+	for (const [i, p] of s.players.slice(0, 11).entries()) s = r.setPlace(s, p.id, i + 1);
+	s = rounds(s, 8);
+	const met = r.pairings(s.rounds).met, times = (x, y) => met.get(pairKey(id(s, x), id(s, y))) ?? 0;
+	assert.equal(times('N1', 'N11'), 0);
+	assert.ok(times('N12', 'N6') > times('N12', 'N1'));
+	assert.ok(times('N12', 'N6') > times('N12', 'N11'));
+});
+
+test('a player can be put in any place, or have their rank taken away', () => {
+	let s = start(4, 1);
+	for (const name of ['N1', 'N2', 'N3']) s = r.setPlace(s, id(s, name), 99);
+	assert.deepEqual(order(s), ['N1', 'N2', 'N3']);
+	s = r.setPlace(s, id(s, 'N3'), 1);
+	assert.deepEqual(order(s), ['N3', 'N1', 'N2']);
+	s = r.setPlace(s, id(s, 'N4'), 2);
+	assert.deepEqual(order(s), ['N3', 'N4', 'N1', 'N2']);
+	assert.equal(r.setPlace(s, id(s, 'N4'), 2), s);
+	s = r.setPlace(s, id(s, 'N3'), null);
+	assert.deepEqual(order(s), ['N4', 'N1', 'N2']);
+	assert.equal(r.setPlace(s, id(s, 'N3'), null), s);
+	// Moving into the same gap over and over still works
+	for (let i = 0; i < 200; i++) s = r.setPlace(s, id(s, i % 2 ? 'N1' : 'N2'), 2);
+	assert.deepEqual(order(s), ['N4', 'N1', 'N2']);
+});
+
+test('moving one player leaves the ranks of the others alone, unless they tie', () => {
+	const ranks = [1, 5, 9], people = ranks.map((rank, i) => ({ name: `N${i + 1}`, rank }));
+	let s = r.addPlayers(r.empty(), people);
+	s = r.setPlace(s, id(s, 'N3'), 1);
+	assert.deepEqual(s.players.slice(0, 2).map(p => p.rank), [1, 5]);
+	assert.ok(s.players[2].rank < 1);
+	// Two people can be given the same rank in different sessions
+	s = r.addPlayers(r.empty(), [...people, { name: 'N4', rank: 5 }]);
+	assert.deepEqual(order(s), ['N1', 'N2', 'N4', 'N3']);
+	s = r.setPlace(s, id(s, 'N4'), 2);
+	assert.deepEqual(order(s), ['N1', 'N4', 'N2', 'N3']);
+	s = r.setPlace(s, id(s, 'N3'), 3);
+	assert.deepEqual(order(s), ['N1', 'N4', 'N3', 'N2']);
+});
+
+test('ranking the rest puts them after everyone else, by level and then A-Z', () => {
+	let s = start(5, 1);
+	s = r.setPlace(s, id(s, 'N5'), 1);
+	s = r.setLevel(r.setLevel(s, id(s, 'N3'), 3), id(s, 'N1'), 1);
+	assert.deepEqual(order(r.rankRest(s)), ['N5', 'N3', 'N2', 'N4', 'N1']);
+});
+
 test('a player removed after playing keeps their place in earlier rounds, and can come back', () => {
 	let s = rounds(start(5, 1), 1);
 	const p = last(s).resting[0], busy = last(s).matches[0].a[0], { name } = r.player(s, p);
