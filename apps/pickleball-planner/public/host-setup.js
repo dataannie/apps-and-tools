@@ -37,7 +37,7 @@ export function playersTab(s) {
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Even matching</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
-		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>${ranks && people.length ? btn('hostRank', 'Rank players', 'go') : ''}
+		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>
 		<p class="soft">${{ teams: 'Evens out the two sides.', similar: 'Puts players of similar skill together.' }[s.mode]}${ranks ? '' : ' Level 3 is the highest.'}${!none ? '' : ranks ? ' Players without a rank count as average.' : ' Players without a level count as 2.'}</p>`}</div>
 		<div class="card"><h2>Names</h2><label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label></div>`;
 }
