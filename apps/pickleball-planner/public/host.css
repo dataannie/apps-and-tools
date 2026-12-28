@@ -109,8 +109,8 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:210px;overflow:auto}
 .pad button{padding:0}
 .pad.by{grid-template-columns:repeat(4,1fr);max-height:300px}
-.won-by button{min-height:56px}
-.won-by~.link{justify-self:start}
+.won-by{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.won-by button{min-height:56px;padding:8px 4px}
 .winner{display:flex;align-items:center;gap:8px}
 .winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px}
 
