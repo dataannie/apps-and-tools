@@ -1,7 +1,7 @@
 import { btn, esc, pill, toast } from './ui.js';
 import { app, organiser, send } from './state.js';
 import { openForm, removeButton, saveForm, secondTap } from './form.js';
-import { mapLink, money } from './venues.js';
+import { locationCard, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, current, owes, payers, priced, quote, share, total, unpaid } from './costs.js';
 import { cents, left, plural, spots, turnout } from './words.js';
@@ -14,7 +14,7 @@ import { hostButton } from './host.js';
 
 const session = id => app.S.sessions.find(s => s.id === id);
 const when = s => `${showDay(s.start)}, <span class="nowrap">${showRange(s)}</span>`;
-const size = s => `${plural(s.hours, 'hr')}, ${plural(s.courts, 'court')}`;
+const size = s => `${plural(s.hours, 'hour')}, ${plural(s.courts, 'court')}${s.cancelled ? '' : ' booked'}`;
 
 const isMe = p => p.id === app.S.me.id && !p.guest;
 /* This person's own answer: in, pending, out or nothing yet */
@@ -91,8 +91,9 @@ function page(s) {
 	const call = callDay(s.start, s.notice), edit = organiser() && !s.finalised && !s.cancelled, open = !s.finalised && !s.cancelled && !isPast(s);
 	const remove = p => (edit || (open && p.guest && p.id === app.S.me.id) ? removeButton('removePlayer', p.rsvp, called(p, s)) : '');
 	const approve = p => (edit && left(s) > 0 ? btn('approve', 'Approve', '', p.rsvp, `Approve ${called(p, s)}`) : '');
-	return `<div>${heading(when(s), edit ? btn('session', 'Edit', 'link', s.id) : '')}<p>${s.cancelled ? `<span class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</span><br>` : ''}${size(s)}<br>${esc(s.venue.name)}<br>${mapLink(s.venue)}</p>
-		${edit && call && !isPast(s) ? `<p class="soft">${call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`}</p>` : ''}</div>
+	const notice = !edit || !call || isPast(s) ? '' : call < today() ? 'Too late to cancel by phone' : `Call venue by ${showDay(call)} to cancel a court`;
+	return `<div>${heading(when(s), edit ? btn('session', 'Edit', 'link', s.id) : '')}${s.cancelled ? `<p class="hot">Cancelled${s.reason ? `: ${esc(s.reason)}` : ''}</p>` : ''}
+		${locationCard(s.venue, size(s), notice)}</div>
 		${shareButtons(choices(s), open ? calendarButton(s) : '')}
 		${hostButton(s)}
 		${open ? rsvpCard(s) : ''}
