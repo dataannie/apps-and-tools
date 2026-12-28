@@ -330,10 +330,12 @@ export const saveGame = change((s, n, court, i, game) => {
 });
 /* Add scores that players sent, oldest first, as { round, court, game, a, b, score, was }. game is its place in the round, from 0.
    was is the game as the player saw it, for a changed score. It only counts if the game is still like that.
+   A cleared score has was and an empty score, and the games after it move up, so the order they were sent in matters.
    A new score is left out if the game already has one, and so is any score for a court whose players have changed. */
-export const addScores = (s, scores) => [...scores].sort((x, y) => x.game - y.game).reduce((now, { round, court, game, a, b, score, was }) => {
+export const addScores = (s, scores) => scores.reduce((now, { round, court, game, a, b, score, was }) => {
 	const m = now.rounds[round]?.matches.find(q => q.court === court);
 	if (!m || (was ? !sameGame(m.games[game], was) : game < m.games.length)) return now;
+	if (was && !score.length) return clearGame(now, round, court, game);
 	return saveGame(now, round, court, was ? game : m.games.length, { a, b, score });
 }, s);
 export const clearGame = change((s, n, court, i) => { s.rounds[n].matches.find(q => q.court === court).games.splice(i, 1); });
