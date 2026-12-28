@@ -204,7 +204,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Buttons with text have no icon, except in full screen.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
 - A row of options, such as even matching, has buttons of equal width that fill the row.
-- Main buttons are at least 44px tall. No tap area is smaller than 24px.
+- Buttons are at least 44px tall, with 8px between them. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
 - Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the player code, and to everyone in Add other players. Names already in the session show as already signed up.
 - Copy link, Message and Add to calendar are the same size and share one row on a session, in that order. Players don't see Message.

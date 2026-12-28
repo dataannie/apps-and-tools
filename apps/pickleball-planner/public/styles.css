@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:var(--text)/1.5 Inter,s
 h1{font:400 var(--title)/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em;color:var(--court);margin:0}
 p{margin:0}
 header{padding:16px}
-#back{white-space:nowrap}
+#back{flex:none;white-space:nowrap}
 main{max-width:1200px;margin:auto;padding:0 16px 32px;display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 #test{background:var(--ball);color:var(--ball-dark);font-size:var(--small);font-weight:700;text-align:center;padding:4px 16px}
@@ -22,14 +22,15 @@ button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25;cursor:pointer}
 .btn{display:inline-grid;place-items:center;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font-weight:700;line-height:1.25;text-align:center;text-decoration:none}
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
-.link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:var(--small);font-weight:400;color:var(--court);text-decoration:underline}
+/* The tap area is 44px tall, without making its row taller */
+.link{border:0;background:transparent;min-width:44px;min-height:44px;margin:-4px 0;padding:4px 0;font-size:var(--small);font-weight:400;color:var(--court);text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
 /* A row of options, all the same size and as wide as the page */
-.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.choices button{min-height:40px;padding:4px 0;font-size:var(--small);font-weight:400}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.choices button{padding:4px 0;font-size:var(--small);font-weight:400}
 .picks{display:flex;flex-wrap:wrap;gap:8px}
 .picks:empty{display:none}
-.picks button{min-height:36px;padding:4px 12px;font-size:var(--small);font-weight:400}
+.picks button{padding:4px 12px;font-size:var(--small);font-weight:400}
 .hot{color:var(--hot)}
 .soft,.hint{color:var(--soft)}
 label,.label,.hint{font-size:var(--small)}
@@ -68,8 +69,8 @@ li>span:first-child{overflow-wrap:anywhere}
 .rename{flex:1;border:0;background:transparent;padding:0;font-weight:400;text-align:left;text-decoration:underline dotted;text-underline-offset:4px;overflow-wrap:anywhere}
 .tick{display:flex;gap:8px;align-items:center;min-height:44px}
 input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--court);flex:none}
-.x{border:0;background:transparent;color:var(--soft);min-width:44px;min-height:38px;padding:0 4px;margin-right:-8px;touch-action:manipulation}
-.x.armed{color:#fff;background:var(--hot);font-size:var(--small);font-weight:400;padding:0 12px;margin-right:0;min-height:32px}
+.x{border:0;background:transparent;color:var(--soft);min-width:44px;padding:0 4px;margin:-2px -8px -2px 0;touch-action:manipulation}
+.x.armed{color:#fff;background:var(--hot);font-size:var(--small);font-weight:400;padding:0 12px;margin-right:0}
 textarea{width:100%;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;font:inherit;font-size:var(--text);color:inherit;resize:none}
 .stack{display:grid;gap:12px}
 main>.stack{gap:16px}
@@ -100,7 +101,7 @@ label.tick{font-size:var(--text)}
 form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .stack>h2:not(:first-child){margin-top:8px}
 .pair.top{align-items:start}
-.hint button{font-size:var(--small);font-weight:400;padding:4px 10px;min-height:36px;margin:4px 0;color:var(--court)}
+.hint button{font-size:var(--small);font-weight:400;padding:4px 10px;margin:4px 0;color:var(--court)}
 .hint:empty{display:none}
 #hint-by button{margin-left:8px}
 .new-venue{display:grid;gap:12px;background:var(--bg);border-radius:16px;padding:16px}
@@ -112,7 +113,7 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .month .link{justify-self:end}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .days small{font-size:var(--small);color:var(--soft)}
-.days button{padding:0;min-height:42px;border-color:transparent;background:transparent;font-weight:400}
+.days button{padding:0;border-color:transparent;background:transparent;font-weight:400}
 .days button:disabled{color:#8AA096;cursor:default}
 .days .now{border-color:var(--court)}
 .days .mark{background:var(--ball);color:var(--ball-dark)}
@@ -138,10 +139,9 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .share:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
 .share:has(>:nth-child(3))>*{padding:8px 2px;font-size:var(--small)}
 .heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-/* The tap area is 44px square, without moving the text around it */
-.heading .link{flex:none;min-width:44px;min-height:44px;margin:-12px 0;padding:0;font-size:var(--text);text-align:right}
+.heading .link{flex:none;margin:-12px 0;padding:0;font-size:var(--text);text-align:right}
 .switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
-.switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
+.switch button{border:0;background:transparent;border-radius:10px}
 .switch .on{background:var(--card);color:var(--ink)}
 .ends select{width:auto}
 .stack>.ends{margin-top:8px}
