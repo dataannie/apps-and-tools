@@ -188,3 +188,10 @@ dialog>*+*{margin-top:14px}
 .tile{width:2.25rem;height:2.25rem}.face{width:2.25rem;height:2.25rem}.face.xs{width:1.75rem;height:1.75rem}
 .bar a{font-size:min(1rem,20px)}
 .textbtn{align-self:flex-start;background:none;border:0;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:48px;padding:0 4px}
+/* Receipts */
+.rc{gap:8px}
+.filebtn{position:relative;cursor:pointer;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.filebtn:focus-within{outline:2px solid var(--text);outline-offset:2px}
+.rcthumb{max-width:100%;max-height:12rem;border-radius:12px;object-fit:contain;align-self:flex-start}
+.rcfull{display:block;max-width:100%;max-height:60dvh;margin:0 auto;border-radius:12px;object-fit:contain}

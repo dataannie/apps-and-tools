@@ -1,4 +1,5 @@
-import { api } from './api.js';
+import { api, apiFile } from './api.js';
+import { shrink } from './photo.js';
 import { groups, remember, forget } from './store.js';
 import { money, symbol, digits, toMinor, toMajor, CURRENCIES } from './money.js';
 import { press, evaluate } from './calc.js';
@@ -85,7 +86,7 @@ const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label
 
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived' };
 const RANK = { active: 0, ready: 1, settled: 2, archived: 3 };
-let homeFilter = 'all', homeStates = [], DEMO = false;
+let homeFilter = 'all', homeStates = [], DEMO = false, RECEIPTS = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeScreen() {
 	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
@@ -192,7 +193,7 @@ const avail = () => [...new Set([...S.group.currencies, f.currency])];
 const amt = () => toMinor(Number(f.amount || 0), f.currency);
 const bcur = () => (converting() ? home() : f.currency);
 const total = () => (converting() ? toMinor(Number(f.home || 0), home()) : amt());
-const fresh = () => ({ key: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, amount: '', currency: S.group.currency, convert: false, home: '', homeEdited: false, active: 'orig', rate: null, title: '', category: 'Food', date: today(), paidBy: S.me.id, picked: new Set(S.members.map(m => m.id)), fixed: {} });
+const fresh = () => ({ key: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, amount: '', currency: S.group.currency, convert: false, home: '', homeEdited: false, active: 'orig', rate: null, title: '', category: 'Food', date: today(), paidBy: S.me.id, picked: new Set(S.members.map(m => m.id)), fixed: {}, rc: null, rcUrl: '', rcOld: false, rcDrop: false });
 function fromExpense(e) {
 	const ids = e.shares.map(s => s.member), ev = splitEven(e.bucketAmount, ids);
 	const even = ev.every(x => e.shares.find(y => y.member === x.member)?.amount === x.amount), conv = e.currency !== e.bucket;
@@ -200,6 +201,7 @@ function fromExpense(e) {
 		id: e.id, amount: String(toMajor(e.amount, e.currency)), currency: e.currency, convert: conv, home: conv ? String(toMajor(e.bucketAmount, home())) : '', homeEdited: conv, active: 'orig', rate: e.rate,
 		title: e.title, category: e.category, date: e.date, paidBy: e.paidBy, picked: new Set(ids),
 		fixed: even ? {} : Object.fromEntries(e.shares.map(x => [x.member, String(toMajor(x.amount, e.bucket))])),
+		rc: null, rcUrl: '', rcOld: !!e.receipt, rcDrop: false,
 	};
 }
 const suggest = () => {
@@ -280,13 +282,18 @@ function shareRows() {
 	const rows = S.members.map(m => ({ id: m.id, on: f.picked.has(m.id), fixed: m.id in f.fixed, amount: !f.picked.has(m.id) ? 0 : m.id in f.fixed ? toMinor(Number(f.fixed[m.id]), cur) : ev.find(x => x.member === m.id)?.amount ?? 0 }));
 	return { rows, cur, left: free.length ? Math.min(rem, 0) : rem };
 }
+const hasReceipt = () => !!f.rc || (f.rcOld && !f.rcDrop);
+const receiptField = () => !RECEIPTS ? '' : `<div class="field rc"><span class="lbl">Receipt</span>
+	${f.rc ? `<img class="rcthumb" src="${f.rcUrl}" alt="Receipt photo">` : f.rcOld && !f.rcDrop ? '<p>Receipt attached</p>' : ''}
+	<div class="duo"><label class="ghost filebtn">${hasReceipt() ? 'Replace receipt' : 'Add receipt'}<input type="file" accept="image/*" data-on="receipt"></label>${hasReceipt() ? act('rcdrop', 'Remove receipt', 'ghost') : ''}</div></div>`;
 function step3() {
 	const { rows, cur, left } = shareRows();
 	return `<main class="screen flow">${stepHead(3, 'Who shares it?', `<button type="button" class="primary sm" data-a="save">Save</button>`)}
 		<p class="sum"><b>${money(total(), cur)}</b> · ${esc(f.title || 'Expense')} · ${esc(who(f.paidBy))} paid</p>
 		<div class="card">${rows.map(r => `<div class="share${r.on ? ' on' : ''}">${act('tick', `<span class="box">${r.on ? icon('check') : ''}</span><b>${esc(who(r.id))}</b>`, 'who', r.id)}${r.on ? act('amount', `<span class="${r.fixed ? 'typed' : ''}">${money(r.amount, cur)}</span>`, 'amtbtn', r.id) : ''}</div>`).join('')}</div>
 		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : ''}</p>
-		${Object.keys(f.fixed).length || f.picked.size < S.members.length ? act('reset', 'Reset', 'textbtn') : ''}</main>`;
+		${Object.keys(f.fixed).length || f.picked.size < S.members.length ? act('reset', 'Reset', 'textbtn') : ''}
+		${receiptField()}</main>`;
 }
 
 
@@ -386,20 +393,31 @@ const ACTIONS = {
 		sheet();
 		$('#app').innerHTML = step3();
 	},
+	rcdrop: () => { f.rc = null; if (f.rcUrl) URL.revokeObjectURL(f.rcUrl); f.rcUrl = ''; f.rcDrop = true; $('#app').innerHTML = step3(); },
+	viewrc: async id => { const r = await apiFile(`g/${gid()}/expenses/receipt?e=${encodeURIComponent(id)}`); $('#rcbox').innerHTML = `<img class="rcfull" src="${URL.createObjectURL(await r.blob())}" alt="Receipt photo">`; },
 	reset: () => { f.picked = new Set(S.members.map(m => m.id)); f.fixed = {}; $('#app').innerHTML = step3(); },
 	unfix: id => { delete f.fixed[id]; sheet(); $('#app').innerHTML = step3(); },
 	save: async () => {
 		const { rows } = shareRows(), typed = Object.keys(f.fixed).length;
 		const split = typed ? { type: 'exact', shares: Object.fromEntries(rows.filter(r => r.on).map(r => [r.id, r.amount])) } : { type: 'even', members: rows.filter(r => r.on).map(r => r.id) };
 		S = await api(`g/${gid()}/expenses/save`, { id: f.id, key: f.key, title: f.title.trim(), category: f.category, date: f.date, paidBy: f.paidBy, amount: amt(), currency: f.currency, convert: converting(), homeAmount: converting() ? total() : undefined, split });
+		const id = f.id ?? f.key, g = gid(), up = f.rc, drop = f.rcOld && f.rcDrop && !f.rc;
+		if (f.rcUrl) URL.revokeObjectURL(f.rcUrl);
 		f = null; entry = '';
-		go(`g/${gid()}/timeline`);
+		go(`g/${g}/timeline`);
+		// The expense is saved. A failed photo never undoes that.
+		try {
+			if (up) await apiFile(`g/${g}/expenses/receipt?e=${encodeURIComponent(id)}`, 'PUT', up);
+			else if (drop) await apiFile(`g/${g}/expenses/receipt?e=${encodeURIComponent(id)}`, 'DELETE');
+			if (up || drop) { S = await api(`g/${g}/state`); show(); }
+		} catch (err) { toast(`Saved, but the receipt didn't upload. ${err.message}`); }
 	},
 	open: id => {
 		const e = S.expenses.find(x => x.id === id), mayChange = (e.createdBy === S.me.id || S.me.organiser) && !ro();
 		sheet(`<h3>${esc(e.title)}</h3><p class="amount sm">${money(e.amount, e.currency)}</p>${e.currency !== e.bucket ? `<p class="dim">${money(e.bucketAmount, e.bucket)} at ${Number(e.rate.toPrecision(4))}</p>` : ''}
 			<p class="dim">${esc(e.category)} · ${dayLabel(e.date)} · ${esc(who(e.paidBy))} paid</p>
 			<div class="card">${e.shares.map(x => `<div class="person slim"><b class="grow">${esc(who(x.member))}</b><span>${money(x.amount, e.bucket)}</span></div>`).join('')}</div>
+			${e.receipt && RECEIPTS ? `<div id="rcbox">${act('viewrc', 'View receipt', 'ghost wide', id)}</div>` : ''}
 			${mayChange ? `<div class="duo">${act('edit', 'Edit', 'primary', id)}${act('ask-delete', 'Delete', 'danger', id)}</div>` : `${ro() ? '' : `<p class="dim small">Only ${esc(nameOf(e.createdBy))} or an organiser can change this.</p>`}`}`);
 	},
 	edit: id => { f = fromExpense(S.expenses.find(x => x.id === id)); entry = f.amount; sheet(); go(`g/${gid()}/add/1`); },
@@ -521,6 +539,17 @@ const FORMS = {
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },
 };
 const INPUTS = {
+	receipt: async el => {
+		const file = el.files?.[0];
+		if (!file || el.dataset.busy) return;
+		el.dataset.busy = '1';
+		try {
+			const blob = await shrink(file);
+			if (f.rcUrl) URL.revokeObjectURL(f.rcUrl);
+			f.rc = blob; f.rcUrl = URL.createObjectURL(blob); f.rcDrop = false;
+			$('#app').innerHTML = step3();
+		} catch (err) { toast(err.message); }
+	},
 	title: el => { f.title = el.value; },
 	date: el => { f.date = el.value || today(); },
 	emoji: el => { oneEmoji(el); },
@@ -578,5 +607,6 @@ try {
 	const c = await api('config');
 	$('#test').hidden = !c.test;
 	DEMO = !!c.demo;
+	RECEIPTS = !!c.receipts;
 } catch {}
 show();
