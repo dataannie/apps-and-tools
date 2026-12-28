@@ -72,17 +72,25 @@ async function byCode(db, request, code) {
 	return group;
 }
 
+/* The group a link opens. The id is long and random, so it can't be guessed and needs no limit on tries. */
+async function byId(db, id) {
+	const group = typeof id === 'string' && await db.prepare('SELECT id, name, emoji, currency FROM groups WHERE id = ?').bind(id).first();
+	if (!group) throw new Oops(404, 'That link is not valid');
+	return group;
+}
+const find = (db, request, { code, group }) => (group !== undefined ? byId(db, group) : byCode(db, request, code));
+
 const listed = (db, id) => db.prepare('SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(id).all().then(r => r.results);
 
-/* What to show someone who has a code, before they pick a name */
-export async function lookup(db, request, { code }) {
-	const group = await byCode(db, request, code);
+/* What to show someone who has a code or link, before they pick a name */
+export async function lookup(db, request, ref) {
+	const group = await find(db, request, ref);
 	return { group, members: await listed(db, group.id) };
 }
 
-/* Join with a code by picking a name from the list, or by adding a new one */
-export async function join(db, request, { code, id, name }) {
-	const group = await byCode(db, request, code);
+/* Join with a code or a link by picking a name from the list, or by adding a new one */
+export async function join(db, request, { code, group: link, id, name }) {
+	const group = await find(db, request, { code, group: link });
 	if (await isArchived(db, group.id)) throw new Oops(409, 'This group is archived');
 	let memberId = id;
 	if (id) {
