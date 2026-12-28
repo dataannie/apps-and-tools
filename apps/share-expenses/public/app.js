@@ -160,17 +160,17 @@ function timelineTab() {
 		...S.settled.map(p => ({ day: new Date(p.at - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), at: p.at, p })),
 	].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.at - a.at));
 	if (!items.length) return '<section><p class="empty">No expenses yet.</p></section>';
-	let last = '';
-	return `<section>${items.map(it => {
-		const label = it.day !== last ? `<h3 class="day">${dayLabel(it.day)}</h3>` : '';
-		last = it.day;
+	const days = [];
+	for (const it of items) (days.at(-1)?.day === it.day ? days.at(-1) : days[days.push({ day: it.day, list: [] }) - 1]).list.push(it);
+	const entry = it => {
 		if (it.e) {
 			const e = it.e, conv = e.currency !== e.bucket;
-			return label + act('open', `<span class="tile">${EMO[e.category] ?? '✨'}</span><span class="grow"><b>${esc(e.title)}</b><small>${esc(who(e.paidBy))} paid${e.paidBy === S.me.id ? '' : ''}</small></span><span class="end"><b>${money(e.amount, e.currency)}</b>${conv ? `<small>${money(e.bucketAmount, e.bucket)}</small>` : ''}</span>`, 'item', e.id);
+			return act('open', `<span class="tile">${EMO[e.category] ?? '✨'}</span><span class="grow"><b>${esc(e.title)}</b><small>${esc(who(e.paidBy))} paid</small></span><span class="end"><b>${money(e.amount, e.currency)}</b>${conv ? `<small>${money(e.bucketAmount, e.bucket)}</small>` : ''}</span>`, 'item', e.id);
 		}
 		const p = it.p;
-		return label + `<div class="item pdone"><span class="tile ok">${icon('check')}</span><span class="grow"><b>${esc(who(p.from))} paid ${esc(who(p.to, false))}</b></span><span class="end"><b>${money(p.amount, p.currency)}</b></span></div>`;
-	}).join('')}</section>`;
+		return `<div class="item pdone"><span class="tile ok">${icon('check')}</span><span class="grow"><b>${esc(who(p.from))} paid ${esc(who(p.to, false))}</b></span><span class="end"><b>${money(p.amount, p.currency)}</b></span></div>`;
+	};
+	return `<section class="stack-lg"><div class="tl-bar">${act('alldays', 'Expand all', 'ghost sm')}</div>${days.map(d => `<details class="sec day-sec"><summary><span>${dayLabel(d.day)}<span class="n">${d.list.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${d.list.map(entry).join('')}</details>`).join('')}</section>`;
 }
 
 const linkOf = g => `${location.host}/#g/${g.id}`;
@@ -427,6 +427,11 @@ const ACTIONS = {
 
 	theme: t => { setTheme(t); document.querySelectorAll('[data-a=theme]').forEach(b => b.setAttribute('aria-checked', b.dataset.i === t)); },
 
+	alldays: () => {
+		const ds = [...document.querySelectorAll('.day-sec')], open = !ds.every(d => d.open);
+		ds.forEach(d => { d.open = open; });
+		syncAllDays();
+	},
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
 	demo: () => loadDemo(false),
@@ -470,6 +475,11 @@ function oneEmoji(el) {
 	if (last) lastEmoji = last;
 	el.value = lastEmoji;
 }
+const syncAllDays = () => {
+	const b = document.querySelector('[data-a=alldays]');
+	if (b) b.textContent = [...document.querySelectorAll('.day-sec')].every(d => d.open) ? 'Collapse all' : 'Expand all';
+};
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('day-sec')) syncAllDays(); }, true);
 document.addEventListener('focusin', e => { if (e.target.classList?.contains('emoji')) e.target.select(); });
 const FORMS = {
 	next2: () => ACTIONS.next2(),
