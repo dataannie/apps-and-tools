@@ -111,7 +111,7 @@ const ACTIONS = {
 	tab: openTab,
 	pane: togglePane,
 };
-const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRank.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
+const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');

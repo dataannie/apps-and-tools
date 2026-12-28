@@ -3,6 +3,7 @@ import { app } from './state.js';
 import { closeList, combo, draw, lists } from './combo.js';
 import { box, number, openForm, removeButton, secondTap, values } from './form.js';
 import { called, ordered } from './players.js';
+import { grip, placeBox, unranked } from './host-rank.js';
 import { commit, mine, shown } from './host-store.js';
 import { BY, LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, ranking, removeCourt, removePlayer, renameCourt, renamePlayer, setBy, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
@@ -23,22 +24,22 @@ const fromGroup = id => {
 	return m && { name: m.name, member: m.id, level: m.level, rank: m.rank };
 };
 
-/* Whether this phone lists players by rank. It only counts while matching by ranking. */
-const byRank = () => localStorage.getItem('sort') === 'rank';
+/* Whether this phone lists players by rank. It only counts while matching by ranking, and that's when they can be dragged. */
+const byRank = () => localStorage.getItem('sort') !== 'name';
 
 export function playersTab(s) {
 	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
 	const places = new Map(ranking(s).map((p, i) => [p.id, i + 1])), ranks = s.by === 'ranking';
-	const sorting = ranks && s.mode !== 'off', list = sorting && byRank() ? [...ranking(s), ...people.filter(p => p.rank == null)] : people;
+	const sorting = ranks && s.mode !== 'off', dragging = sorting && byRank(), rest = people.filter(p => p.rank == null);
 	const row = p => {
-		const name = esc(p.name), place = places.get(p.id);
-		const skill = s.mode === 'off' ? '' : ranks ? btn('hostRank', place ?? 'Rank', `small-btn level ${place ? 'ranked' : ''}`, p.id, `${p.name}: ${place ? `ranked ${place}` : 'not ranked'}. Change it`) : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? `l${+p.level}` : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
-		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${skill}
+		const name = esc(p.name);
+		const skill = s.mode === 'off' ? '' : ranks ? placeBox(p, places.get(p.id)) : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? `l${+p.level}` : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
+		return `<li class="${p.out ? 'away' : ''}" data-rank="${esc(p.id)}"><div class="who-row">${dragging ? grip : ''}${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${skill}
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
-		${people.length ? `${sorting ? `<div class="choices two" role="group" aria-label="Sort players">${choice('hostSort', 'name', 'Sort by name', !byRank())}${choice('hostSort', 'rank', 'Sort by rank', byRank())}</div>` : ''}<ul class="people">${list.map(row).join('')}</ul>
+		${people.length ? `${sorting ? `<div class="choices two" role="group" aria-label="Sort players">${choice('hostSort', 'name', 'Sort by name', !byRank())}${choice('hostSort', 'rank', 'Sort by rank', byRank())}</div>` : ''}<ul class="people ${dragging ? 'order' : ''}">${dragging ? ranking(s).map(row).join('') + (rest.length ? unranked : '') + rest.map(row).join('') : people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Even matching</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
 		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>`}</div>
