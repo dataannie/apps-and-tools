@@ -143,7 +143,7 @@ function balancesTab() {
 	const row = (p, i, mine) => `<div class="pay"><div class="route"><span><b>${esc(who(p.from))}</b> pay${p.from === S.me.id ? '' : 's'} <b>${esc(who(p.to, false))}</b></span><strong class="due${mine && p.from === S.me.id ? ' neg' : mine ? ' pos' : ''}">${mine ? (p.from === S.me.id ? '−' : '+') : ''}${money(p.amount, p.currency)}</strong></div>${involved(p) && !ro() ? act('paid', 'Paid', 'primary sm', i) : ''}</div>`;
 	const all = S.payments.map((p, i) => ({ p, i, mine: p.from === S.me.id || p.to === S.me.id }));
 	const mine = all.filter(x => x.mine), others = all.filter(x => !x.mine);
-	const list = (items, title) => (items.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div>` : '');
+	const list = (items, title) => (items.length ? `<details class="sec" open><summary><span>${title}<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div></details>` : '');
 	const done = S.settled.length ? `<details class="more" open><summary>Paid (${S.settled.length})</summary>${S.settled.map(p => `<div class="pay done"><div class="route"><span><b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b></span><strong class="due">${money(p.amount, p.currency)}</strong></div>${(S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : ''}</div>`).join('')}</details>` : '';
 	const body = all.length ? list(mine, 'Your payments') + list(others, mine.length ? 'Others' : 'Payments') : !S.expenses.length ? '' : `<div class="settled"><span class="tick">${icon('check')}</span><b>All settled</b><span class="dim">Nobody owes anything.</span></div>`;
 	return `<section>${statusCard()}${body}${done}</section>`;
@@ -154,7 +154,7 @@ function timelineTab() {
 		...S.expenses.map(e => ({ day: e.date, at: e.at ?? 0, e })),
 		...S.settled.map(p => ({ day: new Date(p.at - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), at: p.at, p })),
 	].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.at - a.at));
-	if (!items.length) return '<section><p class="empty">No expenses yet.<br>Tap + to add one.</p></section>';
+	if (!items.length) return '<section><p class="empty">No expenses yet.</p></section>';
 	let last = '';
 	return `<section>${items.map(it => {
 		const label = it.day !== last ? `<h3 class="day">${dayLabel(it.day)}</h3>` : '';
@@ -280,7 +280,7 @@ function step3() {
 	return `<main class="screen flow">${stepHead(3, 'Who shares it?', `<button type="button" class="primary sm" data-a="save">Save</button>`)}
 		<p class="sum"><b>${money(total(), cur)}</b> · ${esc(f.title || 'Expense')} · ${esc(who(f.paidBy))} paid</p>
 		<div class="card">${rows.map(r => `<div class="share${r.on ? ' on' : ''}">${act('tick', `<span class="box">${r.on ? icon('check') : ''}</span><b>${esc(who(r.id))}</b>`, 'who', r.id)}${r.on ? act('amount', `<span class="${r.fixed ? 'typed' : ''}">${money(r.amount, cur)}</span>`, 'amtbtn', r.id) : ''}</div>`).join('')}</div>
-		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : 'Tap an amount to change it'}</p></main>`;
+		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : ''}</p></main>`;
 }
 
 
