@@ -145,7 +145,7 @@ function balancesTab() {
 	const mine = all.filter(x => x.mine), others = all.filter(x => !x.mine);
 	const list = (items, title) => (items.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div>` : '');
 	const done = S.settled.length ? `<details class="more" open><summary>Paid (${S.settled.length})</summary>${S.settled.map(p => `<div class="pay done"><div class="route"><span><b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b></span><strong class="due">${money(p.amount, p.currency)}</strong></div>${(S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : ''}</div>`).join('')}</details>` : '';
-	const body = all.length ? list(mine, '') + list(others, mine.length ? 'Others' : '') : !S.expenses.length ? '' : `<div class="settled"><span class="tick">${icon('check')}</span><b>All settled</b><span class="dim">Nobody owes anything.</span></div>`;
+	const body = all.length ? list(mine, 'Your payments') + list(others, mine.length ? 'Others' : 'Payments') : !S.expenses.length ? '' : `<div class="settled"><span class="tick">${icon('check')}</span><b>All settled</b><span class="dim">Nobody owes anything.</span></div>`;
 	return `<section>${statusCard()}${body}${done}</section>`;
 }
 

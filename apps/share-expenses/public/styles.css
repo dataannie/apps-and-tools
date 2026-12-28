@@ -187,3 +187,10 @@ dialog .keys{margin-top:8px}
 .emoji{width:76px;height:52px;text-align:center;font-size:28px;padding:0 4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);caret-color:transparent}
 #sheet input[name=name]{width:100%}
 #test{margin:0;background:#f3e27a;color:#4d4300;font-size:14px;font-weight:700;text-align:center;padding:2px}
+
+.sec{margin-top:6px}
+.sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;font-size:14px;font-weight:600;color:var(--dim);letter-spacing:.04em;text-transform:uppercase}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary .n{font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px}
+.sec>summary .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.sec:not([open])>summary .ic{transform:rotate(-90deg)}
