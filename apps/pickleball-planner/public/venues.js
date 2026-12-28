@@ -1,4 +1,5 @@
 import { btn, esc, toast } from './ui.js';
+import { icon } from './icons.js';
 import { app, send } from './state.js';
 import { placeBox } from './places.js';
 import { box, number, openForm, removeButton, saveForm, secondTap, values } from './form.js';
@@ -6,7 +7,10 @@ import { box, number, openForm, removeButton, saveForm, secondTap, values } from
 const venue = id => app.S.venues.find(v => v.id === id);
 export const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 
-export const mapLink = v => `<a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${v.name}, ${v.address}`)}" target="_blank" rel="noopener">${esc(v.address)}</a>`;
+const mapTo = (v, look, inside) => `<a class="${look}" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${v.name}, ${v.address}`)}" target="_blank" rel="noopener">${inside}</a>`;
+const mapLink = v => mapTo(v, 'map', esc(v.address));
+/* Where a session or vote is, at the top of its page. The whole card opens the map. */
+export const locationCard = v => mapTo(v, 'location', `<span class="pin">${icon('pin')}</span><span><b>${esc(v.name)}</b> <u>${esc(v.address)}</u></span>`);
 
 export function venuesScreen() {
 	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}<br>
