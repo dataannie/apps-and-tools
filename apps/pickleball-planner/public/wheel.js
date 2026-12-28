@@ -19,7 +19,6 @@ export function press(key, value, min, max) {
 export function startWheel() {
 	const reel = $('form').querySelector('.reel'), saved = reel.parentElement.querySelector('input'), rows = [...reel.children];
 	const min = +rows[0].textContent, max = +rows.at(-1).textContent;
-	const to = (value, behavior = 'instant') => reel.scrollTo({ top: (value - min) * ROW, behavior });
 	const pick = () => {
 		const value = Math.min(max, Math.max(min, min + Math.round(reel.scrollTop / ROW)));
 		if (value === +saved.value) return;
@@ -28,10 +27,15 @@ export function startWheel() {
 		reel.setAttribute('aria-valuenow', value);
 		saved.value = value;
 	};
+	// Without an animation, so that Save can't be tapped part way there
+	const to = value => {
+		reel.scrollTo({ top: (value - min) * ROW, behavior: 'instant' });
+		pick();
+	};
 	to(+saved.value);
 	reel.addEventListener('scroll', pick);
 	reel.addEventListener('click', e => {
-		if (e.target !== reel) to(+e.target.textContent, matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth');
+		if (e.target !== reel) to(+e.target.textContent);
 	});
 	reel.addEventListener('keydown', e => {
 		if (e.key === 'Enter') return reel.closest('form').requestSubmit();
@@ -39,6 +43,5 @@ export function startWheel() {
 		if (value === null) return;
 		e.preventDefault();
 		to(value);
-		pick();
 	});
 }
