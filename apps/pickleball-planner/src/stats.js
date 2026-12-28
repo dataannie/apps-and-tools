@@ -95,6 +95,7 @@ export function summarise(hosted, members) {
 	return {
 		sessions: hosted.length,
 		rounds: hosted.reduce((sum, h) => sum + h.state.rounds.length, 0),
+		games: list.length,
 		scored: games.length,
 		list: hosted.length < 2 ? list : [],
 		players: players.filter(p => hosted.length < 2 || !p.unnamed).map(({ unnamed, ...p }) => p),

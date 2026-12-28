@@ -21,7 +21,7 @@ const base = { role: 'organiser', me: { id: 'jo', name: 'Jo' }, hosted };
 let asked;
 globalThis.fetch = async path => {
 	asked.push(String(path));
-	const stats = String(path).includes('stats/mine') ? { mine: [{ id: 'a', rests: 0, games: [game] }] } : { sessions: 1, rounds: 1, scored: 1, list, players: [] };
+	const stats = String(path).includes('stats/mine') ? { mine: [{ id: 'a', rests: 0, games: [game] }] } : { sessions: 1, rounds: 1, games: 3, scored: 2, list, players: [] };
 	return new Response(JSON.stringify({ ...base, stats }), { headers: { 'Content-Type': 'application/json' } });
 };
 const picked = () => /<option value="([^"]*)"[^>]* selected/.exec(statsScreen())?.[1] ?? '';
@@ -66,5 +66,5 @@ test("a game without a score is listed in My stats but isn't in the results", ()
 	const games = [game, { ...game, score: null }];
 	Object.assign(app, { S: { ...base, stats: { mine: [{ id: 'a', rests: 0, games }] } }, statsFor: 'a' });
 	assert.deepEqual(rows(), ['W Against P3 11–7', '– Against P3 No score']);
-	assert.match(statsScreen(), /Won–lost<\/dt><dd>1–0</);
+	assert.match(statsScreen(), /Games<\/dt><dd>2<.*Won–lost<\/dt><dd>1–0</);
 });

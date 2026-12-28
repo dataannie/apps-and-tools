@@ -97,15 +97,16 @@ test('one session lists its games in the order they were played, with or without
 	const called = new Map(s.players.map(p => [p.id, p.name])), side = ids => ids.map(p => called.get(p));
 	const { stats } = await jo.get(`stats?session=${id}`);
 	assert.deepEqual(stats.list, s.rounds.map(({ matches: [{ a, b, games }] }) => ({ a: side(a), b: side(b), score: games[0]?.score ?? null })));
-	assert.equal(stats.scored, 2);
+	assert.deepEqual([stats.games, stats.scored], [3, 2]);
 	await host(jo, names(four), [[11, 5]]);
-	assert.deepEqual((await jo.get('stats')).stats.list, []);
+	const { stats: all } = await jo.get('stats');
+	assert.deepEqual([all.list, all.games, all.scored], [[], 4, 3]);
 });
 
 test('no hosted rounds gives empty stats', async () => {
 	const { jo } = await session(4, []);
 	await jo.post('hosted/start', { device: A });
-	assert.deepEqual((await jo.get('stats')).stats, { sessions: 0, rounds: 0, scored: 0, list: [], players: [] });
+	assert.deepEqual((await jo.get('stats')).stats, { sessions: 0, rounds: 0, games: 0, scored: 0, list: [], players: [] });
 });
 
 test('adjusted ratings credit the player, not their partner', () => {

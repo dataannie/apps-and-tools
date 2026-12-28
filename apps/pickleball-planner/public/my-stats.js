@@ -41,7 +41,7 @@ export function myStatsScreen() {
 	if (!mine.length) return '<div class="card"><h2>No stats yet</h2><p class="soft">Play in a hosted session to see them</p></div>';
 	const name = s => title(app.S.hosted.find(h => h.id === s.id)), all = (one ? [one] : mine).flatMap(s => s.games), games = scored(all), t = totals(games);
 	return `<span class="arrow"><select id="my-session" aria-label="Stats for">${option('', 'All sessions', one?.id ?? '')}${mine.map(s => option(s.id, name(s), one?.id)).join('')}</select></span>
-		<dl class="tiles fit">${one ? '' : tile(mine.length, 'Sessions')}${tile(record(t), t.tied ? 'Won–lost–tied' : 'Won–lost')}${tile(t.games ? `${Math.round(100 * rate(t))}%` : '–', 'Win rate')}${tile(points(t.points), 'Points')}${one ? tile(one.rests, 'Rests') : ''}</dl>
+		<dl class="tiles fit">${one ? '' : tile(mine.length, 'Sessions')}${tile(all.length, 'Games')}${tile(record(t), t.tied ? 'Won–lost–tied' : 'Won–lost')}${tile(t.games ? `${Math.round(100 * rate(t))}%` : '–', 'Win rate')}${tile(points(t.points), 'Points')}${one ? tile(one.rests, 'Rests') : ''}</dl>
 		${one ? `<div class="card"><h2>${GAMES}</h2>${all.length ? `<ul class="played">${all.map(gameRow).join('')}</ul>` : '<p class="soft">No games yet</p>'}</div>` : sessionsCard(mine.map(s => ({ id: s.id, name: name(s), ...totals(scored(s.games)) })))}
 		${games.length ? peopleCard(games, one) : ''}`;
 }

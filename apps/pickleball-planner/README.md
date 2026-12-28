@@ -69,7 +69,7 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 
 Everyone has **My stats**, which covers the hosted sessions they played in over the last 6 months. Open it from the **Stats** tab, or tap **My stats** under **See courts** on a session.
 
-- **Totals.** Games won and lost, win rate, and points won minus points lost. Only games with a score count, and a tie is half a win.
+- **Totals.** Games played, games won and lost, win rate, and points won minus points lost. Results only count games with a score, and a tie is half a win.
 - **Sessions and games.** All sessions shows the result of each one. Pick one to see every game in the order you played, with your partner, opponents and score.
 - **Partners and opponents.** Your results with each partner and against each opponent. Tap a heading to sort by it.
 
