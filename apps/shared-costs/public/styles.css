@@ -70,3 +70,8 @@ legend{font-size:14px;color:var(--soft);padding:0;margin-bottom:4px}
 .keys button:active{background:var(--key-dark)}
 .keys .op{background:var(--key-dark)}
 .keys .next{grid-column:1/-1;background:var(--green);color:#fff;font-weight:700;font-size:18px;padding:18px 0}
+.pair{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;padding-right:20px}
+.cur{background:var(--key);border:0;border-radius:999px;padding:8px 14px;font-weight:700;color:var(--ink)}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--ink)}
+.pill.on{background:var(--green);border-color:var(--green);color:#fff}
