@@ -1,0 +1,45 @@
+import { Oops } from './http.js';
+import { cleanName } from './groups.js';
+import { needOrganiser } from './auth.js';
+
+const find = async (db, groupId, id) => {
+	const m = await db.prepare('SELECT id, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), groupId).first();
+	if (!m) throw new Oops(404, 'That member is not listed');
+	return m;
+};
+
+/* Another organiser must be left to look after the group */
+const othersLeft = async (db, groupId, id) =>
+	(await db.prepare('SELECT COUNT(*) AS n FROM members WHERE group_id = ? AND organiser = 1 AND removed = 0 AND id != ?').bind(groupId, id).first()).n > 0;
+
+export async function addMember(db, groupId, who, { name }) {
+	needOrganiser(who);
+	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, group_id, name) VALUES (?, ?, ?)').bind(crypto.randomUUID(), groupId, cleanName(name)).run();
+	if (!meta.changes) throw new Oops(409, 'That name is already listed');
+}
+
+export async function renameMember(db, groupId, who, { id, name }) {
+	if (id !== who.id) needOrganiser(who);
+	await find(db, groupId, id);
+	const { meta } = await db.prepare(
+		'UPDATE members SET name = ? WHERE id = ? AND NOT EXISTS (SELECT 1 FROM members WHERE group_id = ? AND name = ? COLLATE NOCASE AND removed = 0 AND id != ?)',
+	).bind(cleanName(name), id, groupId, cleanName(name), id).run();
+	if (!meta.changes) throw new Oops(409, 'That name is already listed');
+}
+
+export async function setOrganiser(db, groupId, who, { id, organiser }) {
+	needOrganiser(who);
+	const m = await find(db, groupId, id);
+	if (!organiser && m.organiser && !(await othersLeft(db, groupId, id))) throw new Oops(409, 'The group needs an organiser');
+	await db.prepare('UPDATE members SET organiser = ? WHERE id = ?').bind(organiser ? 1 : 0, id).run();
+}
+
+export async function removeMember(db, groupId, who, { id }) {
+	needOrganiser(who);
+	const m = await find(db, groupId, id);
+	if (m.organiser && !(await othersLeft(db, groupId, id))) throw new Oops(409, 'The group needs an organiser');
+	await db.batch([
+		db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id),
+		db.prepare('DELETE FROM sign_ins WHERE member_id = ?').bind(id),
+	]);
+}

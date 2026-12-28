@@ -2,6 +2,7 @@ import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { signedIn } from './auth.js';
 import { createGroup, groupState, join, lookup } from './groups.js';
+import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
 const ready = new WeakMap();
@@ -34,6 +35,10 @@ const body = run => ctx => ctx.read().then(b => run(ctx.db, ctx.groupId, ctx.who
 /* Routes inside a group, at /api/g/<group id>/<name> */
 const INSIDE = {
 	'GET state': async ({ db, groupId, who }) => json(await groupState(db, groupId, who)),
+	'POST members/add': change(body(addMember)),
+	'POST members/rename': change(body(renameMember)),
+	'POST members/organiser': change(body(setOrganiser)),
+	'POST members/remove': change(body(removeMember)),
 };
 
 const has = (table, key) => Object.hasOwn(table, key) && table[key];
