@@ -28,7 +28,7 @@ const byRank = () => localStorage.getItem('sort') === 'rank';
 
 export function playersTab(s) {
 	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
-	const places = new Map(ranking(s).map((p, i) => [p.id, i + 1])), ranks = s.by === 'ranking', none = people.some(p => (ranks ? p.rank == null : !p.level));
+	const places = new Map(ranking(s).map((p, i) => [p.id, i + 1])), ranks = s.by === 'ranking';
 	const sorting = ranks && s.mode !== 'off', list = sorting && byRank() ? [...ranking(s), ...people.filter(p => p.rank == null)] : people;
 	const row = p => {
 		const name = esc(p.name), place = places.get(p.id);
@@ -41,8 +41,7 @@ export function playersTab(s) {
 		${people.length ? `${sorting ? `<div class="choices two" role="group" aria-label="Sort players">${choice('hostSort', 'name', 'Sort by name', !byRank())}${choice('hostSort', 'rank', 'Sort by rank', byRank())}</div>` : ''}<ul class="people">${list.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Even matching</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
-		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>
-		<p class="soft">${{ teams: 'Evens out the two sides.', similar: 'Puts players of similar skill together.' }[s.mode]}${ranks ? '' : ' Level 3 is the highest.'}${!none ? '' : ranks ? ' Players without a rank count as average.' : ' Players without a level count as 2.'}</p>`}</div>
+		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>`}</div>
 		<div class="card"><h2>Names</h2><label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label></div>`;
 }
 
