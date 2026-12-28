@@ -440,9 +440,10 @@ const ACTIONS = {
 	member: id => {
 		const m = S.members.find(x => x.id === id), org = S.me.organiser;
 		sheet(`<h3>${esc(m.name)}</h3><div class="stack"><form data-form="rename" data-id="${esc(id)}" class="inline-form"><input name="name" value="${esc(m.name)}" maxlength="24" required><button class="primary" type="submit">Rename</button></form>
-			${org ? act('toggle-org', m.organiser ? 'Remove as organiser' : 'Make organiser', 'ghost wide', id) + act('remove', 'Remove from group', 'danger wide', id) : ''}</div>`);
+			${org ? act('toggle-org', m.organiser ? 'Remove as organiser' : 'Make organiser', 'ghost wide', id) + act('ask-remove', 'Remove from group', 'danger wide', id) : ''}</div>`);
 	},
 	'toggle-org': async id => { const m = S.members.find(x => x.id === id); S = await api(`g/${gid()}/members/organiser`, { id, organiser: !m.organiser }); sheet(); show(); },
+	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><p class="dim">You can add them again later.</p><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
 	currencies: () => sheet(`<form data-form="currencies" class="stack"><h3>Currencies</h3><div class="chips">${CURRENCIES.filter(c => c !== S.group.currency).map(c => `<label class="chip"><input type="checkbox" name="cur" value="${c}"${S.group.currencies.includes(c) ? ' checked' : ''}><span>${c}</span></label>`).join('')}</div><button class="primary wide" type="submit">Save</button></form>`),
 	leave: () => { forget(gid()); S = null; go(''); },
