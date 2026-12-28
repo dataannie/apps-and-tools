@@ -1,6 +1,9 @@
 import { Oops } from './http.js';
 import { EVERYDAY, PICKLEBALL } from './code-words.js';
 
+export const hash = async text =>
+	[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
 const ROLES = ['member', 'organiser'];
 
 /* A code as it's compared. Capitals don't matter, and spaces work in place of hyphens. */
@@ -42,5 +45,16 @@ export async function firstCodes(db, env) {
 	await db.batch(ROLES.map(role => save.bind(keyOf(start[role]), role, start[role])));
 }
 
-/* The group and role a code opens, or null */
-export const findCode = (db, code) => db.prepare('SELECT group_id, role FROM group_codes WHERE key = ?').bind(keyOf(code)).first();
+/* The super admin code is a hosting secret. It's off until one of at least 12 characters is set. */
+const adminKey = env => {
+	const key = keyOf(env.ADMIN_CODE);
+	return key.length < 12 ? '' : key;
+};
+/* A sign-in keeps a hash of the code it used, so changing the secret ends it. '' if there is no code. */
+export const adminHash = async env => (adminKey(env) ? hash(adminKey(env)) : '');
+
+/* What a code opens, as { group, role } or { admin: true }, or null. A group's code comes first, so nobody becomes the super admin with one. */
+export async function findCode(db, env, code) {
+	const key = keyOf(code), found = await db.prepare('SELECT group_id AS "group", role FROM group_codes WHERE key = ?').bind(key).first();
+	return found ?? (key && await hash(key) === await adminHash(env) ? { admin: true } : null);
+}

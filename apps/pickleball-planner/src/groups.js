@@ -1,0 +1,57 @@
+import { Oops } from './http.js';
+import { codesOf, firstCodes, withNewCode } from './codes.js';
+
+export function needAdmin(who) {
+	if (!who) throw new Oops(401, 'Enter the code again');
+	if (!who.admin) throw new Oops(403, 'Only the super admin can do that');
+}
+
+/* Every group with its codes, oldest first. Only ever sent to the super admin. */
+export async function groups(db, env) {
+	// Before the first group has codes, the rest still show
+	await firstCodes(db, env).catch(() => {});
+	const { results } = await db.prepare(
+		`SELECT g.id, g.name, COUNT(m.id) AS players, COALESCE(SUM(m.organiser), 0) AS organisers
+		FROM play_groups g LEFT JOIN members m ON m.group_id = g.id AND m.removed = 0 GROUP BY g.id ORDER BY g.rowid`,
+	).all();
+	return Promise.all(results.map(async g => ({ ...g, codes: await codesOf(db, g.id) })));
+}
+
+async function groupName(db, typed, id = '') {
+	const name = typeof typed === 'string' ? typed.trim().replace(/\s+/g, ' ') : '';
+	if (!name) throw new Oops(400, 'Add a group name');
+	if (name.length > 40) throw new Oops(400, 'Use 40 characters or fewer');
+	if (await db.prepare('SELECT 1 FROM play_groups WHERE name = ? COLLATE NOCASE AND id <> ?').bind(name, id).first()) throw new Oops(409, 'Another group has that name');
+	return name;
+}
+
+/* Returns the new group's id. Its first organiser is whoever uses the organiser code first. */
+export async function createGroup(db, body) {
+	const name = await groupName(db, body.name), id = crypto.randomUUID();
+	const save = db.prepare('INSERT INTO group_codes (key, group_id, role, code) VALUES (?, ?, ?, ?)');
+	await withNewCode('member', (member, memberKey) => withNewCode('organiser', (organiser, organiserKey) => db.batch([
+		db.prepare('INSERT INTO play_groups (id, name) VALUES (?, ?)').bind(id, name),
+		save.bind(memberKey, id, 'member', member),
+		save.bind(organiserKey, id, 'organiser', organiser),
+	])));
+	return id;
+}
+
+export async function renameGroup(db, { id, name }) {
+	const { meta } = await db.prepare('UPDATE play_groups SET name = ? WHERE id = ?').bind(await groupName(db, name, String(id)), String(id)).run();
+	if (!meta.changes) throw new Oops(404, 'That group is no longer listed');
+}
+
+/* The super admin isn't a player, but sessions they host need someone as the host. This entry never shows in the group's list. */
+export const outsider = group => ({ id: `admin-${group}`, name: 'Super admin', outside: true });
+export const addOutsider = (db, group) => db.prepare('INSERT OR IGNORE INTO members (id, name, removed, group_id) VALUES (?, ?, 1, ?)').bind(outsider(group).id, outsider(group).name, group);
+
+/* Open a group, as the player picked there before if there is one */
+export async function openGroup(db, who, { id }) {
+	const group = String(id);
+	if (!(await db.prepare('SELECT 1 FROM play_groups WHERE id = ?').bind(group).first())) throw new Oops(404, 'That group is no longer listed');
+	await db.batch([
+		addOutsider(db, group),
+		db.prepare('UPDATE sign_ins SET group_id = ?1, member_id = (SELECT member_id FROM admin_names WHERE token = ?2 AND group_id = ?1) WHERE token = ?2').bind(group, who.token),
+	]);
+}

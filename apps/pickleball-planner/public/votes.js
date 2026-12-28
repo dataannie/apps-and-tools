@@ -11,7 +11,7 @@ const when = t => `${showDay(t.start)}, <span class="nowrap">${showTime(t.start)
 
 export const voteCard = v => `<button type="button" class="card session" data-a="open" data-i="${v.id}">
 	<b>${v.times.map(t => `<span class="nowrap">${showDay(t.start)}</span>`).join(', ')}</b><span>${v.venue ? esc(v.venue.name) : 'Venue not decided'}</span>
-	<span class="last"><span class="soft">${v.voted} voted</span>${v.times.some(t => t.mine) ? pill('Voted', 'yes') : pill('Vote', 'ask')}</span></button>`;
+	<span class="last"><span class="soft">${v.voted} voted</span>${app.S.me.outside ? '' : v.times.some(t => t.mine) ? pill('Voted', 'yes') : pill('Vote', 'ask')}</span></button>`;
 
 /* The time whose voters are showing */
 let shown = '';
@@ -20,7 +20,7 @@ function row(t) {
 	const choice = (answer, text) => `<button type="button" data-a="vote" data-i="${t.id}:${answer}" class="${t.mine === answer ? 'on' : ''}" aria-pressed="${t.mine === answer}">${text}</button>`;
 	return `<li class="${open ? 'open' : ''}"><span class="grow"><b>${when(t)}</b><br>
 		<button type="button" data-a="voters" data-i="${t.id}" class="link" aria-expanded="${open}">${t.yes.length} yes</button></span>
-		<div class="answers" role="group" aria-label="${label}">${choice('yes', 'Yes')}${choice('no', 'No')}</div></li>
+		${app.S.me.outside ? '' : `<div class="answers" role="group" aria-label="${label}">${choice('yes', 'Yes')}${choice('no', 'No')}</div>`}</li>
 		${open ? `<li class="who"><span>${esc(t.yes.join(', ')) || 'Nobody yet'}</span></li>` : ''}`;
 }
 

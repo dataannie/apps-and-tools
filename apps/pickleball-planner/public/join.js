@@ -3,6 +3,8 @@ import { combo, lists } from './combo.js';
 import { follow } from './links.js';
 import { app, joining, memberView, organiser, send } from './state.js';
 
+const inGroup = () => (app.S.in?.name ? `<p class="soft">${esc(app.S.in.name)}</p>` : '');
+
 export function joinScreen() {
 	const { S } = app, cancel = S.me ? btn('cancel', 'Cancel', 'grow') : '', other = btn('recode', 'Use another code', 'link');
 	if (joining() === 'code') {
@@ -10,10 +12,10 @@ export function joinScreen() {
 			<div class="row">${cancel}<button class="go grow">Continue</button></div></form>`;
 	}
 	if (S.first) {
-		return `<form class="card" data-f="first"><h2>Add your name</h2><label>Name<input id="first" autocomplete="off" maxlength="24"></label>
+		return `<form class="card" data-f="first">${inGroup()}<h2>Add your name</h2><label>Name<input id="first" autocomplete="off" maxlength="24"></label>
 			<p class="hint">You'll be the first organiser</p><div class="row"><button class="go grow">Continue</button></div>${other}</form>`;
 	}
-	return `<div class="card"><h2>Pick your name</h2>${combo('join', 'Name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
+	return `<div class="card">${inGroup()}<h2>${S.admin ? 'Pick a player name' : 'Pick your name'}</h2>${combo('join', 'Name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
 }
 
 lists.join = typed => {
@@ -62,8 +64,9 @@ export const actions = {
 	},
 	menu: () => {
 		$('menu').innerHTML = `<h2>${esc(app.S.me.name)}</h2>
+			${app.S.admin ? btn('groups', 'Switch group', 'go') : ''}
 			${app.S.role === 'organiser' ? btn('view', `Switch to ${memberView() ? 'organiser' : 'player'} view`) : ''}
-			${btn('switch', 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel')}`;
+			${btn('switch', app.S.me.outside ? 'Pick a player name' : 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel')}`;
 		$('menu').showModal();
 	},
 };
@@ -72,7 +75,8 @@ export const forms = {
 	code: async () => {
 		if (!$('code').value.trim()) return toast('Enter the code');
 		if (!(await send('code', { code: $('code').value }))) return;
-		app.step = '';
+		// The super admin starts on the Groups page
+		app.step = app.S.admin ? 'groups' : '';
 		app.render();
 	},
 	first: () => ($('first').value.trim() ? choose({ name: $('first').value }) : toast('Add your name')),

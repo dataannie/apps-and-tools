@@ -61,8 +61,8 @@ const saveCode = (db, who, role, code, key, more = '', ...values) => db.prepare(
 	`UPDATE group_codes SET code = ?1, key = ?2 WHERE group_id = ?3 AND role = ?4 ${more}`,
 ).bind(code, key, who.group, role, ...values);
 
-/* Sign out everyone who used the old code, except the organiser changing it */
-const signOut = (db, who, role, key) => db.prepare('DELETE FROM sign_ins WHERE group_id = ?1 AND role = ?2 AND token <> ?3 AND EXISTS (SELECT 1 FROM group_codes WHERE group_id = ?1 AND role = ?2 AND key = ?4)')
+/* Sign out everyone who used the old code, except the organiser changing it. The super admin has their own code. */
+const signOut = (db, who, role, key) => db.prepare('DELETE FROM sign_ins WHERE group_id = ?1 AND role = ?2 AND admin IS NULL AND token <> ?3 AND EXISTS (SELECT 1 FROM group_codes WHERE group_id = ?1 AND role = ?2 AND key = ?4)')
 	.bind(who.group, role, who.token, key);
 
 export async function changeCode(db, who, { which, code: typed }) {

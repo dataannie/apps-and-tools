@@ -14,7 +14,7 @@ export function groupScreen() {
 	const { codes, members } = app.S.group;
 	const code = (which, label) => `<li>${btn('showcode', `${label}: <b>${shown.has(which) ? esc(codes[which]) : '••••••'}</b>`, 'rename', which, shown.has(which) ? '' : `Show ${label.toLowerCase()} code`)}${btn('code', 'New code', 'link', which, `New ${label.toLowerCase()} code`)}</li>`;
 	const remove = m => (m.id === app.S.me.id ? '<span class="x"></span>' : removeButton('remove', m.id, m.name));
-	return `<div class="card"><h2>Codes</h2><ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
+	return `<div class="card"><h2>${esc(app.S.in.name) || 'Codes'}</h2><ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
 		<div class="card"><h2>Players (${members.length})</h2>${btn('member', 'Add a player', 'go')}
 		<ul>${[...members].sort(byName).map(m => `<li>${btn('member', esc(m.name), 'rename', m.id, `Rename ${m.name}`)}
 			<label class="tick"><input type="checkbox" data-organiser="${esc(m.id)}" ${m.organiser ? 'checked' : ''}>Organiser</label>${remove(m)}</li>`).join('')}</ul></div>`;
@@ -31,7 +31,7 @@ function dropForm(id, path, title, save, done) {
 
 export const actions = {
 	shut: () => $('form').close(),
-	invite: () => copy(`Join our pickleball group: ${location.origin}\nCode: ${app.S.group.codes.member}`, 'Invite copied'),
+	invite: () => copy(`Join ${app.S.in.name || 'our pickleball group'}: ${location.origin}\nCode: ${app.S.group.codes.member}`, 'Invite copied'),
 	member: id => {
 		editing = { id };
 		openForm('member', id ? 'Rename player' : 'Add a player', box('name', 'First name or nickname', id ? member(id).name : '', 'autocomplete="off" maxlength="24"'));

@@ -12,6 +12,7 @@ import { deleteHosted, hosted, look, newScores, saveHosted, sendScore, startHost
 import { now, today } from '../public/dates.js';
 import { myStats, stats } from './stats.js';
 import { tidy } from './tidy.js';
+import { createGroup, groups, needAdmin, openGroup, renameGroup } from './groups.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -37,6 +38,8 @@ async function tidyDaily(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
+	// With no group open, there is only the Groups page to show
+	if (who?.admin && !who.group) reply.groups = await groups(db, env);
 	if (who?.me) Object.assign(reply, { members: await members(db, who), sessions: await sessions(db, who), votes: await votes(db, who), hosted: await hosted(db, who) });
 	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db, who), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
@@ -53,8 +56,15 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	needOrganiser(who);
 	const saved = await run({ db, env, who, body: await readBody(request) });
 	// The change can affect the person making it, such as a new name
-	const after = await signedIn(db, request);
+	const after = await signedIn(db, env, request);
 	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, who: after }) : json({ ...(await all(db, env, after)), saved });
+};
+
+/* A change only the super admin can make. Every one goes back to the Groups page, except opening a group. */
+const manage = (run, page = true) => async ({ db, env, request, who }) => {
+	needAdmin(who);
+	const saved = await run(db, who, await readBody(request)), after = await signedIn(db, env, request);
+	return json({ ...(await all(db, env, after)), ...(page && { groups: await groups(db, env) }), saved });
 };
 
 /* Only organisers can search for venues */
@@ -101,10 +111,17 @@ const ROUTES = {
 	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
-		return json(await all(db, env, who), 200, { 'Set-Cookie': cookie });
+		return json({ ...(await all(db, env, who)), ...(who.admin && { groups: await groups(db, env) }) }, 200, { 'Set-Cookie': cookie });
 	},
 	'POST /api/name': async ({ db, env, request, who }) => json(await all(db, env, await pickName(db, who, await readBody(request)))),
 	'GET /api/group': showGroup,
+	'GET /api/groups': async ({ db, env, who }) => {
+		needAdmin(who);
+		return json({ ...(await all(db, env, who)), groups: await groups(db, env) });
+	},
+	'POST /api/groups/create': manage((db, who, body) => createGroup(db, body)),
+	'POST /api/groups/rename': manage((db, who, body) => renameGroup(db, body)),
+	'POST /api/groups/open': manage(openGroup, false),
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);
 		return json({ ...(await all(db, env, who)), stats: await stats(db, who, new URL(request.url).searchParams.get('session') ?? '') });
@@ -149,7 +166,10 @@ export default {
 			if (request.method !== 'GET' && request.headers.get('Origin') !== origin) throw new Oops(403, 'Not allowed');
 			await prepare(env.DB);
 			await tidyDaily(env.DB);
-			return await route({ db: env.DB, env, request, who: await signedIn(env.DB, request) });
+			const who = await signedIn(env.DB, env, request), page = request.headers.get('X-Group');
+			// A page from before another group was opened would change the wrong one
+			if (page && who?.group && page !== who.group && !/^\/api\/(code|me|groups(\/.*)?)$/.test(pathname)) throw new Oops(412, 'Another group is open now. Try again.');
+			return await route({ db: env.DB, env, request, who });
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);
 			console.error(err);
