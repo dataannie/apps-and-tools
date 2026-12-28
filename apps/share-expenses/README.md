@@ -24,6 +24,8 @@ Anyone can create a group and share its code. People join with the code and pick
 - **Your groups.** The home page lists the groups you've joined on this phone. Leaving a group only removes it from the phone.
 - **Adding an expense.** Tap **+** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
 - **Splitting.** The split is even by default. Untick people to leave them out, or tap an amount to type an exact share. The shares must add up to the total. Odd cents go to the first people in the list.
+- **Reset.** Once the split has been changed, Reset puts everyone back in with an equal share.
+- **Receipts.** An expense can have one receipt photo, taken with the camera or picked from the phone. The phone shrinks it before upload. Group members can open it from the expense. Whoever added the expense, or an organiser, can replace or remove it from Edit. Deleting the expense deletes the receipt. Receipts need the storage set up under Hosting.
 - **Changing an expense.** Whoever added it, or an organiser, can edit or delete it from the Timeline. Everyone else can see it.
 - **Converting.** For a currency that isn't the group's, choose to convert it. Converting suggests today's rate. Tap **Counts as** to type what your card charged, or **Use rate** to go back to the suggestion.
 - **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency. Summary, Your payments and Others can each be collapsed.
@@ -101,3 +103,12 @@ To try it locally, run `npx wrangler dev --var APP_ENV:test`.
 Cloudflare fills in the repository's name, so change it to `share-expenses`. It must match the name in `wrangler.jsonc`. Write the root directory without a leading slash, in both the production and the preview build settings. Turn on Preview URLs for the Worker, or test links aren't created. Test links look like `<id>-share-expenses.<account>.workers.dev`. A Worker's settings apply to every branch it builds, so a branch that doesn't have the folder yet fails with "root directory not found".
 
 Database IDs aren't secret, so they are kept in `wrangler.jsonc`. Test links share the test database, so only put made-up names and costs in them.
+
+### Receipt storage
+
+Receipt photos are kept in [R2](https://dash.cloudflare.com/?to=/:account/r2/overview), not in the database. A photo is about 300 KB after the phone shrinks it, so the free 10 GB holds tens of thousands.
+
+1. In R2, create the buckets `share-expenses-receipts` and `share-expenses-receipts-test`.
+2. In [`wrangler.jsonc`](wrangler.jsonc), the real bucket is under `r2_buckets`, and the test one is under `previews`.
+
+Until the buckets exist the app hides the receipt button. Test links share the test bucket, so only upload made-up receipts.

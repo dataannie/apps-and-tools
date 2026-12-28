@@ -36,6 +36,7 @@ Light and dark both use one ink, one soft surface tint and a bright page.
 ## Components
 
 - Cards have no border. A list inside a card uses thin dividers.
+- Reset shows only after the split has been changed, away from Save.
 - Each screen has one filled button. Everything else is a soft tint or a plain text button.
 - Sections that can be long (Summary, Your payments, Others, each day in the Timeline) are collapsible. Balances sections start open and Timeline days start closed.
 
@@ -52,3 +53,9 @@ Light and dark both use one ink, one soft surface tint and a bright page.
 - A new expense carries a key from the phone, and the server records a repeated key once.
 - Delete and Remove ask first. Paid has an Undo.
 - A failed save shows what went wrong and keeps everything typed.
+
+## Receipts
+
+- One optional JPEG or WebP photo per expense, shrunk to 1600px on the long side on the phone.
+- Stored in R2 under the group and expense, served only to group members, and deleted with the expense.
+- Only whoever added the expense, or an organiser, can add, replace or remove it. A failed upload never undoes the saved expense.
