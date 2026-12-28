@@ -1,47 +1,54 @@
-/* Bebas Neue at 36px for page titles and a player's own court. Inter for everything else: 16px, 14px for hints, labels and
-   small buttons, and 22px for the round, timer, court numbers and a page's venue name. The clock picker and full screen
-   have their own sizes. */
+/* Bebas Neue for page titles and a player's own court, and Inter for everything else. The four sizes are below: --title, then
+   --number for the round, timer, court numbers and a page's venue name, --text for most things, and --small for hints, labels and small buttons.
+   The clock picker and full screen have their own sizes.
+   --unit is 16px, and more with larger text set on the phone. Widths that have to fit text use it too, so rows wrap. */
 @font-face{font-family:"Bebas Neue";src:url(/fonts/bebas-neue-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--unit:clamp(16px,calc(1rem/1.15),32px);--small:calc(.875*var(--unit));--text:var(--unit);--number:calc(1.375*var(--unit));--title:calc(20px + var(--unit))}
+/* Android follows the phone's setting through the text-scale tag in index.html, one step (1.15 times) behind it. An iPhone needs its own body font, which is 17px at the normal setting. */
+@supports(font:-apple-system-body){@media(pointer:coarse){html{font:-apple-system-body}:root{--unit:clamp(16px,calc(16rem/17),32px)}}}
 :root{color-scheme:light;--bg:#EFF6F1;--court:#0B5D52;--ball:#D6E832;--ball-dark:#525900;--ink:#14241F;--hot:#B83A26;--hot-bg:#F9E4DF;--card:#fff;--line:#D7E4DD;--soft:#566861}
 /* Gaps: 16px between cards and sections, 12px inside cards and forms, 8px between buttons in a row, 4px from a label to its box */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1{font:400 36px/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em;color:var(--court);margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--text)/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{overflow-wrap:break-word;font:400 var(--title)/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em;color:var(--court);margin:0}
 p{margin:0}
 header{padding:16px}
-#back{white-space:nowrap}
+#back{flex:none;white-space:nowrap}
 main{max-width:1200px;margin:auto;padding:0 16px 32px;display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-#test{background:var(--ball);color:var(--ball-dark);font-size:14px;font-weight:700;text-align:center;padding:4px 16px}
-h2{font-size:16px;font-weight:700;line-height:1.5;margin:0}
+#test{background:var(--ball);color:var(--ball-dark);font-size:var(--small);font-weight:700;text-align:center;padding:4px 16px}
+h2{font-size:var(--text);font-weight:700;line-height:1.5;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;line-height:1.25;cursor:pointer}
 .btn{display:inline-grid;place-items:center;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font-weight:700;line-height:1.25;text-align:center;text-decoration:none}
 .go{background:var(--ball);border-color:var(--ball);color:var(--ball-dark)}
-.link{border:0;background:transparent;min-height:36px;padding:4px 0;font-size:14px;font-weight:400;color:var(--court);text-decoration:underline}
+/* The tap area is 44px tall, without making its row taller */
+.link{border:0;background:transparent;min-width:44px;min-height:44px;margin:-4px 0;padding:4px 0;font-size:var(--small);font-weight:400;color:var(--court);text-align:left;text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
 /* A row of options, all the same size and as wide as the page */
-.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.choices button{min-height:40px;padding:4px 0;font-size:14px;font-weight:400}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(5*var(--unit)),1fr));gap:8px}
+.choices button{padding:4px 0;font-size:var(--small);font-weight:400}
 .picks{display:flex;flex-wrap:wrap;gap:8px}
 .picks:empty{display:none}
-.picks button{min-height:36px;padding:4px 12px;font-size:14px;font-weight:400}
+.picks button{padding:4px 12px;font-size:var(--small);font-weight:400}
 .hot{color:var(--hot)}
 .soft,.hint{color:var(--soft)}
-label,.label,.hint{font-size:14px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px}
+label,.label,.hint{font-size:var(--small)}
+#who{flex:1 1 calc(7*var(--unit));max-width:max-content;margin-left:auto;overflow-wrap:anywhere}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:76px}
 .card,form,dialog[open]{display:grid;gap:12px}
 label{display:grid;gap:4px}
-.row{display:flex;gap:8px}.grow{flex:1}
-input,select{width:100%;min-height:46px;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;background:var(--card);font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.grow{flex:1}
+.row>.grow{flex:1 1 calc(5*var(--unit));padding-inline:8px}
+input,select{width:100%;min-height:46px;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;background:var(--card);font-size:var(--text)}
 .combo,.place{display:grid;gap:4px}
 .arrow{position:relative}
 .arrow::after,summary::after{content:"";width:9px;height:9px;flex:none;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
-.arrow::after{position:absolute;right:16px;top:17px}
-.arrow select{appearance:none;padding-right:40px}
+.arrow::after{position:absolute;right:16px;top:calc(50% - 7px)}
+.arrow select{appearance:none;padding-right:34px;font-size:min(var(--text),7.8vw)}
 .options{max-height:264px;overflow:auto;border:1px solid var(--line);border-radius:12px;}
 .options:empty{display:none}
 .options button{display:block;width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);font-weight:400;text-align:left;overflow-wrap:anywhere}
@@ -53,47 +60,54 @@ dialog::backdrop{background:#14241f80}
 #toast{pointer-events:none;position:fixed;inset:16px auto auto 50%;margin:0;border:0;transform:translateX(-50%);background:var(--court);color:#fff;font-weight:700;padding:12px 20px;border-radius:12px;box-shadow:0 6px 20px #14241f40;width:max-content;max-width:calc(100vw - 32px);z-index:9}
 #toast:empty{display:none}
 nav{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:4px;background:var(--court);padding:8px 8px max(8px,env(safe-area-inset-bottom))}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:#fff;font-size:14px;padding:6px 4px}
+nav button{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:transparent;color:#fff;font-size:min(var(--small),5.5vw);padding:6px 4px}
 nav .on{background:var(--ball);color:var(--ball-dark)}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.menu main{padding-bottom:110px}
+.menu main{padding-bottom:calc(78px + 2*var(--unit))}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);min-height:44px}
+li{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);min-height:44px}
 li:last-child{border:0}
 /* Rows have space of their own, so pull the list in to match the gaps around it */
 .card ul,.card ol{margin:-8px 0}
 .tall li{padding:8px 0}
 li>span:first-child{overflow-wrap:anywhere}
-.rename{flex:1;border:0;background:transparent;padding:0;font-weight:400;text-align:left;text-decoration:underline dotted;text-underline-offset:4px;overflow-wrap:anywhere}
+.rename{flex:1 1 calc(5*var(--unit));border:0;background:transparent;padding:0;font-weight:400;text-align:left;text-decoration:underline dotted;text-underline-offset:4px;overflow-wrap:anywhere}
 .tick{display:flex;gap:8px;align-items:center;min-height:44px}
 input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--court);flex:none}
-.x{border:0;background:transparent;color:var(--soft);min-width:44px;min-height:38px;padding:0 4px;margin-right:-8px;touch-action:manipulation}
-.x.armed{color:#fff;background:var(--hot);font-size:14px;font-weight:400;padding:0 12px;margin-right:0;min-height:32px}
-textarea{width:100%;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;font:inherit;font-size:16px;color:inherit;resize:none}
+.x{border:0;background:transparent;color:var(--soft);min-width:44px;padding:0 4px;margin:-2px -8px -2px 0;touch-action:manipulation}
+.x.armed{color:#fff;background:var(--hot);font-size:var(--small);font-weight:400;padding:0 12px;margin-right:0}
+textarea{width:100%;padding:8px 12px;border:1px solid #8AA096;border-radius:12px;font:inherit;font-size:var(--text);color:inherit;resize:none}
 .stack{display:grid;gap:12px}
 main>.stack{gap:16px}
 /* Forms open at the top and stay inside the space above the keyboard, with their buttons in view */
 #form,#menu{margin-top:calc(var(--view-top,0px) + 12px);max-height:calc(var(--view-height,100dvh) - 24px);overflow:auto;outline:0}
 .foot{position:sticky;bottom:-16px;z-index:1;background:var(--card);margin:0 -16px -16px;padding:12px 16px 16px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;align-items:end}
+/* Two in a row, or one when the text is too big for that. The other grids below work the same way. */
+.pair{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(calc(7.5*var(--unit)),50% - 4px)),1fr));gap:12px 8px;align-items:end}
 .map{color:var(--court);display:inline-block;padding:10px 0;margin:-10px 0}
 /* Where a session or vote is, with a session's courts below */
-.location{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow-wrap:anywhere}
-.at,.booked{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.location{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow-wrap:break-word}
+/* With large text, the words go below the icon */
+.at,.booked{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px}
+:is(.at,.booked)>:last-child{flex:1 1 calc(9*var(--unit))}
 .at{border-radius:16px;color:inherit;text-decoration:none}
-.at b{display:block;font-size:22px;line-height:1.25}
+.at b{display:block;font-size:var(--number);line-height:1.25}
 .at u{color:var(--court)}
 .booked{border-top:1px solid var(--line)}
 .pin{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--court);color:#fff}
 .booked .pin{background:#DCEBE2;color:var(--court)}
 .pin .icon{width:24px;height:24px}
-.nowrap{white-space:nowrap}
+/* Stays on one line, unless it is wider than the screen */
+.nowrap{display:inline-block}
+li>.nowrap{flex:none}
+li>.grow{flex:1 1 calc(6*var(--unit))}
 .session{gap:2px;width:100%;text-align:left;font-weight:400;line-height:1.5}
-.last{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
-.pill{flex:none;font-size:14px;font-weight:700;line-height:1;padding:7px 11px;border-radius:20px;background:#E3ECE6;white-space:nowrap}
+.last{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
+.last .soft{flex:1 1 calc(6*var(--unit))}
+.pill{flex:none;font-size:var(--small);font-weight:700;line-height:1;padding:7px 11px;border-radius:20px;background:#E3ECE6;white-space:nowrap}
 .pill.yes{background:var(--court);color:#fff}
 .pill.owing{background:var(--hot-bg);color:var(--hot)}
-.ends{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ends{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .pill.ask{background:var(--ball);color:var(--ball-dark)}
 .card.ask{background:#FFDDC2;border-color:#C9783A}
 .card.ask .soft{color:inherit}
@@ -105,17 +119,21 @@ ol li::before{content:counter(place) ".";width:1.8em;color:var(--soft)}
 .times li.open{border-bottom:0}
 .times .who{min-height:0;padding:0 0 8px}
 input[type=radio]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--court);flex:none}
-label.tick{font-size:16px}
+label.tick{font-size:var(--text)}
 form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .stack>h2:not(:first-child){margin-top:8px}
+.pair.three{grid-template-columns:repeat(auto-fill,minmax(max(calc(5*var(--unit)),(100% - 16px)/3),1fr))}
 .wide{grid-column:1/-1}
-.price{display:grid;grid-template-columns:1fr 2fr;gap:4px 8px}
-.price label{grid-column:1/-1}
+/* The amount and what it is for share a row, or the second goes below when the text is too big for that */
+.price{display:flex;flex-wrap:wrap;gap:4px 8px}
+.price>*{flex:1 1 calc(10.7*var(--unit))}
+.price>:is(label,.wide){flex-basis:100%}
+.price>.money{flex-basis:calc(5*var(--unit))}
 .money{position:relative}
-.money::before{content:"$";position:absolute;left:12px;top:11px;color:var(--soft)}
-.money input{padding-left:26px}
+.money::before{content:"$";position:absolute;inset:0 auto 0 12px;display:grid;align-items:center;color:var(--soft)}
+.money input{padding-left:calc(14px + .75*var(--unit))}
 ::placeholder{color:var(--soft);opacity:1}
-.hint button{font-size:14px;font-weight:400;padding:4px 10px;min-height:36px;margin:4px 0;color:var(--court)}
+.hint button{font-size:var(--small);font-weight:400;padding:4px 10px;margin:4px 0;color:var(--court)}
 .hint:empty{display:none}
 #hint-by button{margin-left:8px}
 .new-venue{display:grid;gap:12px;background:var(--bg);border-radius:16px;padding:16px}
@@ -125,9 +143,10 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .month{scroll-margin:16px 0 88px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;display:grid;gap:8px}
 .month .top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:700}
 .month .link{justify-self:end}
+.month .top,.days{font-size:min(var(--text),5.5vw)}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
-.days small{font-size:14px;color:var(--soft)}
-.days button{padding:0;min-height:42px;border-color:transparent;background:transparent;font-weight:400}
+.days small{font-size:min(var(--small),5vw);color:var(--soft)}
+.days button{padding:0;border-color:transparent;background:transparent;font-weight:400}
 .days button:disabled{color:#8AA096;cursor:default}
 .days .now{border-color:var(--court)}
 .days .mark{background:var(--ball);color:var(--ball-dark)}
@@ -135,7 +154,7 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .month.big{background:var(--card);border-radius:16px}
 .big .days button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;padding:3px 0}
 .big .days .chosen{background:#D3E8DD}
-.number{width:32px;height:32px;display:grid;place-items:center;border:2.5px solid transparent;border-radius:50%}
+.number{width:1.8em;height:1.8em;display:grid;place-items:center;border:2.5px solid transparent;border-radius:50%}
 .is-today .number{font-weight:700;color:var(--court)}
 .number.ring{border-color:var(--court)}
 .number.past{border-color:#9CC4BB}
@@ -143,22 +162,21 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .dots i,.key i{width:7px;height:7px;border-radius:50%;background:#B07D00;flex:none}
 .dots .past{background:#E3C98A}
 .dots .cancelled{background:#8AA096}
-.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:36px;font-size:14px;color:var(--soft)}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:36px;font-size:var(--small);color:var(--soft)}
 .key span{display:flex;align-items:center;gap:8px}
 .key .circle{width:14px;height:14px;background:none;border:2.5px solid var(--court)}
-.share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(5.5*var(--unit)),1fr));gap:8px}
 .share>*{padding:8px 4px}
-.share>:only-child{grid-column:1/-1}
 /* Three equal buttons need smaller text to stay on one line on most phones. On narrower ones it wraps, and all three stay the same height. */
-.share:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
-.share:has(>:nth-child(3))>*{padding:8px 2px;font-size:14px}
-.heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-/* The tap area is 44px square, without moving the text around it */
-.heading .link{flex:none;min-width:44px;min-height:44px;margin:-12px 0;padding:0;font-size:16px;text-align:right}
-.switch{display:grid;grid-template-columns:1fr 1fr;background:#E3ECE6;border-radius:12px;padding:3px}
-.switch button{border:0;background:transparent;min-height:38px;border-radius:10px}
+.share:has(>:nth-child(3))>*{padding:8px 2px;font-size:var(--small)}
+.heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.heading>:first-child{flex:1 1 calc(7*var(--unit))}
+.heading .link{flex:0 1 auto;margin:-12px 0;padding:0;font-size:var(--text);text-align:right}
+.switch{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(4.9*var(--unit)),1fr));background:#E3ECE6;border-radius:12px;padding:3px}
+.switch button{padding:8px 2px;border:0;background:transparent;border-radius:10px}
 .switch .on{background:var(--card);color:var(--ink)}
-.ends select{width:auto}
+.ends .arrow{max-width:100%}
+.ends select{width:auto;max-width:100%}
 .stack>.ends{margin-top:8px}
 details.card{display:block}
 /* The whole card opens it */
@@ -168,13 +186,13 @@ summary::-webkit-details-marker{display:none}
 details[open]>summary{margin-bottom:-4px}
 #clock{width:min(330px,calc(100vw - 24px))}
 #clock.typing{margin-top:calc(var(--view-top,0px) + 12px)}
-.time{display:grid;grid-template-columns:1fr auto 1fr 62px;gap:8px;align-items:center}
+.time{display:grid;grid-template-columns:1fr auto 1fr calc(30px + 2*var(--unit));gap:8px;align-items:center}
 .time>b,.time .digits{font-size:44px;font-weight:700;line-height:1}
 .time .digits{min-height:88px;padding:0;text-align:center;background:var(--bg);border:2px solid transparent}
 .time input.digits{border-color:var(--court)}
 .time .chosen{background:var(--ball);color:var(--ball-dark)}
 .half{display:grid;gap:4px}
-.half button{padding:0}
+.half button{padding:0;font-size:min(var(--text),26px)}
 #dial{border-radius:50%;touch-action:none;cursor:pointer;width:100%;display:block;user-select:none;-webkit-user-select:none}
 #dial *{pointer-events:none}
 #dial .face{fill:var(--bg)}
@@ -185,13 +203,13 @@ details[open]>summary{margin-bottom:-4px}
 #dial .chosen{fill:#fff;font-weight:700}
 .icon{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #pane{display:none}
-/* The tabs move to the side, 68px wide with icons only, or 190px with names */
+/* The tabs move to the side, 68px wide with icons only, or 190px with names. The names need more for larger text. */
 @media(min-width:768px){
 .menu{padding-left:68px}
-.menu.pane-open{padding-left:190px}
+.menu.pane-open{padding-left:calc(62px + 8*var(--unit))}
 nav{inset:0 auto 0 0;width:68px;flex-direction:column;padding:16px 12px;overflow-y:auto}
-.pane-open nav{width:190px}
-nav button,#pane{flex:none;display:flex;flex-direction:row;gap:10px;font-size:16px;padding:8px 12px}
+.pane-open nav{width:calc(62px + 8*var(--unit))}
+nav button,#pane{flex:none;display:flex;flex-direction:row;gap:10px;font-size:var(--text);padding:8px 12px}
 #pane{width:44px}
 nav svg{flex:none}
 nav :focus-visible{outline-color:#fff}

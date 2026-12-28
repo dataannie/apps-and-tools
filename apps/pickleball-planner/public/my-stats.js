@@ -14,8 +14,8 @@ const points = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
 
 function sessionsCard(list) {
 	const ties = list.some(s => s.tied);
-	return section('my-sessions', 'Sessions', `<table><thead><tr><th scope="col">Date</th><th scope="col" aria-label="Won, lost${ties ? ', tied' : ''}">${heading(ties)}</th><th scope="col" aria-label="Points won minus points lost">+/−</th></tr></thead>
-		<tbody>${list.map(({ id, name, ...t }) => `<tr><th scope="row">${btn('myStats', esc(name), 'link', id)}</th><td>${t.games ? record(t, ties) : '–'}</td><td>${t.games ? signed(t.points) : '–'}</td></tr>`).join('')}</tbody></table>`, { open: true, look: 'roomy' });
+	return section('my-sessions', 'Sessions', `<div class="scroll"><table><thead><tr><th scope="col">Date</th><th scope="col" aria-label="Won, lost${ties ? ', tied' : ''}">${heading(ties)}</th><th scope="col" aria-label="Points won minus points lost">+/−</th></tr></thead>
+		<tbody>${list.map(({ id, name, ...t }) => `<tr><th scope="row">${btn('myStats', esc(name), 'link', id)}</th><td>${t.games ? record(t, ties) : '–'}</td><td>${t.games ? signed(t.points) : '–'}</td></tr>`).join('')}</tbody></table></div>`, { open: true, look: 'roomy' });
 }
 
 const names = people => people.map(p => esc(p.name)).join(' &amp; ');
