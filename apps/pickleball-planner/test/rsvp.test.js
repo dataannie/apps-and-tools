@@ -110,7 +110,9 @@ test('without a limit, everyone who joins is In', async () => {
 	await say(priya, 'in');
 	assert.deepEqual((await now()).pending, ['Priya']);
 	await resize('');
+	await say(await join(env, 'Ash'), 'in');
 	const { s } = await now();
+	assert.deepEqual([s.players.length, s.pending.length], [4, 1]);
 	await jo.post('players/approve', { rsvp: s.pending[0].rsvp });
-	assert.deepEqual((await now()).in, ['Sam', 'Kat', 'Lee', 'Priya']);
+	assert.deepEqual((await now()).in, ['Sam', 'Kat', 'Lee', 'Ash', 'Priya']);
 });

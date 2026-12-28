@@ -33,12 +33,12 @@ const fillSpot = (db, session, joining, ...values) => db.prepare(
 	AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = ?1 AND ${joining})`,
 ).bind(session, ...values);
 
-/* Take a spot if there is one and nobody is waiting, or go to Pending. Returns the status, or '' if nothing changed.
+/* Take a spot if there is one and nobody is waiting, or go to Pending. Without a player limit, everyone goes In. Returns the status, or '' if nothing changed.
    The limit is checked in the same write, so two people can't both take the last spot. A member who was out
    joins the end of the order, and one who is already signed up keeps their place.
    A late dropout takes back their own spot. They still owe while they are pending. */
 async function enter(db, session, member) {
-	const id = crypto.randomUUID(), free = `${SPOT} AND NOT ${WAITING}`, allowed = `NOT ${SIGNED_UP}`;
+	const id = crypto.randomUUID(), free = `${SPOT} AND (s.player_limit IS NULL OR NOT ${WAITING})`, allowed = `NOT ${SIGNED_UP}`;
 	const own = 'session_id = s.id AND member_id = ?2 AND guest = 0';
 	const before = column => `(SELECT ${column} FROM rsvps WHERE ${own})`;
 	const [, { meta }] = await db.batch([
