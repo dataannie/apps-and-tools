@@ -194,3 +194,6 @@ dialog .keys{margin-top:8px}
 .sec>summary .n{font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px}
 .sec>summary .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .sec:not([open])>summary .ic{transform:rotate(-90deg)}
+.chips.filters{flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips.filters::-webkit-scrollbar{display:none}
+.chips.filters .chip,.chips.filters button.chip{font-size:13px;min-height:40px;padding:0 9px;white-space:nowrap}
