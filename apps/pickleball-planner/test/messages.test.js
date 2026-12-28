@@ -33,6 +33,12 @@ test('cancellations give the reason and any cost, without a link', () => {
 	assert.equal(message('unvote', vote({ reason: '' }), LINK), 'Pickleball vote cancelled at Example Hall: Wed 7 Jan, Thu 8 Jan');
 });
 
+test('without a limit, messages leave out the spots', () => {
+	assert.match(message('on', s({ limit: null }), LINK), /\n1 player in\.\nRSVP/);
+	assert.match(message('on', s({ limit: null, pending: [person('Kat')] }), LINK), /\n1 player in\. 1 pending\.\nRSVP/);
+	assert.deepEqual(choices(s({ limit: null })), ['on', 'cost']);
+});
+
 test('vote messages list the times', () => {
 	assert.equal(message('vote', vote(), LINK), `Pickleball at Example Hall: which times suit?\n- Wed 7 Jan, 6:00pm\n- Thu 8 Jan, 6:30pm\nPlease vote here:\n${LINK}`);
 	assert.match(message('revote', vote({ venue: null }), LINK), /^Pickleball vote updated:\n/);

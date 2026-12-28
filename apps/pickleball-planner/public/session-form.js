@@ -36,7 +36,7 @@ function open(what) {
 	const first = (vote ?? old)?.venue ?? app.S.venues[0];
 	adding = !first && !voting;
 	if (old) {
-		f = { ...old, venue: old.venue.id };
+		f = { ...old, venue: old.venue.id, limit: old.limit ?? '' };
 		byHand = { limit: f.limit !== suggestedLimit(), rate: f.rate !== venue().rate, by: f.by !== rsvpBy(f.start, old.notice) };
 	} else {
 		f = { start: time?.start ?? (day && day !== today() ? day + 'T09:00' : nextHour()), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
@@ -70,7 +70,7 @@ function hints() {
 	const use = (name, text) => btn('use', `Use ${text}`, '', name), limit = suggestedLimit(), v = venue(), by = suggestedBy();
 	const call = v && callDay(f.start, v.notice);
 	return {
-		limit: limit && +f.limit !== limit ? `Suggested: ${use('limit', limit)}` : '',
+		limit: limit && f.limit !== '' && +f.limit !== limit ? `Suggested: ${use('limit', limit)}` : '',
 		rate: v && (f.rate === '' || +f.rate !== v.rate) ? `Usual price: ${use('rate', '$' + v.rate)}` : '',
 		by: (call >= today() ? `Call venue by ${showDay(call)}` : '') + (by && f.by !== by ? use('by', showDay(by)) : '') + (f.by ? btn('byClear', 'No RSVP date') : ''),
 	};
@@ -89,8 +89,9 @@ const timeBoxes = () => f.times.map((t, i) => `<div>${dateBox(String(i), `Time $
 
 function details() {
 	const hint = hints(), hinted = (name, input) => `<div>${input}<div class="hint" id="hint-${name}">${hint[name]}</div></div>`;
-	return `<div class="pair top">${number('courts', 'Courts', f.courts, 'numeric')}${number('hours', 'Hours', f.hours)}
-		${hinted('limit', number('limit', 'Player limit', f.limit, 'numeric'))}${hinted('rate', number('rate', '$ per court hour', f.rate))}</div>
+	return `<div class="pair three">${number('courts', 'Courts', f.courts, 'numeric')}${number('hours', 'Hours', f.hours)}${number('limit', 'Player limit', f.limit, 'numeric', 'placeholder="No limit"')}
+		<div class="hint wide" id="hint-limit">${hint.limit}</div></div>
+		${hinted('rate', number('rate', '$ per court hour', f.rate))}
 		${played() && !f.by ? '' : dateBox('by', 'RSVP by (optional)', f.by, { dateOnly: true, hint: hint.by })}`;
 }
 
@@ -218,7 +219,7 @@ $('form').addEventListener('input', e => {
 		return $('form').querySelector('[name=voting]').focus();
 	}
 	f[name] = value;
-	if (name === 'limit') byHand.limit = value !== '' && +value !== suggestedLimit();
+	if (name === 'limit') byHand.limit = value === '' || +value !== suggestedLimit();
 	if (name === 'rate') byHand.rate = value !== '' && +value !== venue()?.rate;
 	if (name === 'courts') {
 		suggest('limit');

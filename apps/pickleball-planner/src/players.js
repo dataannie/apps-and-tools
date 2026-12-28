@@ -2,7 +2,7 @@ import { Oops } from './http.js';
 import { addMember } from './group.js';
 import { isPast, today } from '../public/dates.js';
 
-const SPOT = "(SELECT COUNT(*) FROM rsvps WHERE session_id = s.id AND status = 'in') < s.player_limit";
+const SPOT = "(SELECT COUNT(*) FROM rsvps WHERE session_id = s.id AND status = 'in') < COALESCE(s.player_limit, 1e9)";
 const WAITING = "EXISTS (SELECT 1 FROM rsvps WHERE session_id = s.id AND status = 'pending')";
 // Dropped out late, and still owes a share
 const OWES = "status <> 'in' AND late = 1 AND released = ''";

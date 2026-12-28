@@ -97,7 +97,8 @@ input[type=radio]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(
 label.tick{font-size:16px}
 form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .stack>h2:not(:first-child){margin-top:8px}
-.pair.top{align-items:start}
+.wide{grid-column:1/-1}
+::placeholder{color:var(--soft);opacity:1}
 .hint button{font-size:14px;font-weight:400;padding:4px 10px;min-height:36px;margin:4px 0;color:var(--court)}
 .hint:empty{display:none}
 #hint-by button{margin-left:8px}

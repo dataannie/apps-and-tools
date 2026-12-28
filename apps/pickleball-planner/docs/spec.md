@@ -29,7 +29,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 
 1. **Propose.** An organiser offers one or more times, or skips voting when the time is already settled.
 2. **Vote.** Players answer Yes or No for each time.
-3. **Lock in.** The organiser picks a time and sets the venue, courts, length, player limit, cost and RSVP-by date. Yes voters become In, in the order they voted, up to the limit.
+3. **Lock in.** The organiser picks a time and sets the venue, courts, length and RSVP-by date, and can set a player limit and cost. Yes voters become In, in the order they voted, up to the limit if there is one.
 4. **RSVP.** Everyone else answers In or Out. Tapping the chosen answer again clears it and frees the spot. Anyone over the limit goes to Pending.
 5. **Adjust.** The organiser adds a court, extends the hours, raises the limit, approves pending players or cancels a court.
 6. **Play.** An organiser can host the session, which draws the rounds and shows everyone their court.
@@ -86,7 +86,7 @@ RSVPs close at the end of the day before the last full weekday to call the venue
 
 ### Player limit and pending
 
-- Each session has its own player limit, which the organiser can set to any number and change at any time. The app suggests 6 per court and updates that as courts change. A limit typed by hand, such as 8 players on 1 court, is kept.
+- Each session has its own player limit, which the organiser can set to any number, change at any time or leave blank. Without one, everyone who joins is In. The app suggests 6 per court and updates that as courts change. A limit typed by hand, such as 8 players on 1 court, is kept.
 - Session length starts at 2 hours, which is also the minimum.
 - Raising the limit moves nobody automatically. The app suggests pending players in the order they joined, and the organiser approves them.
 - When a confirmed player drops out, the app suggests the first pending player. The organiser can approve them or choose someone else.

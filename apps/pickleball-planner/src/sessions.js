@@ -1,9 +1,9 @@
 import { Oops, number } from './http.js';
 import { log } from './players.js';
-import { known } from './venues.js';
+import { blank, known } from './venues.js';
 import { isDate, isTime, oldest, today } from '../public/dates.js';
 
-/* Every session, soonest first. Prices are in dollars here and in cents in the database.
+/* Every session, soonest first. Prices are in dollars here and in cents in the database. No player limit is null.
    Only organisers get the latest changes to each one. */
 export async function sessions(db, organiser) {
 	const { results } = await db.prepare(
@@ -36,7 +36,7 @@ const whole = (value, max) => {
 /* Create a session, or change the one with this id. Returns its id. Whoever creates a session is In.
    With time, the id is a vote's and this locks in that time. The price and notice are kept with the session, so later changes to the venue don't affect it. */
 export async function saveSession(db, who, body) {
-	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = whole(body.limit, 200), rate = number(body.rate, 1000);
+	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = blank(body.limit) ? null : whole(body.limit, 200), rate = number(body.rate, 1000);
 	const status = body.time ? 'vote' : 'on';
 	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND status = ?').bind(String(body.id), status).first() : null;
 	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
@@ -47,7 +47,7 @@ export async function saveSession(db, who, body) {
 	if (!venue) throw new Oops(400, 'Choose a venue');
 	if (courts === null) throw new Oops(400, 'Courts must be 1 to 20');
 	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be 2 to 12');
-	if (limit === null) throw new Oops(400, 'The limit must be 1 to 200');
+	if (limit === null && !blank(body.limit)) throw new Oops(400, 'The limit must be 1 to 200');
 	if (rate === null) throw new Oops(400, 'Add the price per court hour, up to $1000');
 	if (by && (!isDate(by) || (by !== old?.rsvp_by && by < today()))) throw new Oops(400, 'Pick a future RSVP by date');
 	if (by && by > start.slice(0, 10)) throw new Oops(400, "The RSVP date can't be after the session");
@@ -82,10 +82,10 @@ export async function saveSession(db, who, body) {
 	return id;
 }
 
-/* Yes voters are In by the order they voted, up to the limit. The rest are Pending. */
+/* Yes voters are In by the order they voted, up to the limit if there is one. The rest are Pending. */
 const playersFromVotes = (db, time, limit, id, OPEN) => db.prepare(
 	`INSERT INTO rsvps (id, session_id, member_id, status)
-	SELECT lower(hex(randomblob(16))), (SELECT id FROM sessions WHERE ${OPEN}), member_id, CASE WHEN place <= ? THEN 'in' ELSE 'pending' END
+	SELECT lower(hex(randomblob(16))), (SELECT id FROM sessions WHERE ${OPEN}), member_id, CASE WHEN place <= COALESCE(?, 1e9) THEN 'in' ELSE 'pending' END
 	FROM (SELECT v.member_id, ROW_NUMBER() OVER (ORDER BY v.seq) AS place FROM votes v JOIN members m ON m.id = v.member_id AND m.removed = 0
 		WHERE v.option_id = ? AND v.answer = 'yes') WHERE EXISTS (SELECT 1 FROM sessions WHERE ${OPEN}) ORDER BY place`,
 ).bind(id, limit, time, id);

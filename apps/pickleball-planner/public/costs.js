@@ -10,8 +10,8 @@ const owers = s => [...s.players, ...s.late.filter(owes)];
 
 const split = (s, n) => (n ? Math.ceil(total(s) / n / 5) * 5 : 0);
 export const share = s => split(s, owers(s).length);
-/* Until RSVPs close, the price with every spot taken */
-export const quote = s => (s.finalised || closed(s) ? share(s) : split(s, Math.max(s.limit, owers(s).length)));
+/* Until RSVPs close, the price with every spot taken, if there is a player limit */
+export const quote = s => (s.finalised || closed(s) || s.limit === null ? share(s) : split(s, Math.max(s.limit, owers(s).length)));
 
 /* Until RSVPs close, the price with the players so far. Nothing if nobody is in, or it's the same as the full price. */
 export const current = s => (!s.finalised && !closed(s) && share(s) !== quote(s) ? share(s) : 0);

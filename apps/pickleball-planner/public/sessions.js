@@ -4,7 +4,7 @@ import { openForm, removeButton, saveForm, secondTap } from './form.js';
 import { mapLink, money } from './venues.js';
 import { callDay, isPast, showDay, showRange, today } from './dates.js';
 import { closed, current, owes, payers, quote, share, total, unpaid } from './costs.js';
-import { cents, left, plural, spots } from './words.js';
+import { cents, left, plural, spots, turnout } from './words.js';
 import { choices } from './messages.js';
 import { called, ordered, playerLines } from './players.js';
 import { copy, heading, shareButtons } from './share.js';
@@ -33,7 +33,7 @@ const label = s => (s.cancelled ? payLabel(s) || pill('Cancelled') : isPast(s) |
 const unpaidNote = s => (organiser() && s.finalised ? `, ${unpaid(s).length ? `${unpaid(s).length} unpaid` : 'all paid'}` : '');
 function summary(s) {
 	if (s.cancelled) return s.finalised ? `Cancelled${unpaidNote(s)}` : `${plural(s.players.length, 'player')} signed up`;
-	if (!isPast(s)) return `${s.players.length} of ${plural(s.limit, 'player')}${s.pending.length ? `, ${s.pending.length} pending` : ''}`;
+	if (!isPast(s)) return `${turnout(s)}${s.pending.length ? `, ${s.pending.length} pending` : ''}`;
 	return `${attended(s)}, ${plural(s.players.length, 'player')}${unpaidNote(s)}`;
 }
 
@@ -68,7 +68,7 @@ const WHY = { '': 'Owes a share', filled: 'Spot filled', court: 'Court cancelled
 
 function costCard(s) {
 	const past = isPast(s) || s.cancelled, fixed = closed(s) || s.finalised, soFar = current(s), full = `${cents(quote(s))} each${fixed ? '' : ' if full'}`;
-	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : `${s.players.length} of ${plural(s.limit, 'player')}`}</h2><b>${soFar ? `${cents(soFar)} each now` : full}</b></div>
+	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : turnout(s)}</h2><b>${soFar ? `${cents(soFar)} each now` : full}</b></div>
 		<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${s.cancelled ? '' : past ? attended(s) : spots(s)}</span>${s.finalised ? payLabel(s) : fixed ? '<span>Estimate</span>' : soFar ? `<span>${full}</span>` : ''}</div>
 		${organiser() ? `<p class="soft">${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)} = ${cents(total(s))}</p>
 			${fixed ? btn('finalise', s.finalised ? 'Reopen cost' : 'Finalise cost', s.finalised ? '' : 'go') : ''}` : ''}</div>`;
