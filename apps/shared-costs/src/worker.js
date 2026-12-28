@@ -3,6 +3,8 @@ import { Oops, json, readBody } from './http.js';
 import { signedIn } from './auth.js';
 import { createGroup, groupState, join, lookup } from './groups.js';
 import { deleteExpense, saveExpense } from './expenses.js';
+import { listExpenses } from './expenses.js';
+import { listSettled, markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
 import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
 
@@ -47,6 +49,8 @@ const INSIDE = {
 	'POST members/remove': change(body(removeMember)),
 	'POST expenses/save': change(body(saveExpense)),
 	'POST expenses/delete': change(body(deleteExpense)),
+	'POST payments/settle': change(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) })),
+	'POST payments/undo': change(body(undoSettled)),
 };
 
 const has = (table, key) => Object.hasOwn(table, key) && table[key];

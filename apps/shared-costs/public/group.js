@@ -3,11 +3,12 @@ import { api } from './api.js';
 import { go, show } from './app.js';
 import { remember, forget } from './store.js';
 import { tab } from './expenses.js';
+import { tab as owing } from './owing.js';
 
 export const handles = ([page]) => page === 'g';
 
 /* The tabs of a group. Each is { label, draw(state, id) }. */
-const TABS = { expenses: { label: 'Expenses', draw: tab }, members: { label: 'Members', draw: members } };
+const TABS = { expenses: { label: 'Expenses', draw: tab }, balances: { label: 'Balances', draw: owing }, members: { label: 'Members', draw: members } };
 
 let state = null;
 

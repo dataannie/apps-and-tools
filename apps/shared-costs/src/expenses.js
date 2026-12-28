@@ -67,5 +67,5 @@ export async function deleteExpense(db, groupId, who, { id }) {
 }
 
 export const hasExpenses = async (db, memberId) => !!(await db.prepare(
-	'SELECT 1 FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1',
+	'SELECT 1 FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1 UNION SELECT 1 FROM settled WHERE from_member = ?1 OR to_member = ?1',
 ).bind(memberId).first());

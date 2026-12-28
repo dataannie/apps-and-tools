@@ -75,3 +75,6 @@ legend{font-size:14px;color:var(--soft);padding:0;margin-bottom:4px}
 .cur{background:var(--key);border:0;border-radius:999px;padding:8px 14px;font-weight:700;color:var(--ink)}
 .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--ink)}
 .pill.on{background:var(--green);border-color:var(--green);color:#fff}
+.plus{color:var(--green-dark);font-weight:600}
+.minus{color:var(--red);font-weight:600}
+.small.plain{background:var(--key);color:var(--ink)}

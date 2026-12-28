@@ -2,14 +2,15 @@ import { $, toast } from './ui.js';
 import { api } from './api.js';
 import * as home from './home.js';
 import * as expenses from './expenses.js';
+import * as owing from './owing.js';
 import * as group from './group.js';
 
-const SCREENS = [home, expenses, group];
+const SCREENS = [home, expenses, owing, group];
 
 /* Pages are addresses after the #. Each screen file says which it handles and draws it. */
 export async function show() {
 	const parts = location.hash.slice(1).split('/');
-	const screen = SCREENS.find(s => s.handles(parts));
+	const screen = SCREENS.find(s => s.handles?.(parts));
 	try {
 		$('app').innerHTML = (await screen.draw(parts)) ?? '';
 		screen.after?.(parts);

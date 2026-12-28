@@ -56,6 +56,20 @@ export const MIGRATIONS = [
 		// The home amount divided by the amount, for expenses that were converted
 		`ALTER TABLE expenses ADD COLUMN rate REAL`,
 	],
+	[
+		// A payment someone made outside the app and marked as settled
+		`CREATE TABLE settled (
+			id TEXT PRIMARY KEY,
+			group_id TEXT NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+			from_member TEXT NOT NULL REFERENCES members (id),
+			to_member TEXT NOT NULL REFERENCES members (id),
+			currency TEXT NOT NULL,
+			amount INTEGER NOT NULL,
+			created_by TEXT NOT NULL REFERENCES members (id),
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX settled_group ON settled (group_id)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
