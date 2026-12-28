@@ -137,14 +137,16 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - Removing a court during a round sends its players back to resting, with no game counted, unless the court has a score.
 - Everyone sees the round the host has selected. A round drawn by mistake is kept: the host goes back to the round before, then taps "Go to round" when it's time to play the new one. It counts towards games and rests unless it's deleted.
 
-| Skill levels | What the draw does |
+| Even matching | What the draw does |
 | --- | --- |
-| Off | Ignores levels |
-| Even teams | Gives each court two sides of about the same total level |
-| Similar levels | Puts players of about the same level on a court |
+| Off | Ignores skill |
+| Even teams | Gives each court two sides of about the same total strength |
+| Similar skill | Puts players of about the same strength on a court |
 
-- Levels go from 1 to 3, and a player without one counts as 2. They only affect who shares a court, never how many games someone gets.
-- A player's level is remembered for their next session. A visitor's isn't.
+- The host matches by levels or by ranking. Either one only affects who shares a court, never how many games someone gets.
+- Levels go from 1 to 3, and a player without one counts as 2.
+- Ranking puts players in order, strongest first. The players who are In are spread evenly from strongest to weakest, and one without a rank counts as average.
+- A player's level and rank are remembered for their next session. A visitor's aren't. Someone who isn't at a session keeps their place among those who are.
 
 ### Scores and timer
 
@@ -179,7 +181,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any | See courts, My stats, RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
 | Courts (player) | Their own court, partner and opponents, or that they are resting. The round the host has selected and every earlier one below, newest first, with their row highlighted. It checks for changes every 10 seconds | Add and change scores for their own games, Full screen. Everything else is view only |
-| Host: Players | Each player from A-Z, with their level if levels are on | Add, rename, remove, In or out, levels, first names only |
+| Host: Players | Each player from A-Z, with their level or rank if even matching is on | Add, rename, remove, In or out, even matching, levels, rank players, first names only |
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. The host's own court, if they are playing. The current round and the last one, then every round, which can be filtered by player | New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
@@ -197,7 +199,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
-- A row of options, such as skill levels, has buttons of equal width that fill the row.
+- A row of options, such as even matching, has buttons of equal width that fill the row.
 - Main buttons are at least 44px tall. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
 - Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the player code, and to everyone in Add other players. Names already in the session show as already signed up.
@@ -254,7 +256,7 @@ Picking a name is not proof of identity, so a player could change someone else's
 - Votes and RSVPs
 - Venue names, addresses, prices and cancellation notice
 - Session times, court costs, late dropouts, waivers and paid ticks
-- Hosted rounds, scores, visitor names and skill levels
+- Hosted rounds, scores, visitor names, skill levels and ranks
 
 **Never stored**
 
@@ -269,7 +271,7 @@ Picking a name is not proof of identity, so a player could change someone else's
 - Repeated wrong codes are slowed down, counted for each home or mobile network.
 - Removing an organiser, or taking the role away from one, sets a new organiser code in the same step.
 - The page asks search engines not to list it, and uses no ads or tracking.
-- Skill levels are sent to organisers' phones only.
+- Skill levels and ranks are sent to organisers' phones only.
 - Sessions and their rounds are deleted 6 months after they are played.
 - Venues should be public courts, not private homes.
 
