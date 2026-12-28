@@ -15,6 +15,16 @@ export const GAMES = 'Games (by order of play)';
 export const result = score => (score ? `<b class="nowrap">${score.map(Number).join('–')}</b>` : '<span class="hint nowrap">No score</span>');
 export const tile = (n, text) => `<div><dt>${text}</dt><dd>${n}</dd></div>`;
 
+/* A card that opens and closes by its heading. The phone remembers each one, and open is how it starts. */
+const kept = () => JSON.parse(localStorage.getItem('stats-open') ?? '{}');
+export const section = (id, name, body, { open = false, look = '' } = {}) =>
+	`<details class="card ${look}" data-section="${id}" ${kept()[id] ?? open ? 'open' : ''}><summary><h2>${name}</h2></summary><div class="stack">${body}</div></details>`;
+// The page can be drawn again before a toggle event arrives, so go by the tap
+document.addEventListener('click', e => {
+	const box = e.target.closest('summary')?.parentElement, id = box?.dataset.section;
+	if (id) localStorage.setItem('stats-open', JSON.stringify({ ...kept(), [id]: !box.open }));
+});
+
 /* A table whose headings sort it. columns has each one's heading, and cells how to show the ones that aren't plain numbers. */
 export function table(id, columns, rows, cells = {}) {
 	const { key, down } = sort[id], list = Object.entries(columns);

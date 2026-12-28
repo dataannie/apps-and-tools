@@ -163,6 +163,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 
 - Everyone can see their own stats, and only organisers can see the group's. The server sends a player nothing from sessions or games they weren't in.
 - Stats cover every hosted session that has a round, or one the person picks. My stats covers the sessions they had a round in.
+- Each section opens and closes by its heading, and the phone remembers which are open. The first one starts open.
 - One session lists its games in the order they were played, with or without a score. In the group's stats, the winners come first.
 - Results only count games with a score. Win rate is wins divided by games, and a tie counts as half a win.
 - A session has a My stats button under See courts for anyone who had a round in it.

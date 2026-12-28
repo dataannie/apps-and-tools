@@ -4,7 +4,7 @@ import { title } from './host.js';
 import { ranked, sortedBy } from './ranks.js';
 import { myStatsScreen } from './my-stats.js';
 import { winner } from './scores.js';
-import { GAMES, option, record, result, signed, table, tile } from './stats-table.js';
+import { GAMES, option, record, result, section, signed, table, tile } from './stats-table.js';
 
 /* The Stats tab. by is what the rankings go by, and one is the player whose pairings show. */
 let by = 'adjusted', one = '';
@@ -48,10 +48,10 @@ function everyoneScreen() {
 	const count = o => Object.keys(o).length;
 	return `<span class="arrow"><select id="stats-session" aria-label="Stats for">${option('', 'All sessions', app.statsFor)}${hosted.map(h => option(h.id, title(h), app.statsFor)).join('')}</select></span>
 		<dl class="tiles">${app.statsFor ? '' : tile(sessions, 'Sessions')}${tile(players.length, 'Players')}${tile(rounds, 'Rounds')}${tile(games, 'Games')}${tile(scored, 'Scored')}${app.statsFor ? tile(Math.max(...played) - Math.min(...played), 'Games spread') : ''}</dl>
-		${app.statsFor && list.length ? `<div class="card"><h2>${GAMES}</h2><ul class="played">${list.map(gameRow).join('')}</ul></div>` : ''}
-		${players.length ? `<div class="card"><h2>Rankings</h2>${rankings(players)}</div>
-		<div class="card"><h2>Games and rests</h2>${table('games', COLUMNS.games, players.map(p => ({ ...p, partners: count(p.partners), opponents: count(p.opponents) })))}</div>
-		<div class="card"><h2>Pairings</h2>${pairs(players)}</div>` : '<div class="card"><h2>No named players</h2><p class="soft">Pick a session to see its players</p></div>'}`;
+		${app.statsFor && list.length ? section('games', GAMES, `<ul class="played">${list.map(gameRow).join('')}</ul>`, { open: true }) : ''}
+		${players.length ? `${section('rankings', 'Rankings', rankings(players), { open: !app.statsFor })}
+		${section('rests', 'Games and rests', table('games', COLUMNS.games, players.map(p => ({ ...p, partners: count(p.partners), opponents: count(p.opponents) }))))}
+		${section('pairs', 'Pairings', pairs(players))}` : '<div class="card"><h2>No named players</h2><p class="soft">Pick a session to see its players</p></div>'}`;
 }
 
 /* Players only see their own */

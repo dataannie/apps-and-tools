@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 
 // The little of a browser that the Stats tab needs
 globalThis.window = globalThis;
-globalThis.document = { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
-globalThis.localStorage = { getItem: () => null, setItem() {} };
+const taps = [], saved = new Map();
+globalThis.document = { addEventListener: (type, fn) => type === 'click' && taps.push(fn), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+globalThis.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
 globalThis.addEventListener = () => {};
 // The host's timers would keep the test running
 globalThis.setInterval = () => {};
@@ -28,6 +29,7 @@ const picked = () => /<option value="([^"]*)"[^>]* selected/.exec(statsScreen())
 
 test.beforeEach(() => {
 	asked = [];
+	saved.clear();
 	Object.assign(app, { S: base, tab: 'sessions', open: 'a', statsOf: 'mine', statsFor: '' });
 });
 
@@ -67,4 +69,19 @@ test("a game without a score is listed in My stats but isn't in the results", ()
 	Object.assign(app, { S: { ...base, stats: { mine: [{ id: 'a', rests: 0, games }] } }, statsFor: 'a' });
 	assert.deepEqual(rows(), ['W Against P3 11–7', '– Against P3 No score']);
 	assert.match(statsScreen(), /Games<\/dt><dd>2<.*Won–lost<\/dt><dd>1–0</);
+});
+
+/* Which sections are open, by their headings */
+const open = () => [...statsScreen().matchAll(/<details[^>]* open><summary><h2>([^<]*)/g)].map(m => m[1]);
+const tap = (section, isOpen) => taps.forEach(fn => fn({ target: { closest: what => (what === 'summary' ? { parentElement: { dataset: { section }, open: isOpen } } : null) } }));
+
+test('only the first section starts open, and the phone remembers what was tapped', async () => {
+	Object.assign(app, { tab: 'stats', statsOf: 'mine', statsFor: 'a' });
+	app.S = { ...base, stats: { mine: [{ id: 'a', rests: 0, games: [game] }] } };
+	assert.deepEqual(open(), ['Games (by order of play)']);
+	tap('my-people', false);
+	tap('my-games', true);
+	assert.deepEqual(open(), ['Partners and opponents']);
+	await actions.statsOf('everyone');
+	assert.deepEqual(open(), ['Games (by order of play)']);
 });
