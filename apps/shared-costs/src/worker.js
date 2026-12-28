@@ -1,0 +1,63 @@
+import { migrate } from './schema.js';
+import { Oops, json, readBody } from './http.js';
+import { signedIn } from './auth.js';
+import { createGroup, groupState, join, lookup } from './groups.js';
+
+/* Databases this copy of the server has already brought up to date */
+const ready = new WeakMap();
+
+function prepare(db) {
+	if (!ready.has(db)) {
+		const run = migrate(db);
+		ready.set(db, run);
+		run.catch(() => ready.delete(db));
+	}
+	return ready.get(db);
+}
+
+/* Routes that need no sign-in */
+const OPEN = {
+	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live' }),
+	'POST /api/groups/create': async ({ db, request }) => json(await createGroup(db, await readBody(request))),
+	'POST /api/groups/lookup': async ({ db, request }) => json(await lookup(db, request, await readBody(request))),
+	'POST /api/groups/join': async ({ db, request }) => json(await join(db, request, await readBody(request))),
+};
+
+/* A change any member can make, then the group as it now stands */
+const change = run => async ctx => {
+	await run(ctx);
+	// The change can affect the person making it, such as a new name
+	return json(await groupState(ctx.db, ctx.groupId, await signedIn(ctx.db, ctx.request, ctx.groupId)));
+};
+const body = run => ctx => ctx.read().then(b => run(ctx.db, ctx.groupId, ctx.who, b));
+
+/* Routes inside a group, at /api/g/<group id>/<name> */
+const INSIDE = {
+	'GET state': async ({ db, groupId, who }) => json(await groupState(db, groupId, who)),
+};
+
+const has = (table, key) => Object.hasOwn(table, key) && table[key];
+
+export default {
+	async fetch(request, env) {
+		const { pathname, origin } = new URL(request.url);
+		if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+		try {
+			// Only this app's own pages can make changes
+			if (request.method !== 'GET' && request.headers.get('Origin') !== origin) throw new Oops(403, 'Not allowed');
+			const open = has(OPEN, `${request.method} ${pathname}`);
+			const inside = pathname.match(/^\/api\/g\/([\w-]+)\/(.+)$/);
+			const route = open || (inside && has(INSIDE, `${request.method} ${inside[2]}`));
+			if (!route) throw new Oops(404, 'Not found');
+			await prepare(env.DB);
+			if (open) return await open({ db: env.DB, env, request });
+			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
+			ctx.who = await signedIn(env.DB, request, ctx.groupId);
+			return await route(ctx);
+		} catch (err) {
+			if (err instanceof Oops) return json({ error: err.message }, err.status);
+			console.error(err);
+			return json({ error: 'Something went wrong' }, 500);
+		}
+	},
+};
