@@ -37,7 +37,7 @@ Light and dark both use one ink, one soft surface tint and a bright page.
 
 - Cards have no border. A list inside a card uses thin dividers.
 - Each screen has one filled button. Everything else is a soft tint or a plain text button.
-- Sections that can be long (Summary, Your payments, Others, each day in the Timeline) are collapsible. Balances sections start open and Timeline days start closed.
+- Sections that can be long (Summary, Your payments, Others, each day in the Timeline) are collapsible. They all start open.
 
 ## Money
 
