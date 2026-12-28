@@ -85,14 +85,14 @@ const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label
 
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived' };
 const RANK = { active: 0, ready: 1, settled: 2, archived: 3 };
-let homeFilter = 'all', homeStates = [];
+let homeFilter = 'all', homeStates = [], DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeScreen() {
 	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
 	const chips = ['all', ...Object.keys(STATUS)].map(k => act('filter', k === 'all' ? 'All' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
 		${chips && homeStates.length ? `<div class="chips" role="group" aria-label="Filter">${chips}</div>` : ''}
-		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>`}</div>
+		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>${!homeStates.length && DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`}</div>
 		<div class="duo"><a class="ghost" href="#new">New group</a><a class="ghost" href="#join">Join with code</a></div></main>`;
 }
 
@@ -416,7 +416,7 @@ const ACTIONS = {
 	profile: async () => {
 		let n = myName() || S?.me.name || '';
 		if (!n && groups()[0]) n = await api(`g/${groups()[0].id}/state`).then(st => st.me.name, () => '');
-		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(n)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}`);
+		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(n)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}${DEMO ? `<div class="stack"><h3>Sample groups</h3>${act('demo-reset', 'Start again', 'ghost wide')}<p class="dim small">Replaces the groups on this phone.</p></div>` : ''}`);
 	},
 
 
@@ -424,6 +424,8 @@ const ACTIONS = {
 
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
+	demo: () => loadDemo(false),
+	'demo-reset': () => loadDemo(true),
 	copy: async () => { try { await navigator.clipboard.writeText(`${S.group.code}`); toast('Code copied'); } catch { toast(`Code: ${S.group.code}`); } },
 	member: id => {
 		const m = S.members.find(x => x.id === id), org = S.me.organiser;
@@ -439,6 +441,17 @@ const ACTIONS = {
 
 const padPaint = () => { $('#padv').textContent = symText(pad.cur, pad.entry); $('#pgo').disabled = !(settleOf(pad.entry) > 0); };
 let pending = null, asked = null;
+/* Test version only: each visitor gets their own copy of the sample groups */
+async function loadDemo(again) {
+	const r = await api('demo/start', { me: myName() });
+	if (again) for (const g of groups()) forget(g.id);
+	for (const g of r.groups) remember(g.id, g.token, g.name, g.emoji);
+	if (!myName()) saveName(r.me);
+	S = null;
+	sheet();
+	go('');
+	show();
+}
 /* The name is asked once, the first time it is needed */
 const askName = next => {
 	asked = next;
@@ -539,5 +552,9 @@ document.addEventListener('beforeinput', e => {
 	if (isText(e.target) && (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph')) { e.preventDefault(); enter(e.target); }
 });
 addEventListener('hashchange', show);
-api('config').then(c => { $('#test').hidden = !c.test; }, () => {});
+try {
+	const c = await api('config');
+	$('#test').hidden = !c.test;
+	DEMO = !!c.demo;
+} catch {}
 show();

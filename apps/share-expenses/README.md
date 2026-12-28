@@ -70,6 +70,18 @@ The app runs on Cloudflare's free plan, with one database for real data and one 
 
 The page shows "Test version" at the top on a test link. The database tables are created and updated on the first request, so there are no migrations to run by hand.
 
+### Sample data
+
+A test link can load sample groups, so someone can click around without making their own. On a phone with no groups, the home page has **Try with sample groups**. Settings has **Start again**, which replaces the groups on that phone with a fresh copy.
+
+- Each visitor gets their own copy, so changes don't show to anyone else.
+- The groups cover every status, several currencies kept and converted, uneven splits, people left out, every category, payments made and payments still owing, and someone still adding expenses.
+- Everything is dated before today, counted back from when the copy is made.
+- Copies older than a week are removed the next time someone loads one.
+- The live app can't load sample data. The server only allows it when `APP_ENV` is `test`, which is the value test links get from `wrangler.jsonc`.
+
+To try it locally, run `npx wrangler dev --var APP_ENV:test`.
+
 ### Set up Cloudflare
 
 1. In [D1](https://dash.cloudflare.com/?to=/:account/workers/d1), create the databases `share-expenses` and `share-expenses-test`.
