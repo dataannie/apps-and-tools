@@ -110,6 +110,17 @@ function bar(tab) {
 }
 const ro = () => S.status === 'archived';
 
+const first = list => list.map(m => (m.id === S.me.id ? 'you' : m.name)).join(', ');
+function statusCard() {
+	const waiting = S.members.filter(m => !S.done.includes(m.id)), iDone = S.done.includes(S.me.id);
+	let detail = '', button = '';
+	if (S.status === 'archived') { detail = 'Read-only.'; button = S.me.organiser ? act('archive', 'Unarchive', 'ghost sm') : ''; }
+	else if (!S.expenses.length) detail = 'No expenses yet.';
+	else if (S.status === 'active') { detail = `Waiting on ${first(waiting)}.`; button = iDone ? act('done', 'Undo', 'ghost sm') : act('done', 'I&rsquo;m done adding', 'primary sm'); }
+	else { detail = S.status === 'ready' ? 'Everyone has added their expenses.' : 'Nothing left to pay.'; button = act('done', 'Undo', 'ghost sm'); }
+	return `<div class="card status-card"><div class="srow"><div class="sinfo"><b class="sword st-${S.status}">${STATUS[S.status]}</b><span class="dim small">${detail}</span></div>${button}</div></div>`;
+}
+
 const mineLine = () => {
 	const parts = net(S.me.id);
 	if (!parts.length) return '<span class="dim">You&rsquo;re even</span>';
@@ -125,7 +136,7 @@ function balancesTab() {
 	const list = (items, title) => (items.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div>` : '');
 	const done = S.settled.length ? `<details class="more" open><summary>Paid (${S.settled.length})</summary>${S.settled.map(p => `<div class="pay done"><div class="route"><span><b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b></span><strong class="due">${money(p.amount, p.currency)}</strong></div>${(S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : ''}</div>`).join('')}</details>` : '';
 	const body = all.length ? list(mine, '') + list(others, mine.length ? 'Others' : '') : !S.expenses.length ? '' : `<div class="settled"><span class="tick">${icon('check')}</span><b>All settled</b><span class="dim">Nobody owes anything.</span></div>`;
-	return `<section>${''}${body}${done}</section>`;
+	return `<section>${statusCard()}${body}${done}</section>`;
 }
 
 function timelineTab() {
@@ -155,7 +166,7 @@ function infoScreen() {
 		${org ? `<form data-form="addmember" class="inline-form"><input name="name" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
 		<h3>Invite</h3>${`<div class="card code"><span>${esc(g.code)}</span>${act('copy', 'Copy', 'ghost sm')}</div>`}
 		<h3>Currencies</h3><div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>${org ? act('currencies', 'Change currencies', 'ghost sm mt') : ''}
-		${''}${act('leave', 'Leave group', 'danger wide')}</main>`;
+		${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${act('leave', 'Leave group', 'danger wide')}</main>`;
 }
 
 
@@ -381,6 +392,10 @@ const ACTIONS = {
 	close: () => sheet(),
 
 
+	done: async () => { S = await api(`g/${gid()}/status/done`, { done: !S.done.includes(S.me.id) }); show(); },
+	archive: async () => { S = await api(`g/${gid()}/status/archive`, { archived: !ro() }); show(); },
+
+
 	info: () => go(`g/${gid()}/info`),
 
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
@@ -478,13 +493,7 @@ for (const type of ['input', 'change']) {
 }
 /* The arrow or tick on a phone keyboard does the screen's main action. Some keyboards send no normal Enter key, so check the key code and the line-break input as well. */
 const isText = el => el?.tagName === 'INPUT' && !['checkbox', 'radio', 'date', 'button', 'submit'].includes(el.type);
-let lastEnter = 0;
-const enter = el => {
-	const form = el.closest('form');
-	if (!form || Date.now() - lastEnter < 100) return;
-	lastEnter = Date.now();
-	form.requestSubmit();
-};
+const enter = el => el.closest('form')?.requestSubmit();
 document.addEventListener('keydown', e => {
 	if (!isText(e.target) || e.isComposing && e.keyCode !== 13) return;
 	if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); enter(e.target); }

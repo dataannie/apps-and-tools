@@ -169,11 +169,16 @@ dialog .keys{margin-top:8px}
 .hd.home h1{font-size:24px;text-align:left}
 .hd .title{margin:0 auto}
 
-
+.status{display:inline-flex;align-items:center;font-size:14px;font-weight:600;border-radius:999px;padding:3px 11px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.st-active{--c:var(--s-active)}.st-ready{--c:var(--s-ready)}.st-settled{--c:var(--s-settled)}.st-archived{--c:var(--s-archived)}
+.sword{font-size:18px;font-weight:700;color:var(--c)}
+.sinfo{display:flex;flex-direction:column;gap:2px;min-width:0}
 .plain{display:contents}
 .invite{display:flex;flex-direction:column;gap:10px;padding:12px 14px}.link{font-size:15px;overflow-wrap:anywhere;color:var(--dim)}
 
-
+.row-card .status{flex:none}
+.status-card{padding:12px 14px;margin-bottom:6px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .namerow{display:flex;gap:12px;align-items:flex-end}.namerow .grow{flex:1;min-width:0}
 .iconfield{display:flex;flex-direction:column;gap:6px;width:76px;flex:none}.iconfield .lbl{color:var(--dim);font-size:14px}
 .emoji{width:76px;height:52px;text-align:center;font-size:28px;padding:0 4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);caret-color:transparent}
