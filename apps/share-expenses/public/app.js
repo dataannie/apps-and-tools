@@ -55,7 +55,16 @@ const NAMEKEY = 'share-expenses-name';
 const myName = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch { return ''; } };
 const saveName = n => { try { localStorage.setItem(NAMEKEY, n); } catch {} };
 
-const themePicker = () => '';
+
+
+/* ---------- theme: follows the phone unless set ---------- */
+const THEMEKEY = 'share-expenses-theme';
+const themeNow = () => { try { return localStorage.getItem(THEMEKEY) || 'system'; } catch { return 'system'; } };
+const setTheme = t => {
+	try { t === 'system' ? localStorage.removeItem(THEMEKEY) : localStorage.setItem(THEMEKEY, t); } catch {}
+	t === 'system' ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = t);
+};
+const themePicker = () => `<div class="stack"><h3>Theme</h3><div class="seg" role="radiogroup" aria-label="Theme">${['system', 'light', 'dark'].map(t => `<button type="button" role="radio" aria-checked="${themeNow() === t}" data-a="theme" data-i="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>`;
 
 
 /* ---------- state ---------- */
@@ -410,6 +419,8 @@ const ACTIONS = {
 		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(n)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}`);
 	},
 
+
+	theme: t => { setTheme(t); document.querySelectorAll('[data-a=theme]').forEach(b => b.setAttribute('aria-checked', b.dataset.i === t)); },
 
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },

@@ -13,7 +13,8 @@
 
 Anyone can create a group and share its code. People join with the code and pick their name from the list. There are no accounts. The app follows the phone's light or dark setting.
 
-- **Your name.** The app asks for your name once, the first time you create a group. It is kept on the phone.
+- **Your name.** The app asks for your name once, the first time you create a group. It is kept on the phone. Change it from the cog at the top right. That renames you in every group you've joined, unless a group already has someone with that name.
+- **Theme.** The cog also sets System, Light or Dark. It is remembered on the phone.
 - **Groups.** Creating a group takes a name, an icon and a main currency. The icon is any emoji, typed or picked from the phone's emoji keyboard. You become the group's organiser.
 - **Currencies.** Pick the other currencies members can use. An organiser can change them later, except one that an expense already uses.
 - **Group link.** Every group has its own link that can't be guessed. **Share link** and **Copy link** are in the group details. Opening it takes a member to the group, and anyone else to the join step. The code still works too.
