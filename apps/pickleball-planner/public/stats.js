@@ -55,12 +55,13 @@ export function statsScreen() {
 
 export const actions = {
 	statsOf: async id => {
-		const { statsOf, statsFor } = app;
+		const { statsOf } = app;
 		if (id === statsOf) return;
 		app.statsOf = id;
-		// The other side may not have this session
-		app.statsFor = '';
-		if (!(await send(dataFor('stats')))) return Object.assign(app, { statsOf, statsFor });
+		if (!(await send(dataFor('stats')))) {
+			app.statsOf = statsOf;
+			return;
+		}
 		app.render();
 	},
 	statsBy: id => {

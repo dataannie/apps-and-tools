@@ -25,14 +25,15 @@ function gameRow(game) {
 	return `<li><span class="rank ${look}" role="img" aria-label="${word}">${letter}</span><span class="grow">${game.partners.length ? `With ${names(game.partners)}<br><span class="hint">${against}</span>` : against}</span><b class="nowrap">${game.score.map(Number).join('–')}</b></li>`;
 }
 
-function peopleCard(games) {
-	const rows = perPerson(games, side).filter(p => app.statsFor || !p.unnamed), ties = rows.some(p => p.tied);
+function peopleCard(games, one) {
+	const rows = perPerson(games, side).filter(p => one || !p.unnamed), ties = rows.some(p => p.tied);
 	const columns = { name: 'Player', games: 'Games', won: heading(ties), points: '+/−' }, cells = { won: p => record(p, ties), points: p => signed(p.points) };
 	return `<div class="card roomy"><h2>Partners and opponents</h2>
 		<div class="switch" role="group" aria-label="Show">${Object.entries(SIDES).map(([id, name]) => `<button type="button" data-a="statsSide" data-i="${id}" class="${side === id ? 'on' : ''}" aria-pressed="${side === id}">${name}</button>`).join('')}</div>
 		${rows.length ? table('people', columns, rows, cells) : `<p class="soft">No ${side} yet</p>`}</div>`;
 }
 
+/* Shows all sessions if this person didn't play in the one picked. It stays picked, so Everyone still opens on it. */
 export function myStatsScreen() {
 	const mine = [...app.S.stats.mine].reverse(), one = mine.find(s => s.id === app.statsFor);
 	if (!mine.length) return '<div class="card"><h2>No stats yet</h2><p class="soft">Play in a hosted session to see them</p></div>';
@@ -40,7 +41,7 @@ export function myStatsScreen() {
 	return `<span class="arrow"><select id="my-session" aria-label="Stats for">${option('', 'All sessions', one?.id ?? '')}${mine.map(s => option(s.id, name(s), one?.id)).join('')}</select></span>
 		<dl class="tiles fit">${one ? '' : tile(mine.length, 'Sessions')}${tile(record(t), t.tied ? 'Won–lost–tied' : 'Won–lost')}${tile(t.games ? `${Math.round(100 * rate(t))}%` : '–', 'Win rate')}${tile(points(t.points), 'Points')}${one ? tile(one.rests, 'Rests') : ''}</dl>
 		${one ? `<div class="card"><h2>Games</h2>${games.length ? `<ul class="tall">${games.map(gameRow).join('')}</ul>` : '<p class="soft">No scores yet</p>'}</div>` : sessionsCard(mine.map(s => ({ id: s.id, name: name(s), ...totals(s.games) })))}
-		${games.length ? peopleCard(games) : ''}`;
+		${games.length ? peopleCard(games, one) : ''}`;
 }
 
 export const actions = {
