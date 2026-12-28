@@ -65,11 +65,12 @@ function follow() {
 	if (past) form.scrollTop += Math.max(-12, Math.min(12, past / 4));
 	li.style.transform = '';
 	const middle = el => el.offsetTop + el.offsetHeight / 2, list = li.parentElement, half = li.offsetHeight / 2;
-	const at = Math.max(half, Math.min(list.offsetHeight - half, y - grab - list.getBoundingClientRect().top + half));
+	const at = y - grab - list.getBoundingClientRect().top + half;
 	// The other rows move, since taking this one off the page would let go of it
 	for (let up = li.previousElementSibling; up && at < middle(up); up = li.previousElementSibling) li.after(up);
 	for (let down = li.nextElementSibling; down && at > middle(down); down = li.nextElementSibling) li.before(down);
-	li.style.transform = `translateY(${at - middle(li)}px)`;
+	// It stays inside the list, or the form would keep growing
+	li.style.transform = `translateY(${Math.max(half, Math.min(list.offsetHeight - half, at)) - middle(li)}px)`;
 	drag.frame = requestAnimationFrame(follow);
 }
 function drop(save) {
