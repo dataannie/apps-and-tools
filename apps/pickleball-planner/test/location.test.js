@@ -16,12 +16,12 @@ const { openPage } = await import('../public/sessions.js');
 const venue = { id: 'v', name: 'Smith & Co Hall', address: '1 Sample St, Brisbane QLD' };
 const session = { id: 's', start: '2030-01-05T09:00', hours: 2, courts: 1, limit: 4, rate: 25, by: '', notice: null, venue, players: [], pending: [], out: [], late: [], paid: [], changes: [], finalised: false, cancelled: false, reason: '' };
 const vote = { id: 'v1', venue, voted: 0, times: [{ id: 't', start: '2030-01-05T09:00', yes: [], mine: '' }] };
-const page = open => {
-	app.S = { role: 'player', me: { id: 'a', name: 'Jo' }, sessions: [session], votes: [vote, { ...vote, id: 'v2', venue: null }], venues: [], hosted: [] };
+const page = (open, change = {}, role = 'player') => {
+	app.S = { role, me: { id: 'a', name: 'Jo' }, sessions: [{ ...session, ...change }], votes: [vote, { ...vote, id: 'v2', venue: null }], venues: [], hosted: [] };
 	app.open = open;
 	return openPage();
 };
-const card = html => html.match(/<a class="location"[^]*?<\/a>/)?.[0];
+const card = html => html.match(/<a class="at"[^]*?<\/a>/)?.[0];
 
 test('a session and a vote show the same location card, which opens the map', () => {
 	const found = card(page('s'));
@@ -34,4 +34,12 @@ test('a vote without a venue says so', () => {
 	const html = page('v2');
 	assert.equal(card(html), undefined);
 	assert.match(html, /Venue not decided/);
+});
+
+test('the card shows the courts booked, and organisers see when to call the venue', () => {
+	assert.match(page('s'), /<b>2 hours, 1 court booked<\/b><\/p>/);
+	assert.match(page('s', { hours: 1, courts: 2, notice: 24 }, 'organiser'), /<b>1 hour, 2 courts booked<\/b><br>Call venue by Thu 3 Jan to cancel a court/);
+	assert.doesNotMatch(page('s', { notice: 24 }), /Call venue/);
+	assert.match(page('s', { cancelled: true }), /<b>2 hours, 1 court<\/b>/);
+	assert.doesNotMatch(page('v1'), /booked/);
 });
