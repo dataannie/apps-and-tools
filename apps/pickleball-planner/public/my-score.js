@@ -42,7 +42,7 @@ function show() {
 	const court = s.courts.find(c => c.id === at.court) ?? { number: '?' }, fixed = losingScore(s, top);
 	const step = other ? `<div class="winner"><span class="label">${won === 'tie' ? 'Both teams' : "Winners' score"}</span>${btn('myTop', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('myTop', '+', '', 1, 'One more')}</div>` : '';
 	const heading = `<div class="heading"><p><b>${won === 'tie' ? 'What was the score?' : 'By how much?'}</b></p>${other ? '' : btn('myOther', 'Different score', 'link')}</div>${step}`;
-	const picks = won !== 'tie' ? pad('Score', fixed ?? top - 1, fixed ?? 0, p => `${top}-${p}`) : other ? '' : pad('Score', s.target, 0, p => `${p}-${p}`);
+	const picks = won !== 'tie' ? pad('Score', top - 1, fixed ?? 0, p => `${top}-${p}`) : other ? '' : pad('Score', s.target, 0, p => `${p}-${p}`);
 	openForm('myScore', `${esc(courtName(court))}, round ${at.round + 1}${at.i || m.games.length > 1 ? `, game ${at.i + 1}` : ''}`, `<div class="ends"><p>${us}<br><span class="soft">against</span> ${them}</p>${m.a.length === 2 ? btn('myPartners', 'Switch partners', 'small-btn') : ''}</div>
 		<p><b>Who won?</b></p><div class="won-by">${choice('myWon', 'me', 'I won', won === 'me')}${choice('myWon', 'them', 'I lost', won === 'them')}${choice('myWon', 'tie', 'Tie', won === 'tie')}</div>
 		${won ? heading + picks : ''}`, ready() ? `Save ${won === 'tie' ? low : top}-${low}` : 'Save');

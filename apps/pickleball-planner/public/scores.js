@@ -6,11 +6,12 @@ export const MOST_POINTS = 99, MOST_GAMES = 5;
 export const winBy = s => s.winBy || (s.target >= 21 ? 1 : 2);
 /* The winning side: 'a', 'b', or '' for a tie */
 export const winner = ({ score: [a, b] }) => (a === b ? '' : a > b ? 'a' : 'b');
-/* Going past the target means a game ran on until someone led by enough, so 12 in a game to 11 is 12-10.
+/* Going past the target means a game ran on until someone led by enough, so 12 in a game to 11 is usually 12-10.
+   It's also the lowest the other side can have, as a game that stops early can be closer, such as 12-11.
    Null while any lower score is possible. */
 export const losingScore = (s, points) => (points > s.target ? Math.max(0, points - winBy(s)) : null);
 
-/* The other side's score once the winners have points: what it has to be, or low if that still fits */
+/* The other side's score once the winners have points: the usual one past the target, or low if that still fits */
 export const loserKeeps = (s, points, low) => losingScore(s, points) ?? (low !== null && low < points ? low : null);
 /* Whether two copies of a game have the same teams and score */
 export const sameGame = (x, y) => JSON.stringify([x?.a, x?.b, x?.score]) === JSON.stringify([y?.a, y?.b, y?.score]);
