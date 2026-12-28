@@ -158,13 +158,13 @@ function timelineTab() {
 	}).join('')}</section>`;
 }
 
-
+const linkOf = g => `${location.host}/#g/${g.id}`;
 function infoScreen() {
 	const org = S.me.organiser && !ro(), g = S.group;
 	return `<main class="screen">${head(backTo(`#g/${g.id}`), 'Group', cog())}
 		<h3>Members</h3><div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
 		${org ? `<form data-form="addmember" class="inline-form"><input name="name" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
-		<h3>Invite</h3>${`<div class="card code"><span>${esc(g.code)}</span>${act('copy', 'Copy', 'ghost sm')}</div>`}
+		<h3>Invite</h3>${`<div class="card invite"><p class="link">${esc(linkOf(g))}</p><div class="duo">${act('share', 'Share link', 'primary')}${act('copylink', 'Copy link', 'ghost')}</div><p class="dim small">Or the code <b>${esc(g.code)}</b> ${act('copy', 'Copy', 'ghost sm')}</p></div>`}
 		<h3>Currencies</h3><div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>${org ? act('currencies', 'Change currencies', 'ghost sm mt') : ''}
 		${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${act('leave', 'Leave group', 'danger wide')}</main>`;
 }
@@ -280,7 +280,7 @@ async function show() {
 	try {
 		let html = '', after;
 		if (p[0] === 'new') html = createScreen();
-		
+		else if (p[0] === 'j') { const r = await api('groups/lookup', { group: p[1] }); pending = { ...r, ref: { group: p[1] } }; html = namesScreen(r); }
 		else if (p[0] === 'join') html = joinScreen();
 		else if (p[0] === 'g') {
 			if (!S || S.group.id !== p[1] || p[2] !== 'add') S = await api(`g/${p[1]}/state`);
@@ -306,7 +306,7 @@ async function show() {
 		after?.();
 		scrollTo(0, 0);
 	} catch (err) {
-		
+		if (err.status === 401 && p[0] === 'g' && !groups().some(g => g.id === p[1])) return go(`j/${p[1]}`);
 		if (err.status === 401) return go('');
 		if (p[0] === 'j') { toast(err.message); return go(''); }
 		toast(err.message);
@@ -397,6 +397,9 @@ const ACTIONS = {
 	done: async () => { S = await api(`g/${gid()}/status/done`, { done: !S.done.includes(S.me.id) }); show(); },
 	archive: async () => { S = await api(`g/${gid()}/status/archive`, { archived: !ro() }); show(); },
 
+
+	share: async () => { const url = `${location.origin}/#g/${S.group.id}`; try { if (navigator.share) return await navigator.share({ title: S.group.name, url }); } catch { return; } return ACTIONS.copylink(); },
+	copylink: async () => { try { await navigator.clipboard.writeText(`${location.origin}/#g/${S.group.id}`); toast('Link copied'); } catch { toast(`Link: ${linkOf(S.group)}`); } },
 
 	info: () => go(`g/${gid()}/info`),
 

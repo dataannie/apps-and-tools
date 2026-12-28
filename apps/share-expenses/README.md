@@ -16,7 +16,8 @@ Anyone can create a group and share its code. People join with the code and pick
 - **Your name.** The app asks for your name once, the first time you create a group. It is kept on the phone.
 - **Groups.** Creating a group takes a name, an icon and a main currency. The icon is any emoji, typed or picked from the phone's emoji keyboard. You become the group's organiser.
 - **Currencies.** Pick the other currencies members can use. An organiser can change them later, except one that an expense already uses.
-- **Joining.** Enter the code, then pick your name. If you aren't listed, add it.
+- **Group link.** Every group has its own link that can't be guessed. **Share link** and **Copy link** are in the group details. Opening it takes a member to the group, and anyone else to the join step. The code still works too.
+- **Joining.** Enter the code or open the link, then pick your name. If you aren't listed, add it.
 - **Code tries.** After 5 wrong codes, each further try has to wait longer. A right code clears the count.
 - **Members.** Organisers can add, rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
 - **Your groups.** The home page lists the groups you've joined on this phone. Leaving a group only removes it from the phone.
