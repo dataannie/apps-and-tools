@@ -1,4 +1,4 @@
-# Shared costs
+# Share expenses
 
 > A phone app for a group to track and split shared costs, like a trip or a household.
 
@@ -11,19 +11,22 @@
 
 ## What it does
 
-Anyone can create a group and share its code. People join with the code and pick their name from the list. There are no accounts.
+Anyone can create a group and share its code. People join with the code and pick their name from the list. There are no accounts. The app follows the phone's light or dark setting.
 
-- **Groups.** Creating a group takes a name, a home currency and your name. You become its organiser.
-- **Joining.** Enter the code, or open the invite link, then pick your name. If you aren't listed, add it.
+- **Your name.** The app asks for your name once, the first time you create a group. It is kept on the phone.
+- **Groups.** Creating a group takes a name, an icon and a main currency. The icon is any emoji, typed or picked from the phone's emoji keyboard. You become the group's organiser.
+- **Currencies.** Pick the other currencies members can use. An organiser can change them later, except one that an expense already uses.
+- **Joining.** Enter the code, then pick your name. If you aren't listed, add it.
 - **Code tries.** After 5 wrong codes, each further try has to wait longer. A right code clears the count.
 - **Members.** Organisers can add, rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
 - **Your groups.** The home page lists the groups you've joined on this phone. Leaving a group only removes it from the phone.
-- **Adding an expense.** Tap **Add expense** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. Then add a title, category, date and who paid.
-- **Splitting.** The split is even by default. Untick people to leave them out, or switch to **Exact amounts** and type each share. The shares must add up to the total. Odd cents go to the first people in the list.
-- **Changing an expense.** Whoever added it, or an organiser, can edit or delete it. Everyone else can see it.
-- **Currencies.** Each expense has a currency. For one that isn't the group's, choose **Keep in** its own currency, or **Convert** to the group's. Converting suggests today's rate and fills in the amount. Overwrite the amount with what your card charged, or type it if no rate is found.
-- **Balances.** The Balances tab shows who owes what and a short list of payments that clear everyone. Each currency is worked out on its own. Converted expenses count in the group's currency.
+- **Adding an expense.** Tap **+** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
+- **Splitting.** The split is even by default. Untick people to leave them out, or tap an amount to type an exact share. The shares must add up to the total. Odd cents go to the first people in the list.
+- **Changing an expense.** Whoever added it, or an organiser, can edit or delete it from the Timeline. Everyone else can see it.
+- **Converting.** For a currency that isn't the group's, choose to convert it. Converting suggests today's rate. Tap **Counts as** to type what your card charged, or **Use rate** to go back to the suggestion.
+- **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency.
 - **Settling up.** Pay outside the app, then tap **Paid**. The people in a payment, or an organiser, can mark it paid, and tap **Undo** to bring it back. Paid payments stay in the list and count towards the balances.
+- **Timeline.** Expenses and payments by day.
 
 ## Exchange rates
 
@@ -34,7 +37,7 @@ Rates come from [Frankfurter](https://frankfurter.dev), which uses European Cent
 You need Node 22.13 or later.
 
 ```bash
-cd apps/shared-costs
+cd apps/share-expenses
 npm install
 npm start
 # open http://localhost:8787
@@ -57,26 +60,26 @@ The app runs on Cloudflare's free plan, with one database for real data and one 
 | | Real app | Test links |
 |---|---|---|
 | Built from | `main` | Pull request branches |
-| Database | `shared-costs` | `shared-costs-test` |
+| Database | `share-expenses` | `share-expenses-test` |
 
-The page shows "Test version" at the top on a test link.
+The page shows "Test version" at the top on a test link. The database tables are created and updated on the first request, so there are no migrations to run by hand.
 
 ### Set up Cloudflare
 
-1. In [D1](https://dash.cloudflare.com/?to=/:account/workers/d1), create the databases `shared-costs` and `shared-costs-test`.
+1. In [D1](https://dash.cloudflare.com/?to=/:account/workers/d1), create the databases `share-expenses` and `share-expenses-test`.
 2. Copy each database's ID into [`wrangler.jsonc`](wrangler.jsonc). The real one goes in the main `d1_databases`, and the test one goes under `previews`.
 3. In [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), create an application from this GitHub repository with these settings:
 
 | Setting | Value |
 |---|---|
-| Name | `shared-costs` |
+| Name | `share-expenses` |
 | Production branch | `main` |
-| Root directory | `apps/shared-costs` |
+| Root directory | `apps/share-expenses` |
 | Build command | Leave empty |
 | Deploy command | `npx wrangler deploy` |
 | Preview command | `npx wrangler preview` |
-| Build watch paths | `apps/shared-costs/*` |
+| Build watch paths | `apps/share-expenses/*` |
 
-Cloudflare fills in the repository's name, so change it to `shared-costs`. It must match the name in `wrangler.jsonc`.
+Cloudflare fills in the repository's name, so change it to `share-expenses`. It must match the name in `wrangler.jsonc`.
 
 Database IDs aren't secret, so they are kept in `wrangler.jsonc`. Test links share the test database, so only put made-up names and costs in them.
