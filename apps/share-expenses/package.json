@@ -1,5 +1,5 @@
 {
-	"name": "share-expenses",
+	"name": "shared-expenses",
 	"private": true,
 	"type": "module",
 	"scripts": {
