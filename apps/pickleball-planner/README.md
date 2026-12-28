@@ -73,7 +73,7 @@ Everyone has **My stats**, which covers the hosted sessions they played in over 
 - **Sessions and games.** All sessions shows the result of each one. Pick one to see every game, with your partner, opponents and score.
 - **Partners and opponents.** Your results with each partner and against each opponent. Tap a heading to sort by it.
 
-Organisers can switch to **Everyone** for the whole group. The server doesn't send that to anyone else.
+Organisers can switch to **Everyone** for the whole group. If a session is picked, it stays picked. The server doesn't send that to anyone else.
 
 - **Sessions.** Starts on all hosted sessions, which covers the last 6 months. Pick one to see it on its own.
 - **Rankings.** Go by adjusted points, wins or points won minus points lost. Adjusted points estimate how many points a game each player adds, whoever they were drawn with.
