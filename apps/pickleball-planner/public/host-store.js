@@ -1,7 +1,7 @@
 import { toast } from './ui.js';
 import { api } from './api.js';
 import { app, organiser } from './state.js';
-import { addScores, spotOf } from './rounds.js';
+import { addScores, spotOf, wasThere } from './rounds.js';
 
 /* The hosted session being looked at. The hosting phone keeps its own copy, changes that first and then sends it
    to the server, so it carries on without reception. Every other phone checks the server for changes. */
@@ -34,7 +34,7 @@ export const mine = () => (shown()?.mine && organiser() ? live.state : null);
 /* Keep the Sessions tab's card in step with what is being looked at */
 function note() {
 	const h = app.S.hosted?.find(x => x.id === live.id);
-	if (h && live.state) Object.assign(h, { rounds: live.state.rounds.length, ended: !!live.state.ended, spot: spotOf(live.state, app.S.me.id) });
+	if (h && live.state) Object.assign(h, { rounds: live.state.rounds.length, ended: !!live.state.ended, played: wasThere(live.state, app.S.me), spot: spotOf(live.state, app.S.me.id) });
 }
 
 function keep(copy) {
