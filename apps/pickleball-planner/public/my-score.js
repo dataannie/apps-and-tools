@@ -3,7 +3,7 @@ import { openForm, redraw, showPicked } from './form.js';
 import { addScore, shown } from './host-store.js';
 import { me } from './host-rounds.js';
 import { courtName, shortNames } from './rounds.js';
-import { MOST_GAMES, MOST_POINTS, lineUpOf, lineUps, loserKeeps, sameGame, winner } from './scores.js';
+import { MOST_POINTS, lineUpOf, lineUps, loserKeeps, winner } from './scores.js';
 
 /* The form for a player to add or change the score of a game they played.
    at is the round, court and game, with was as the saved game being changed. line is which of the three line-ups played.
@@ -47,7 +47,6 @@ function show() {
 	openForm('myScore', `Round ${at.round + 1}, ${esc(courtName(court))}${at.i || m.games.length > 1 ? `, game ${at.i + 1}` : ''}`, `<div class="ends played"><p><b>${us}</b><span class="hint">against</span><b>${them}</b></p>${m.a.length === 2 ? btn('myPartners', 'Switch partners', 'small-btn') : ''}</div>
 		<div class="ask"><p><b>Who won?</b></p><div class="won-by">${choice('myWon', 'me', 'I won', won === 'me')}${choice('myWon', 'them', 'I lost', won === 'them')}${choice('myWon', 'tie', 'Tie', won === 'tie')}</div></div>
 		${won ? `<div class="ask">${heading}${picks}</div>` : ''}
-		${ready() && at.i >= m.games.length - 1 && at.i + 1 < MOST_GAMES ? btn('myNext', `Save and add game ${at.i + 2}`) : ''}
 		${at.was ? btn('myClear', clearing ? 'Tap again to clear' : m.games.length > 1 ? `Delete game ${at.i + 1}` : 'Clear score', 'hot') : ''}`, ready() ? `Save ${won === 'tie' ? low : top}-${low}` : 'Save');
 }
 const draw = () => redraw(show);
@@ -89,7 +88,6 @@ export const actions = {
 		line = (line + 1) % 3;
 		draw();
 	},
-	myNext: () => save(true),
 	myClear: () => {
 		if (clearing) return submit({ a: [], b: [], score: [] });
 		clearing = true;
@@ -98,27 +96,22 @@ export const actions = {
 };
 
 let sending = false;
-/* Send a game, or an empty one to clear it. next opens the game after it, once this one has saved. */
-async function submit(game, next) {
+async function submit(game) {
 	if (sending) return;
-	sending = true;
-	const saved = await addScore(at.round, at.court, at.i, { ...game, was: at.was });
-	sending = false;
-	if (!saved) return;
-	// Someone else's score may have been kept instead
-	if (!next || !$('form').open || !sameGame(match()?.games[at.i], game)) return $('form').close();
-	open(at.round, at.i + 1, at.court);
-	show();
-	$('form').scrollTop = 0;
-	$('form').focus();
-}
-function save(next) {
 	if (!match()) {
 		toast('That round has changed');
 		return $('form').close();
 	}
-	if (!ready()) return toast(won ? 'Pick the score' : 'Pick who won');
-	const { a, b } = lineUps(match())[line], high = won === 'tie' ? low : top, aWon = (won === 'me') === a.includes(me(state()));
-	return submit({ a, b, score: aWon ? [high, low] : [low, high] }, next);
+	sending = true;
+	const saved = await addScore(at.round, at.court, at.i, { ...game, was: at.was });
+	sending = false;
+	if (saved) $('form').close();
 }
-export const forms = { myScore: () => save() };
+export const forms = {
+	myScore: () => {
+		if (!match()) return submit();
+		if (!ready()) return toast(won ? 'Pick the score' : 'Pick who won');
+		const { a, b } = lineUps(match())[line], high = won === 'tie' ? low : top, aWon = (won === 'me') === a.includes(me(state()));
+		return submit({ a, b, score: aWon ? [high, low] : [low, high] });
+	},
+};
