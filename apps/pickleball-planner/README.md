@@ -20,7 +20,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
 - **Changing a code.** Organisers can change either code in the Group tab. Tap a code there to show or hide it. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 - **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the player code, so change that too if they are leaving the group.
-- **Stats tab.** Players can see their own results from hosted sessions. Organisers can also see rankings, games and rests, and who has played with whom. See [Stats](#stats).
+- **Stats tab.** Players can see their own results from hosted sessions. Organisers can also view another player's results, rankings, games and rests, and who has played with whom. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Whoever creates it is In, and can tap **Out** if they aren't playing. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
 - **Past sessions.** Organisers can add a session that has already been played, up to 6 months back. Add who played, finalise the cost, and host it to add rounds and scores for Stats.
@@ -74,6 +74,8 @@ Tap a section's heading to open or close it. The phone remembers which ones you 
 - **Totals.** Games played, games won and lost, win rate, and points won minus points lost. Results only count games with a score, and a tie is half a win.
 - **Sessions and games.** All sessions shows the result of each one. Pick one to see every game in the order you played, with your partner, opponents and score.
 - **Partners and opponents.** Your results with each partner and against each opponent. Tap a heading to sort by it.
+
+Organisers can view **My stats** as another player. Pick a name from the first drop-down, which lists everyone who has played in a hosted session. Opening the **Stats** tab again goes back to your own.
 
 Organisers can switch to **Everyone** for the whole group. If a session is picked, it stays picked. The server doesn't send that to anyone else.
 

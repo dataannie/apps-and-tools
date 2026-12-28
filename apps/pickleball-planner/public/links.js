@@ -10,10 +10,10 @@ export const linkTo = id => `${location.origin}/${write({ open: id })}`;
 export const address = () => write({ ...app, view: app.tab === 'stats' ? (organiser() && app.statsOf === 'everyone' ? 'everyone' : '') : app.full ? 'full' : mine() && hostTab() !== 'rounds' ? hostTab() : '' });
 
 export async function openTab(id) {
-	const before = app.statsFor;
-	app.statsFor = '';
+	const { statsFor, statsAs } = app;
+	Object.assign(app, { statsFor: '', statsAs: '' });
 	if (!(await send(dataFor(id)))) {
-		app.statsFor = before;
+		Object.assign(app, { statsFor, statsAs });
 		return;
 	}
 	app.tab = id;

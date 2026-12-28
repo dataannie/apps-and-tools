@@ -163,6 +163,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 
 - Everyone can see their own stats, and only organisers can see the group's. The server sends a player nothing from sessions or games they weren't in.
 - Stats cover every hosted session that has a round, or one the person picks. My stats covers the sessions they had a round in.
+- In organiser view, My stats has a player drop-down above the session one. It starts on the organiser, then lists everyone named who has had a round, from A-Z. The session stays picked when the player changes. Opening the Stats tab again goes back to the organiser's own stats.
 - Each section opens and closes by its heading, and the phone remembers which are open. The first one starts open.
 - One session lists its games in the order they were played, with or without a score. In the group's stats, the winners come first.
 - Results only count games with a score. Win rate is wins divided by games, and a tie counts as half a win.
@@ -188,7 +189,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Host: Courts | Each court, and the scoring rules | Add, rename, remove, doubles or singles, in use or not |
 | Host: Rounds | Round number, timer and controls at the top. The host's own court, if they are playing. The current round and the last one, then every round, which can be filtered by player. Once the session has ended, only the rounds show | End or resume the session, New round, Swap, Sit out, Shuffle all, Full screen, switch partners, score, delete a round |
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
-| My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers switch to Everyone |
+| My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers pick a player to view it as, or switch to Everyone |
 | Everyone's stats (organiser) | A session picker, totals, the games in one session, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | Current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Show, hide or change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |

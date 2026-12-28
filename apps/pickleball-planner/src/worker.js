@@ -109,7 +109,10 @@ const ROUTES = {
 		needOrganiser(who);
 		return json({ ...(await all(db, env, who)), stats: await stats(db, new URL(request.url).searchParams.get('session') ?? '') });
 	},
-	'GET /api/stats/mine': async ({ db, env, who }) => json({ ...(await all(db, env, who)), stats: await myStats(db, who) }),
+	'GET /api/stats/mine': async ({ db, env, request, who }) => {
+		const mine = await myStats(db, who, new URL(request.url).searchParams.get('player') ?? '');
+		return json({ ...(await all(db, env, who)), stats: mine });
+	},
 	'POST /api/members/add': change(({ db, body }) => addMember(db, body.name), true),
 	'POST /api/members/rename': change(({ db, body }) => renameMember(db, body), true),
 	'POST /api/members/organiser': change(({ db, env, who, body }) => setOrganiser(db, env, who, body), true),

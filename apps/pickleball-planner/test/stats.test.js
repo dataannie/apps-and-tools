@@ -142,6 +142,22 @@ test('a player gets their own results and nobody else\'s', async () => {
 	assert.equal((await phone(env).get('stats/mine')).status, 401);
 });
 
+test("an organiser can get another player's results, and a player can't", async () => {
+	const { env, jo } = await session(4, []);
+	const sam = await join(env, 'Sam');
+	const { id, s } = await host(jo, [{ name: 'Sam', member: sam.id }, ...names(['Kat', 'Ben', 'P4'])], [[11, 5], null]);
+	await jo.post('hosted/save', { id, device: A, state: addPlayers(s, names(['Late'])) });
+	const own = (await jo.get('stats/mine')).stats;
+	assert.deepEqual(own, { mine: [], players: [{ id: sam.id, name: 'Sam' }, { id: 'kat', name: 'Kat' }, { id: 'ben', name: 'Ben' }] });
+	const { mine } = (await sam.get('stats/mine')).stats;
+	assert.deepEqual((await jo.get(`stats/mine?player=${sam.id}`)).stats.mine, mine);
+	assert.deepEqual((await jo.get('stats/mine?player=kat')).stats.mine[0].games.length, 2);
+	assert.equal((await jo.get('stats/mine?player=late')).status, 404);
+	const refused = await sam.get('stats/mine?player=kat');
+	assert.deepEqual([refused.status, refused.stats], [403, undefined]);
+	assert.equal((await phone(env).get('stats/mine?player=kat')).status, 401);
+});
+
 test('a player typed in as a visitor still gets their results, and rests count', async () => {
 	const { env, jo } = await session(4, []);
 	const sam = await join(env, 'Sam');

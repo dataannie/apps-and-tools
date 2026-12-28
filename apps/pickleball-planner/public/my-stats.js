@@ -1,11 +1,11 @@
 import { btn, esc } from './ui.js';
-import { app, dataFor, send } from './state.js';
+import { app, dataFor, organiser, send } from './state.js';
 import { title } from './host.js';
-import { rate } from './ranks.js';
+import { rate, sortedBy } from './ranks.js';
 import { perPerson, scored, totals } from './results.js';
 import { GAMES, option, record, result, section, signed, table, tile } from './stats-table.js';
 
-/* The Stats tab's own side: the results of the person using the app. side is who the last table lists. */
+/* The Stats tab's own side: the results of the person using the app, or of the player an organiser picks. side is who the last table lists. */
 let side = 'partners';
 
 const SIDES = { partners: 'Partners', opponents: 'Opponents' };
@@ -34,23 +34,30 @@ function peopleCard(games, one) {
 		${rows.length ? table('people', columns, rows, cells) : `<p class="soft">No ${side} yet</p>`}`, { look: 'roomy' });
 }
 
+/* Organisers can see My stats as anyone who has played */
+function viewAs() {
+	if (!organiser()) return '';
+	const { me, stats } = app.S, others = sortedBy(stats.players.filter(p => p.id !== me.id), { key: 'name' });
+	return `<span class="arrow"><select id="stats-as" aria-label="View as">${option('', `${me.name} (me)`, app.statsAs)}${others.map(p => option(p.id, p.name, app.statsAs)).join('')}</select></span>`;
+}
+
 /* Shows all sessions if this person didn't play in the one picked. It stays picked, so Everyone still opens on it. */
 export function myStatsScreen() {
 	const mine = [...app.S.stats.mine].reverse(), one = mine.find(s => s.id === app.statsFor);
-	if (!mine.length) return '<div class="card"><h2>No stats yet</h2><p class="soft">Play in a hosted session to see them</p></div>';
+	if (!mine.length) return `${viewAs()}<div class="card"><h2>No stats yet</h2><p class="soft">Play in a hosted session to see them</p></div>`;
 	const name = s => title(app.S.hosted.find(h => h.id === s.id)), all = (one ? [one] : mine).flatMap(s => s.games), games = scored(all), t = totals(games);
-	return `<span class="arrow"><select id="my-session" aria-label="Stats for">${option('', 'All sessions', one?.id ?? '')}${mine.map(s => option(s.id, name(s), one?.id)).join('')}</select></span>
+	return `${viewAs()}<span class="arrow"><select id="my-session" aria-label="Stats for">${option('', 'All sessions', one?.id ?? '')}${mine.map(s => option(s.id, name(s), one?.id)).join('')}</select></span>
 		<dl class="tiles fit">${one ? '' : tile(mine.length, 'Sessions')}${tile(all.length, 'Games')}${tile(record(t), t.tied ? 'Won–lost–tied' : 'Won–lost')}${tile(t.games ? `${Math.round(100 * rate(t))}%` : '–', 'Win rate')}${tile(points(t.points), 'Points')}${one ? tile(one.rests, 'Rests') : ''}</dl>
 		${one ? section('my-games', GAMES, all.length ? `<ul class="played">${all.map(gameRow).join('')}</ul>` : '<p class="soft">No games yet</p>', { open: true }) : sessionsCard(mine.map(s => ({ id: s.id, name: name(s), ...totals(scored(s.games)) })))}
 		${games.length ? peopleCard(games, one) : ''}`;
 }
 
 export const actions = {
-	/* Open one session's stats, from its page or from the list of sessions */
+	/* Open one session's stats, from its page or from the list of sessions. From its page, they're the person's own. */
 	myStats: async id => {
-		const { tab, statsOf, statsFor } = app;
-		Object.assign(app, { statsOf: 'mine', statsFor: id });
-		if (tab !== 'stats' && !(await send(dataFor('stats')))) return Object.assign(app, { statsOf, statsFor });
+		const { tab, statsOf, statsFor, statsAs } = app;
+		Object.assign(app, { statsOf: 'mine', statsFor: id, statsAs: tab === 'stats' ? statsAs : '' });
+		if (tab !== 'stats' && !(await send(dataFor('stats')))) return Object.assign(app, { statsOf, statsFor, statsAs });
 		app.tab = 'stats';
 		app.render();
 		scrollTo(0, 0);
@@ -61,9 +68,14 @@ export const actions = {
 	},
 };
 
-document.addEventListener('change', e => {
-	if (e.target.id !== 'my-session') return;
-	app.statsFor = e.target.value;
+document.addEventListener('change', async e => {
+	const { id, value } = e.target;
+	if (id === 'my-session') app.statsFor = value;
+	else if (id === 'stats-as') {
+		const before = app.statsAs;
+		app.statsAs = value;
+		if (!(await send(dataFor('stats')))) app.statsAs = before;
+	} else return;
 	app.render();
-	document.getElementById('my-session').focus({ preventScroll: true });
+	document.getElementById(id)?.focus({ preventScroll: true });
 });
