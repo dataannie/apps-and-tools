@@ -73,7 +73,7 @@ Tap a section's heading to open or close it. The phone remembers which ones you 
 
 - **Totals.** Games played, games won and lost, win rate, and points won minus points lost. Results only count games with a score, and a tie is half a win.
 - **Sessions and games.** All sessions shows the result of each one. Pick one to see every game in the order you played, with your partner, opponents and score.
-- **Partners and opponents.** Your results with each partner and against each opponent. Tap a heading to sort by it.
+- **Partners and opponents.** Your games and results with each partner and against each opponent. Games without a score only add to the number of games. Tap a heading to sort by it.
 
 Organisers can view **My stats** as another player. Pick a name from the first drop-down, which lists everyone who has played in a hosted session. Opening the **Stats** tab again goes back to your own.
 

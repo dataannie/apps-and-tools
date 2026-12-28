@@ -12,9 +12,9 @@ export function totals(games) {
 	return t;
 }
 
-/* The player's results with each partner, or against each opponent. side is 'partners' or 'opponents'. */
+/* The player's results with each partner, or against each opponent. games counts the ones without a score too. side is 'partners' or 'opponents'. */
 export function perPerson(games, side) {
 	const met = new Map();
 	for (const game of games) for (const p of game[side]) met.set(p.id, { ...p, games: [...(met.get(p.id)?.games ?? []), game] });
-	return [...met.values()].map(p => ({ ...p, ...totals(p.games) }));
+	return [...met.values()].map(p => ({ ...p, ...totals(scored(p.games)), games: p.games.length }));
 }
