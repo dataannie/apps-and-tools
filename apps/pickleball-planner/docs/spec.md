@@ -113,7 +113,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 
 - With a price per court hour, share = total court cost ÷ number of people who owe, rounded up to the next 5 cents.
 - With a price per player, everyone who owes pays that price, however many play. It isn't rounded.
-- Without a cost, the session shows no price, charges or payments.
+- Without a cost, the session shows no price, charges or payments, and nobody is late if they drop out.
 - A host pays for any guests in an older session.
 - Example: 2 courts × 2 hours × $25 an hour = $100. Split between 12 players, that is $8.35 each.
 - Waiving a share of the court cost spreads it across everyone else. The organiser sees the new amount straight away and can undo it.

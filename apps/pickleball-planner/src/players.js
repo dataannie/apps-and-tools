@@ -14,7 +14,7 @@ const called = p => (p.guest ? `${p.name}'s guest` : p.name);
 
 /* A session whose players can still change. Organisers can also correct one that has been played. */
 async function openSession(db, id, organiser) {
-	const s = await db.prepare(`SELECT id, starts_at AS start, hours, rsvp_by AS "by", finalised FROM sessions WHERE id = ? AND status = 'on'`).bind(String(id)).first();
+	const s = await db.prepare(`SELECT id, starts_at AS start, hours, rsvp_by AS "by", finalised, rate_cents FROM sessions WHERE id = ? AND status = 'on'`).bind(String(id)).first();
 	if (!s) throw new Oops(404, 'That session is no longer listed');
 	if (s.finalised) throw new Oops(409, 'The cost has been finalised');
 	if (!organiser && isPast(s)) throw new Oops(409, 'That session has finished');
@@ -53,12 +53,13 @@ async function enter(db, session, member) {
 	return meta.changes ? (await db.prepare('SELECT status FROM rsvps WHERE id = ?').bind(id).first()).status : '';
 }
 
-/* Take players out. Someone who was In is late once the RSVP date, if there is one, has passed. Returns how many people left. */
+/* Take players out. Someone who was In is late once the RSVP date, if there is one, has passed. Nobody is late without a cost,
+   so adding one later doesn't charge people who weren't warned. Returns how many people left. */
 async function leave(db, session, which, value) {
 	const { meta } = await db.prepare(
 		`UPDATE rsvps SET late = CASE status WHEN 'in' THEN ?1 ELSE late END, released = CASE status WHEN 'in' THEN '' ELSE released END, status = 'out'
 		WHERE session_id = ?2 AND ${which} = ?3 AND status <> 'out'`,
-	).bind(session.by && today() > session.by ? 1 : 0, session.id, value).run();
+	).bind(session.rate_cents !== null && session.by && today() > session.by ? 1 : 0, session.id, value).run();
 	return meta.changes;
 }
 const withGuests = n => (n > 2 ? ' with their guests' : n > 1 ? ' with their guest' : '');

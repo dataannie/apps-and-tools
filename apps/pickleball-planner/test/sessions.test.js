@@ -128,7 +128,8 @@ test('the cost can be blank, per court hour or per player', async () => {
 	};
 	assert.deepEqual((await jo.me()).sessions.map(s => [s.rate, s.perPlayer]), [[null, false]]);
 	assert.deepEqual(await save({ rate: '7.50', perPlayer: true }), [7.5, true]);
-	assert.deepEqual(await save({}), [25, false]);
+	assert.deepEqual(await save({ rate: '7.50' }), [7.5, true]);
+	assert.deepEqual(await save({ perPlayer: false }), [25, false]);
 	assert.deepEqual(await save({ rate: '' }), [null, false]);
 });
 

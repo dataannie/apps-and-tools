@@ -53,7 +53,9 @@ export async function saveSession(db, who, body) {
 	if (by && by > start.slice(0, 10)) throw new Oops(400, "The RSVP date can't be after the session");
 
 	const id = old?.id ?? crypto.randomUUID(), notice = !body.time && venue.id === old?.venue_id ? old.notice_hours : known(venue.notice_hours);
-	const details = [venue.id, start, hours, courts, limit, rate === null ? null : Math.round(rate * 100), rate !== null && body.perPlayer ? 1 : 0, notice, by, id];
+	// A page opened before there was a price per player doesn't send this
+	const perPlayer = body.perPlayer ?? old?.per_player;
+	const details = [venue.id, start, hours, courts, limit, rate === null ? null : Math.round(rate * 100), rate !== null && perPlayer ? 1 : 0, notice, by, id];
 	if (!old) {
 		await db.batch([
 			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, per_player, notice_hours, rsvp_by, id, status)

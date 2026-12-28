@@ -63,6 +63,16 @@ test('a session without a cost has nothing to split or finalise', async () => {
 	assert.deepEqual([s.cancelled, s.finalised], [true, false]);
 });
 
+test('someone who drops out before there is a cost owes nothing once one is added', async () => {
+	const { id, jo, plan, members: [sam], say, now, close } = await session(4, ['Sam']);
+	await say(sam, 'in');
+	await jo.post('sessions/save', { ...plan, id, rate: '' });
+	await close();
+	await say(sam, 'out');
+	await jo.post('sessions/save', { ...plan, id, rate: 10, perPlayer: true });
+	assert.deepEqual([(await now()).late, (await now()).out], [[], ['Sam']]);
+});
+
 test('hosts pay for guests, and only late dropouts who still owe pay', () => {
 	const s = example({
 		players: [player('a'), player('a', { guest: true }), player('b')], paid: ['b'],
