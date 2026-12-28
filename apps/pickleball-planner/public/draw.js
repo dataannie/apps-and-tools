@@ -48,7 +48,7 @@ export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 /* What makes a line-up worse. Sharing a court again costs more each time, and costs more still right after
    the last round. A repeat partner is worse than a repeat opponent. */
 const MET = 2, PARTNER = 6, RECENT = 8;
-/* With skill levels on: uneven teams, and different levels on one court */
+/* With even matching on: uneven teams, and different levels on one court */
 const UNEVEN = 8, MIXED = 12;
 /* Singles again for someone whose games have all been singles, when there are doubles courts too */
 const SINGLES = 200;
@@ -56,7 +56,7 @@ const TRIES = 150;
 
 /* Order players into courts, as [a, a, b, b] for doubles or [a, b] for singles. Starts from many random orders and
    swaps pairs while that helps. history has partners and met, which count each pair, and recent, the pairs from the
-   last round. It also has singles, the share of each player's games that were singles. skill has a mode ('teams' or 'similar') and each player's level. */
+   last round. It also has singles, the share of each player's games that were singles. skill has a mode ('teams' or 'similar') and each player's level, from 1 to 3. */
 export function arrange(players, sizes, history, rng, skill = { mode: 'off' }) {
 	const n = players.length, against = new Array(n * n).fill(0), together = new Array(n * n).fill(0);
 	const level = players.map(id => (skill.mode === 'off' ? 2 : skill.level(id)));

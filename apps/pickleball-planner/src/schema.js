@@ -128,6 +128,10 @@ export const MIGRATIONS = [
 			result TEXT NOT NULL
 		)`,
 	],
+	[
+		// Where an organiser last ranked a member. The lowest is the strongest, and only the order matters.
+		`ALTER TABLE members ADD COLUMN rank REAL`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

@@ -227,8 +227,8 @@ export function openSaved() {
 }
 
 /* ---------- staying up to date ---------- */
-/* Nobody is partway through a form or a list */
-const quiet = () => !document.querySelector('dialog[open]') && !document.activeElement?.matches('input:not([type=checkbox]),select,textarea');
+/* Nobody is partway through a form or a list, or dragging a player */
+const quiet = () => !document.querySelector('dialog[open],.held') && !document.activeElement?.matches('input:not([type=checkbox]),select,textarea');
 const calm = () => !document.hidden && app.S?.me && quiet();
 setInterval(() => {
 	if (document.hidden || !shown()) return;

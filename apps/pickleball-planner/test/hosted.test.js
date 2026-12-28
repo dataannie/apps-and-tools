@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, phone } from './phone.js';
 import { day, guest, session } from './session.js';
-import { addScores, newRound, saveGame, setLevel, showRound } from '../public/rounds.js';
+import { addScores, newRound, saveGame, setLevel, setPlace, showRound } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
 const A = 'device-aaaaaaaaaaaa', B = 'device-bbbbbbbbbbbb';
@@ -21,12 +21,12 @@ test('hosting a session fills in its courts and the players who are in', async (
 	await say(sam, 'in');
 	await guest(env, id, sam);
 	await say(kat, 'in');
-	await env.DB.prepare('UPDATE members SET level = 3 WHERE id = ?').bind(sam.id).run();
+	await env.DB.prepare('UPDATE members SET level = 3, rank = 1.5 WHERE id = ?').bind(sam.id).run();
 	const { saved, hosted } = await jo.post('hosted/start', { session: id, device: A });
 	assert.deepEqual([hosted[0].session, hosted[0].host, hosted[0].rounds], [id, 'Jo', 0]);
 	const { state, mine } = await look(jo, saved, A);
 	assert.equal(mine, true);
-	assert.deepEqual(state.players.map(p => [p.name, p.member, p.level]), [['Sam', sam.id, 3], ["Sam's guest", undefined, undefined], ['Kat', kat.id, undefined]]);
+	assert.deepEqual(state.players.map(p => [p.name, p.member, p.level, p.rank]), [['Sam', sam.id, 3, 1.5], ["Sam's guest", undefined, undefined, undefined], ['Kat', kat.id, undefined, undefined]]);
 	assert.equal(state.courts.length, 2);
 	// Starting it again gives the same one
 	assert.equal((await jo.post('hosted/start', { session: id, device: B })).saved, saved);
@@ -52,22 +52,40 @@ test('an ad hoc session starts empty, and only organisers can host', async () =>
 	assert.equal((await jo.post('hosted/start', {})).status, 400);
 });
 
-test('players see every round, without skill levels', async () => {
+test('players see every round, without skill levels or ranks', async () => {
 	const { env, jo, members: [sam], hosted, state } = await hosting();
-	let s = setLevel(state, state.players[0].id, 2);
+	let s = setPlace(setLevel(state, state.players[0].id, 2), state.players[0].id, 1);
 	for (let i = 0; i < 3; i++) s = newRound(s, i);
 	assert.deepEqual(await jo.post('hosted/save', { id: hosted, device: A, state: s }), { status: 200, set: null, saved: true });
 	const seen = await look(sam, hosted);
 	assert.deepEqual([seen.total, seen.state.rounds, seen.mine], [3, s.rounds, false]);
-	assert.doesNotMatch(JSON.stringify(seen), /level|mode|credit/);
+	assert.doesNotMatch(JSON.stringify(seen), /level|rank|mode|credit/);
 	await jo.post('hosted/save', { id: hosted, device: A, state: showRound(s, 1) });
 	assert.equal((await look(sam, hosted)).state.on, 1);
 	// Knowing the hosting phone's id isn't enough
 	assert.equal((await look(sam, hosted, A)).mine, false);
 	assert.equal((await look(sam, hosted, '', (await look(sam, hosted)).version)).state, undefined);
 	assert.equal((await look(phone(env), hosted)).status, 401);
-	assert.equal((await sam.me()).members[0].level, undefined);
+	assert.doesNotMatch(JSON.stringify((await sam.me()).members), /level|rank/);
 	assert.equal((await jo.me()).members.find(m => m.id === s.players[0].member).level, 2);
+});
+
+test('members keep their rank for next time, and a save only changes the ranks the host changed', async () => {
+	const { env: { DB: db }, jo, hosted, state } = await hosting();
+	const [sam, kat, ben] = state.players, save = s => jo.post('hosted/save', { id: hosted, device: A, state: s });
+	const ranks = async () => Object.fromEntries((await db.prepare('SELECT name, rank FROM members WHERE rank IS NOT NULL ORDER BY rank').all()).results.map(m => [m.name, m.rank]));
+	let s = setPlace(setPlace(state, sam.id, 1), kat.id, 1);
+	await save(s);
+	assert.deepEqual(Object.keys(await ranks()), ['Kat', 'Sam']);
+	// Sam has been moved in another session since
+	await db.prepare("UPDATE members SET rank = -5 WHERE name = 'Sam'").run();
+	await save(s = setPlace(s, ben.id, 3));
+	assert.deepEqual(Object.keys(await ranks()), ['Sam', 'Kat', 'Ben']);
+	await save(setPlace(s, ben.id, null));
+	assert.deepEqual(Object.keys(await ranks()), ['Sam', 'Kat']);
+	// A phone that isn't hosting changes nothing
+	await jo.post('hosted/save', { id: hosted, device: B, state: s });
+	assert.deepEqual(Object.keys(await ranks()), ['Sam', 'Kat']);
 });
 
 test('one phone hosts at a time, and another organiser can take over', async () => {
@@ -89,7 +107,7 @@ test('one phone hosts at a time, and another organiser can take over', async () 
 
 test('a session that is not in the right shape is refused', async () => {
 	const { jo, hosted, state } = await hosting();
-	const bad = [null, {}, { ...state, players: [{ id: 'p1' }] }, { ...state, mode: 'x' }, { ...state, timer: null }, { ...state, rounds: [{}] },
+	const bad = [null, {}, { ...state, players: [{ id: 'p1' }] }, { ...state, mode: 'x' }, { ...state, by: 'x' }, { ...state, players: [{ ...state.players[0], rank: '1' }] }, { ...state, timer: null }, { ...state, rounds: [{}] },
 		{ ...state, rounds: [{ resting: [], matches: [{ court: 'c1', a: [], b: [], games: [{ a: [], b: [], score: ['<b>', 1] }] }] }] },
 		{ ...state, extra: 'x'.repeat(500001) }];
 	for (const s of bad) assert.equal((await jo.post('hosted/save', { id: hosted, device: A, state: s })).status, 400);
