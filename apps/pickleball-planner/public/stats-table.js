@@ -28,8 +28,8 @@ document.addEventListener('click', e => {
 /* A table whose headings sort it. columns has each one's heading, and cells how to show the ones that aren't plain numbers. */
 export function table(id, columns, rows, cells = {}) {
 	const { key, down } = sort[id], list = Object.entries(columns);
-	return `<table><thead><tr>${list.map(([col, text]) => `<th scope="col" ${key === col ? `aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" class="${key === col ? 'by' : ''}" data-a="statsSort" data-i="${id}:${col}">${text}${key === col ? `<span aria-hidden="true"> ${down ? '▾' : '▴'}</span>` : ''}</button></th>`).join('')}</tr></thead>
-		<tbody>${sortedBy(rows, sort[id]).map(row => `<tr><th scope="row">${esc(row.name)}</th>${list.slice(1).map(([col]) => `<td>${cells[col]?.(row) ?? row[col]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+	return `<div class="scroll"><table><thead><tr>${list.map(([col, text]) => `<th scope="col" ${key === col ? `aria-sort="${down ? 'descending' : 'ascending'}"` : ''}><button type="button" class="${key === col ? 'by' : ''}" data-a="statsSort" data-i="${id}:${col}">${text}${key === col ? `<span aria-hidden="true"> ${down ? '▾' : '▴'}</span>` : ''}</button></th>`).join('')}</tr></thead>
+		<tbody>${sortedBy(rows, sort[id]).map(row => `<tr><th scope="row">${esc(row.name)}</th>${list.slice(1).map(([col]) => `<td>${cells[col]?.(row) ?? row[col]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 export const actions = {

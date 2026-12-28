@@ -1,7 +1,6 @@
 import { $ } from './ui.js';
 
-/* A list of whole numbers that scrolls, with the picked one in the middle. ROW is the height of a number in host.css. */
-const ROW = 40;
+/* A list of whole numbers that scrolls, with the picked one in the middle. */
 
 /* Its value is sent under the name n. unit is shown beside the picked number. */
 export const wheel = (n, label, value, min, max, unit) => `<div class="wheel"><span aria-hidden="true">${unit}</span>
@@ -17,10 +16,10 @@ export function press(key, value, min, max) {
 
 /* Bring the wheel in the open form to its starting number, and pick the number in the middle as it scrolls */
 export function startWheel() {
-	const reel = $('form').querySelector('.reel'), saved = reel.parentElement.querySelector('input'), rows = [...reel.children];
+	const reel = $('form').querySelector('.reel'), saved = reel.parentElement.querySelector('input'), rows = [...reel.children], row = rows[0].getBoundingClientRect().height;
 	const min = +rows[0].textContent, max = +rows.at(-1).textContent;
 	const pick = () => {
-		const value = Math.min(max, Math.max(min, min + Math.round(reel.scrollTop / ROW)));
+		const value = Math.min(max, Math.max(min, min + Math.round(reel.scrollTop / row)));
 		if (value === +saved.value) return;
 		rows[saved.value - min].classList.remove('chosen');
 		rows[value - min].classList.add('chosen');
@@ -29,7 +28,7 @@ export function startWheel() {
 	};
 	// Without an animation, so that Save can't be tapped part way there
 	const to = value => {
-		reel.scrollTo({ top: (value - min) * ROW, behavior: 'instant' });
+		reel.scrollTo({ top: (value - min) * row, behavior: 'instant' });
 		pick();
 	};
 	to(+saved.value);

@@ -201,13 +201,14 @@ The app is designed for phones first, with the main action on each screen reacha
 - Two fonts: Bebas Neue for page titles, a player's own court and full screen headings, and Inter for everything else.
 - The "Are you playing?" box is soft apricot (#FFDDC2) with a deeper apricot outline (#C9783A) until the player answers. In and Out look the same until one is chosen.
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
-- Four text sizes: page titles (36px), the round, timer, court numbers and a page's venue name (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits, the card with your own court and full screen have their own sizes.
+- Four text sizes: page titles (36px), the round, timer, court numbers and a page's venue name (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits and am/pm buttons, the card with your own court and full screen have their own sizes.
+- Text grows with the text size set on the phone. On Android it stays one step smaller than the setting, and never goes below the sizes above. Rows wrap to make room, and wide tables scroll sideways. Page titles, the bottom menu, the calendar and full screen buttons grow less.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
 - The location on a session or vote is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
 - A row of options, such as even matching, has buttons of equal width that fill the row.
-- Main buttons are at least 44px tall. No tap area is smaller than 24px.
+- Buttons are at least 44px tall, with 8px between them. No tap area is smaller than 24px.
 - Forms open at the top of the screen, with the keyboard closed until a box is tapped. With the keyboard open, the form fits the space above it and its buttons stay in view.
 - Search boxes match names that start with what is typed, in alphabetical order. When no name matches exactly, the list offers to add it: to anyone joining with the player code, and to everyone in Add other players. Names already in the session show as already signed up.
 - Copy link, Message and Add to calendar are the same size and share one row on a session, in that order. Players don't see Message.
