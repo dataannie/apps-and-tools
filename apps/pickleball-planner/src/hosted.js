@@ -112,7 +112,7 @@ export async function newScores(db, { id, device }) {
 	return { host: row.host, mine, scores: mine ? await waiting(db, row.id) : [] };
 }
 
-/* Add or change the score of a game the player was in. was is the game as they saw it, for a change. */
+/* Add, change or clear the score of a game the player was in. was is the game as they saw it, for a change. An empty score clears it. */
 export async function sendScore(db, who, body) {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
 	// Someone else may save at the same moment, so check again against what they saved
@@ -125,15 +125,15 @@ async function trySend(db, who, { id, round, court, game, a, b, score, was }) {
 	if (!m) throw new Oops(409, 'That round has changed');
 	const me = state.players.find(p => p.member === who.me.id);
 	if (!me || !playing(m).includes(me.id)) throw new Oops(403, "You weren't in that game");
-	const now = m.games[game], next = { a, b, score };
-	if (now && sameGame(now, next)) return true;
+	const now = m.games[game], next = { a, b, score }, clear = !!was && Array.isArray(score) && !score.length;
+	if (clear ? !now : now && sameGame(now, next)) return true;
 	if (was ? !now || !sameGame(now, was) : game !== m.games.length) throw new Oops(409, was ? 'Someone else changed that score' : 'That game already has a score');
-	if (game >= MOST_GAMES || ![a, b, score].every(Array.isArray) || saveGame(state, round, court, game, next) === state) throw new Oops(400, "That can't be saved");
+	if (!clear && (game >= MOST_GAMES || ![a, b, score].every(Array.isArray) || saveGame(state, round, court, game, next) === state)) throw new Oops(400, "That can't be saved");
 	const key = crypto.randomUUID();
 	const [{ meta }] = await db.batch([
 		db.prepare(`INSERT INTO hosted_scores (id, hosted_id, round, court, game, result)
 			SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND version = ?7)`)
-			.bind(key, row.id, round, court, game, JSON.stringify({ ...next, was: now }), row.version),
+			.bind(key, row.id, round, court, game, JSON.stringify({ ...(clear ? { a: [], b: [], score: [] } : next), was: now }), row.version),
 		db.prepare('UPDATE hosted SET version = version + 1 WHERE id = ?1 AND EXISTS (SELECT 1 FROM hosted_scores WHERE id = ?2)').bind(row.id, key),
 	]);
 	return meta.changes > 0;

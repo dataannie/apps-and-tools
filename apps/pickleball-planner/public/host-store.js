@@ -199,7 +199,7 @@ async function collect() {
 		collecting = false;
 	}
 }
-/* Send a score from a player's phone. result is { a, b, score, was }, with was only for a changed score. Returns false if it can be tried again. */
+/* Send a score from a player's phone. result is { a, b, score, was }, with was only for a changed score, and an empty score to clear it. Returns false if it can be tried again. */
 export async function addScore(round, court, game, result) {
 	const id = app.hosting;
 	try {

@@ -108,11 +108,20 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .team small{display:block;font-size:14px;font-weight:400}
 .pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:210px;overflow:auto}
 .pad button{padding:0}
-.pad.by{grid-template-columns:repeat(4,1fr);max-height:300px}
-.won-by button{min-height:56px}
-.won-by~.link{justify-self:start}
+.pad.by{grid-template-columns:repeat(4,1fr);gap:8px;max-height:334px}
+.won-by{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.won-by button{min-height:56px;padding:8px 4px}
 .winner{display:flex;align-items:center;gap:8px}
-.winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px}
+.winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px;font-size:22px;line-height:1}
+/* A player's score form. Each question is closer to its own buttons than to the group before it. */
+.ask{display:grid;gap:12px}
+.played{padding:12px;border-radius:12px;background:var(--bg)}
+.played p{display:grid;overflow-wrap:anywhere}
+.played button{min-width:min-content}
+[data-f=myScore]{gap:20px}
+[data-f=myScore] .foot{margin-top:-8px}
+[data-f=myScore] .small-btn{min-height:44px}
+.ask .label{font-size:16px}
 
 /* A scrolling list of numbers. Five rows show, and the picked one sits in the band across the middle. */
 .wheel{position:relative;height:200px}

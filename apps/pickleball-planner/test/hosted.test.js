@@ -231,6 +231,34 @@ test('a change to a score that has changed since is refused', async () => {
 	assert.deepEqual(await seen(kat), [[11, 2]]);
 });
 
+test('any player in a game can clear its score, unless it has changed since', async () => {
+	const { env, members: [sam, kat], s, m, save, send, waiting, seen } = await scoring();
+	const game = (...score) => ({ a: m.a, b: m.b, score }), clear = (p, was, more) => send(p, { a: [], b: [], score: [], was, ...more });
+	await send(sam);
+	await send(kat, { game: 1, score: [4, 11] });
+	assert.equal((await clear(await join(env, 'Pat'), game(11, 7))).status, 403);
+	assert.equal((await clear(kat, game(11, 6))).status, 409);
+	assert.equal((await clear(kat, game(11, 7))).saved, true);
+	// Game 2 is now game 1, and can be changed and added to
+	assert.deepEqual(await seen(sam), [[4, 11]]);
+	assert.equal((await send(sam, { score: [5, 11], was: game(4, 11) })).saved, true);
+	assert.equal((await send(sam, { game: 1, score: [11, 9] })).saved, true);
+	const sent = await waiting(), next = addScores(s, sent);
+	assert.deepEqual(next.rounds[0].matches[0].games, [game(5, 11), game(11, 9)]);
+	// The hosting phone can take them in part by part
+	assert.deepEqual(addScores(addScores(s, sent.slice(0, 2)), sent.slice(2)), next);
+	await save(next, sent.map(x => x.id));
+	// Clearing one twice is fine
+	for (let i = 0; i < 2; i++) assert.equal((await clear(kat, game(11, 9), { game: 1 })).saved, true);
+	assert.deepEqual(await seen(sam), [[5, 11]]);
+	// The host changed it without reception, so the host's stays
+	assert.equal((await clear(sam, game(5, 11))).saved, true);
+	assert.deepEqual(await seen(sam), []);
+	const own = saveGame(next, 0, m.court, 0, game(11, 2));
+	assert.deepEqual(addScores(own, await waiting()).rounds[0].matches[0].games[0], game(11, 2));
+	assert.equal((await send(sam, { score: [] })).status, 400);
+});
+
 test("a score that doesn't fit the round is refused or left out", async () => {
 	const { env, jo, s, m, members: [sam], save, send, waiting, seen } = await scoring();
 	const pat = await join(env, 'Pat');

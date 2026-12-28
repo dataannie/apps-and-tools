@@ -154,8 +154,8 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - A court can record up to 5 games in a round, each with its own partners. The winners start on the winning score, and any whole number up to 99 can be used, since timed rounds can end early. Ties are allowed.
 - The winning score is 11, 15, 21 or a number the host picks. Games are won by 2 up to 15 and by 1 from 21, unless the host changes it.
 - A court with a score can't be swapped or shuffled until the score is cleared.
-- Players can add and change scores for games they were in, in any round they can see, even while the host has no reception. They pick whether they won or lost, then the score. Anyone who played the game can change its score, including one the host entered.
-- A change only counts if the score is still the one the player opened. Otherwise the newer score stays and the player is told. A score the host enters without reception replaces a player's. Only the host can clear a score.
+- Players can add and change scores for games they were in, in any round they can see, even while the host has no reception. They pick whether they won or lost, then the score. Anyone who played the game can change or clear its score, including one the host entered.
+- A change only counts if the score is still the one the player opened. Otherwise the newer score stays and the player is told. A score the host enters without reception replaces a player's.
 - The timer counts down from 12 minutes by default, and can be started, paused, reset and changed. The length is picked from a scrolling list of 1 to 99 minutes. At zero it rings a bell for 2 seconds and vibrates if the phone can. A new round resets it and waits for Start.
 - The bell needs the app open on the screen. The screen stays on while the timer runs and in full screen.
 
