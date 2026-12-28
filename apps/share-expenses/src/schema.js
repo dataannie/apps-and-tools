@@ -80,6 +80,10 @@ export const MIGRATIONS = [
 		`ALTER TABLE members ADD COLUMN done INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE groups ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
 	],
+	[
+		// When a sample group was made, so old ones can be removed. Real groups leave it empty.
+		`ALTER TABLE groups ADD COLUMN demo_at INTEGER`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

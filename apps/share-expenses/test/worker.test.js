@@ -6,8 +6,8 @@ import { fakeD1 } from './d1.js';
 const get = (path, env) => worker.fetch(new Request('https://example.com' + path), env);
 
 test('the app says whether this is the test version', async () => {
-	assert.deepEqual(await (await get('/api/config', { DB: fakeD1(), APP_ENV: 'live' })).json(), { test: false });
-	assert.deepEqual(await (await get('/api/config', { DB: fakeD1(), APP_ENV: 'test' })).json(), { test: true });
+	assert.deepEqual(await (await get('/api/config', { DB: fakeD1(), APP_ENV: 'live' })).json(), { test: false, demo: false });
+	assert.deepEqual(await (await get('/api/config', { DB: fakeD1(), APP_ENV: 'test' })).json(), { test: true, demo: true });
 });
 
 test('API replies are not indexed or cached', async () => {

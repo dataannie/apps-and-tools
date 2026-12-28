@@ -6,6 +6,7 @@ import { deleteExpense, saveExpense } from './expenses.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
+import { startDemo } from './demo.js';
 import { mustBeOpen, setArchived, setDone } from './status.js';
 import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
 
@@ -23,7 +24,9 @@ function prepare(db) {
 
 /* Routes that need no sign-in */
 const OPEN = {
-	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live' }),
+	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live', demo: env.APP_ENV === 'test' }),
+	// Sample data. It only runs when the app says it is a test version, so the live app can't load it.
+	'POST /api/demo/start': async ({ db, env, request }) => json(await startDemo(db, env, await readBody(request))),
 	'POST /api/groups/create': async ({ db, request }) => json(await createGroup(db, await readBody(request))),
 	'POST /api/groups/lookup': async ({ db, request }) => json(await lookup(db, request, await readBody(request))),
 	'POST /api/groups/join': async ({ db, request }) => json(await join(db, request, await readBody(request))),
