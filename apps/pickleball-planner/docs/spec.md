@@ -138,6 +138,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - A past session can be hosted to add its rounds and scores. They count in Stats under the session's date, and move with it if the date is changed.
 - An ad hoc session starts empty, belongs to the day it was started, and has no RSVPs or costs. Everyone in the group can see it.
 - The host can end a session, which takes it off the top of the Sessions tab. An ad hoc one moves to Past ad hoc sessions. Its rounds stay for everyone to see, scores can still be added or changed, and it counts in Stats. The host can resume it.
+- A name that is typed in or pasted joins the group, and a name already in the group is that player. Numbered players don't join until they are renamed. Names added without reception join once the phone is back online.
 - One phone hosts at a time. Another organiser can take over, and the first phone goes back to viewing.
 - Hosting carries on without reception. The hosting phone keeps every change and sends them when it can. If someone else took over in the meantime, those changes are lost.
 
@@ -162,7 +163,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - The host matches by levels or by ranking. Either one only affects who shares a court, never how many games someone gets.
 - Levels go from 1 to 3, and a player without one counts as 2.
 - Ranking puts players in order, strongest first. The players who are In are spread evenly from strongest to weakest, and one without a rank counts as average.
-- A player's level and rank are remembered for their next session. A visitor's aren't. Someone who isn't at a session keeps their place among those who are.
+- A player's level and rank are remembered for their next session. A numbered player's aren't. Someone who isn't at a session keeps their place among those who are.
 
 ### Scores and timer
 
@@ -186,7 +187,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - Adjusted points treat each score as the difference between the two sides' ratings, and find the ratings that fit every score best. Ratings are pulled towards 0, so a player needs several good games to rank high.
 - Players who are level share a place. Anyone without a score is left out of the rankings.
 - Games, rests and pairings count rounds, with or without a score.
-- A member is the same person in every session, even after a name change. A visitor is matched by name. Numbered players and guests are someone different each time, so they are only listed for their own session.
+- A member is the same person in every session, even after a name change. A name from an older session that isn't linked to the group is matched by name. Numbered players and guests are someone different each time, so they are only listed for their own session.
 
 ## Screens
 
@@ -279,7 +280,7 @@ Picking a name is not proof of identity, so a player could change someone else's
 - Votes and RSVPs
 - Venue names, addresses, prices and cancellation notice
 - Session times, court costs, late dropouts, waivers and paid ticks
-- Hosted rounds, scores, visitor names, skill levels and ranks
+- Hosted rounds, scores, player names, skill levels and ranks
 
 **Never stored**
 
