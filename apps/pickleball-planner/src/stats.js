@@ -1,4 +1,5 @@
 import { Oops } from './http.js';
+import { needOrganiser } from './group.js';
 import { addScores, pairings, played, rests } from '../public/rounds.js';
 import { winner } from '../public/scores.js';
 
@@ -136,8 +137,23 @@ export async function stats(db, session) {
 	return summarise(hosted, await everyone(db));
 }
 
-/* The stats of the person asking, and nobody else's */
-export async function myStats(db, who) {
+/* Everyone with a name who had a round, as { id, name }, by the ids that results takes */
+function people(hosted, members) {
+	const list = new Map(), whoIs = identify(members);
+	for (const { id, state: s } of hosted) for (const p of s.players) {
+		const { key, unnamed, name } = whoIs(p, id, s);
+		if (!unnamed && played(s, p.id) + rests(s, p.id)) list.set(key, { id: key, name });
+	}
+	return [...list.values()];
+}
+
+/* The stats of the person asking. Organisers can ask for another player's, and also get the players to pick from. */
+export async function myStats(db, who, player = '') {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
-	return { mine: results(await load(db), await everyone(db), who.me.id) };
+	if (player) needOrganiser(who);
+	const hosted = await load(db), members = await everyone(db), mine = results(hosted, members, player || who.me.id);
+	if (who.role !== 'organiser') return { mine };
+	const players = people(hosted, members);
+	if (player && !players.some(p => p.id === player)) throw new Oops(404, 'That player has no stats');
+	return { mine, players };
 }
