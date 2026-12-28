@@ -237,6 +237,8 @@ export const redrawRound = change((s, seed) => {
 });
 /* The index of the round everyone is looking at */
 export const current = s => Math.min(s.on ?? Infinity, s.rounds.length - 1);
+/* Whether someone had a round, as a member or as a visitor with their name. The server works it out the same way in src/hosted.js. */
+export const wasThere = (s, me) => s.players.some(p => (p.member ? p.member === me.id : same(p.name, me.name)) && s.rounds.some(r => took(r, p.id)));
 /* Where a member is in the current round, as { round, court }, or { round, rest } if they're off court. Null if they aren't playing. */
 export function spotOf(s, member) {
 	const p = s.players.find(x => !x.gone && x.member === member), round = s.rounds[current(s)];

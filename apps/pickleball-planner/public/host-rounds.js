@@ -75,7 +75,7 @@ export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').
 
 export function hostRounds(s, info) {
 	const end = `${s.ended ? btn('hostResume', 'Resume session') : s.rounds.length ? btn('hostEnd', 'End session') : ''}${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
-	if (s.ended) return `${endedNote}${s.rounds.length ? roundCard(s, current(s), heading(s, current(s)), { edit: true }) : ''}${history(s)}${end}`;
+	if (s.ended) return `${endedNote}${history(s)}${end}`;
 	if (!s.rounds.length) {
 		const why = blocked(s);
 		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
@@ -90,18 +90,20 @@ export function hostRounds(s, info) {
 
 /* Every round, newest first, or one player's */
 function history(s) {
-	if (s.rounds.length < 2) return '';
+	// The current round has its own card until the session ends
+	if (s.rounds.length < (s.ended ? 1 : 2)) return '';
 	const names = shortNames(s), people = [...listed(s)].sort((a, b) => a.name.localeCompare(b.name));
 	if (!people.some(p => p.id === find)) find = '';
 	const had = s.rounds.map((r, i) => i).filter(i => !find || s.rounds[i].matches.some(m => playing(m).includes(find))).reverse();
 	const count = map => people.filter(p => p.id !== find).map(p => [names.get(p.id), map.get(pairKey(find, p.id)) ?? 0]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]).map(([name, c]) => `${esc(name)} ${c}`).join(', ') || 'None';
 	const { partners, opponents } = find ? pairings(s.rounds) : {};
-	return `<details class="card" id="host-history" ${historyOpen ? 'open' : ''}><summary>All rounds</summary><div class="stack">
+	return `<details class="card" id="host-history" ${historyOpen ?? s.ended ? 'open' : ''}><summary>All rounds</summary><div class="stack">
 		<span class="arrow"><select id="host-find" aria-label="Show rounds with"><option value="">All players</option>${people.map(p => `<option value="${esc(p.id)}" ${p.id === find ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></span>
 		${find ? `<p><b>Played with:</b> ${count(partners)}<br><b>Played against:</b> ${count(opponents)}</p>` : ''}
 		${had.map(i => roundCard(s, i, `Round ${i + 1}`, { edit: true, only: find }, removeButton('hostDrop', `round-${i}`, `round ${i + 1}`))).join('')}</div></details>`;
 }
-let historyOpen = false;
+/* Unset until it's tapped. It starts open once the session has ended. */
+let historyOpen;
 // The page can be drawn again before a toggle event arrives, so go by the tap
 document.addEventListener('click', e => {
 	const box = e.target.closest('summary')?.parentElement;
@@ -200,6 +202,7 @@ export const actions = {
 	},
 	hostEnd: () => {
 		stop();
+		historyOpen = undefined;
 		commit(endSession);
 		scrollTo(0, 0);
 	},

@@ -378,3 +378,13 @@ test('ending a session keeps its rounds and stops the timer, and it can be resum
 	assert.equal(r.resumeSession(s), s);
 	assert.equal(r.clearRounds(ended).ended, undefined);
 });
+
+test('someone was there if they had a round, as a member or as a visitor with their name', () => {
+	const s = r.addCourts(r.addPlayers(r.empty(), [{ name: 'Sam', member: 'm1' }, { name: 'Kat' }, { name: 'Ben' }, { name: 'Lee' }]), 1), me = { id: 'm1', name: 'Sam' };
+	assert.equal(r.wasThere(s, me), false);
+	const played = r.addPlayers(r.newRound(s, 1), [{ name: 'Late', member: 'm3' }]);
+	assert.equal(r.wasThere(played, me), true);
+	assert.equal(r.wasThere(played, { id: 'm2', name: 'kat' }), true);
+	assert.equal(r.wasThere(played, { id: 'm3', name: 'Late' }), false);
+	assert.equal(r.wasThere(played, { id: 'm4', name: 'Sam' }), false);
+});
