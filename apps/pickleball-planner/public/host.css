@@ -4,17 +4,17 @@ button:disabled{opacity:.4;cursor:default}
 .note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
 .three{grid-template-columns:repeat(3,1fr)}
 /* Someone's own court. Its text shrinks on narrow phones so "with Christopher" stays beside the court. */
-.spot{gap:0;padding-block:20px;font-size:20px;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
+.spot{gap:0;padding-block:20px;font-size:22px;text-align:center;background:var(--court);border-color:var(--court);color:#fff}
 .spot h2{font-size:inherit}
 .spot .big{font:400 2.2em/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
-@media(max-width:374px){.spot{font-size:18px}}
-@media(max-width:350px){.spot{font-size:16px}}
+@media(max-width:374px){.spot{font-size:20px}}
+@media(max-width:350px){.spot{font-size:var(--text)}}
 /* Today's session on the Sessions tab, in the same colours */
 .my-turn{grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:12px;background:var(--court);border-color:var(--court);color:#fff}
 .my-turn.resting{background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
 .about{display:grid;gap:2px}
 .spot-now{display:grid;justify-items:center;max-width:130px;text-align:center;overflow-wrap:anywhere}
-.spot-now .big{font:400 36px/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
+.spot-now .big{font:400 var(--title)/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
 .where{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px}
 .where>*{min-width:0;overflow-wrap:anywhere}
 .spot.rest{padding-block:20px;background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}
@@ -24,8 +24,8 @@ button:disabled{opacity:.4;cursor:default}
 .now{border-color:var(--court);box-shadow:0 0 0 1px var(--court)}
 .court{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);line-height:1.45}
 .list>.court:first-child{border-top:0}
-.number-of{min-width:28px;max-width:76px;font-size:22px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--court);text-align:center;overflow-wrap:anywhere}
-.number-of.named{font-size:14px;line-height:1.25;letter-spacing:0}
+.number-of{min-width:28px;max-width:76px;font-size:var(--number);font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--court);text-align:center;overflow-wrap:anywhere}
+.number-of.named{font-size:var(--small);line-height:1.25;letter-spacing:0}
 /* With a named court in the list, every row leaves the same room, so the players line up */
 .list:has(.named) .number-of{width:66px}
 .sides{display:grid;justify-items:start}
@@ -52,7 +52,7 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .group{display:flex;align-items:center;gap:6px}
 .group h1{white-space:nowrap}
 .group [data-a=hostTurn]{min-width:30px;padding:6px 0}
-.clock{font:700 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:80px;font-variant-numeric:tabular-nums}
+.clock{font:700 var(--number)/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;min-width:80px;font-variant-numeric:tabular-nums}
 .tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 /* The host's controls. Every row uses the same four columns, and the round takes two of them. */
 .controls{background:#DCEBE2;border-color:#C6DBCF;padding:10px;gap:8px}
@@ -60,13 +60,13 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .run,.timer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:center}
 .timer{grid-template-columns:repeat(4,minmax(0,1fr))}
 .run .group{justify-content:space-between;gap:0}
-.controls h1,.controls .clock{font:700 22px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);min-width:0;text-align:center}
+.controls h1,.controls .clock{font:700 var(--number)/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:var(--ink);min-width:0;text-align:center}
 .controls .clock.hot{color:var(--hot)}
 .controls .tools{grid-auto-columns:minmax(0,1fr);gap:6px}
 .controls .tools button{padding:4px 0}
-.timer [data-a=timerSet],.controls .tools button{font-size:14px;font-weight:400;line-height:1.2;letter-spacing:-.02em}
+.timer [data-a=timerSet],.controls .tools button{font-size:var(--small);font-weight:400;line-height:1.2;letter-spacing:-.02em}
 @media(max-width:360px){
-	.controls h1,.controls .clock{font-size:16px}
+	.controls h1,.controls .clock{font-size:var(--text)}
 	.court{column-gap:8px;padding:10px}
 	.list:has(.named) .number-of{width:52px}
 	/* The round above has this button too */
@@ -78,25 +78,25 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .who-row{display:flex;align-items:center;gap:6px}
 .who-row .rename{flex:1;min-width:0;min-height:38px;text-align:left;overflow-wrap:anywhere}
 .scoring{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(43px,1fr) 13px repeat(2,minmax(0,1fr));gap:4px 6px}
-.scoring span{font-size:14px;grid-column:1/5}
+.scoring span{font-size:var(--small);grid-column:1/5}
 .scoring i{grid-area:1/5/3/6;justify-self:center;width:1px;background:#B9CCC2}
 .scoring i+span{grid-column:6/8}
 .scoring button{padding:0}
 .tick.only{min-width:44px;justify-content:center}
-.small-btn{min-height:36px;padding:4px 10px;font-size:14px;font-weight:400}
+.small-btn{min-height:36px;padding:4px 10px;font-size:var(--small);font-weight:400}
 .level{width:56px;flex:none;min-height:36px;padding:0;color:var(--soft)}
-.level:is(.l1,.l2,.l3){border-color:transparent;color:var(--ink);font-size:16px;font-weight:700}
+.level:is(.l1,.l2,.l3){border-color:transparent;color:var(--ink);font-size:var(--text);font-weight:700}
 .level.l1{background:#C8DDF5}
 .level.l2{background:#F6E0A0}
 .level.l3{background:#F3C9CF}
-.place-of{background:#DCEBE2;border-color:transparent;color:var(--ink);font-size:16px;font-weight:700}
+.place-of{background:#DCEBE2;border-color:transparent;color:var(--ink);font-size:var(--text);font-weight:700}
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Ranking players. The page doesn't scroll from the grip, so that it can be dragged. */
 .order{position:relative}
 .order .unranked{display:flex;padding:0}
 .held{position:relative;z-index:1;background:var(--card);border-radius:12px;box-shadow:0 6px 16px #14241f40}
 .place-of{width:56px;flex:none;min-height:36px;padding:0;text-align:center}
-.place-of::placeholder{font-size:14px;font-weight:400;color:var(--soft);opacity:1}
+.place-of::placeholder{font-size:var(--small);font-weight:400;color:var(--soft);opacity:1}
 .place-of:placeholder-shown{background:var(--card);border-color:var(--line)}
 .grip{flex:none;width:32px;height:40px;margin-left:-8px;display:grid;place-items:center;color:var(--soft);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .grip svg{width:24px;height:24px;stroke:currentColor;stroke-width:3.5;stroke-linecap:round}
@@ -105,14 +105,14 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .team.b{background:#F7E1A0;border-color:#D4AC45}
 .teams .team{overflow-wrap:anywhere;padding:10px 6px}
 .teams .chosen{outline:3px solid var(--ink);outline-offset:2px}
-.team small{display:block;font-size:14px;font-weight:400}
+.team small{display:block;font-size:var(--small);font-weight:400}
 .pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:210px;overflow:auto}
 .pad button{padding:0}
 .pad.by{grid-template-columns:repeat(4,1fr);gap:8px;max-height:334px}
 .won-by{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .won-by button{min-height:56px;padding:8px 4px}
 .winner{display:flex;align-items:center;gap:8px}
-.winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px;font-size:22px;line-height:1}
+.winner span{flex:1}.winner b{font-size:var(--number);min-width:36px;text-align:center}.winner button{min-width:52px;font-size:var(--number);line-height:1}
 /* A player's score form. Each question is closer to its own buttons than to the group before it. */
 .ask{display:grid;gap:12px}
 .played{padding:12px;border-radius:12px;background:var(--bg)}
@@ -121,7 +121,7 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 [data-f=myScore]{gap:20px}
 [data-f=myScore] .foot{margin-top:-8px}
 [data-f=myScore] .small-btn{min-height:44px}
-.ask .label{font-size:16px}
+.ask .label{font-size:var(--text)}
 
 /* A scrolling list of numbers. Five rows show, and the picked one sits in the band across the middle. */
 .wheel{position:relative;height:200px}
@@ -131,7 +131,7 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 	-webkit-mask-image:linear-gradient(#0003,#000 40% 60%,#0003);mask-image:linear-gradient(#0003,#000 40% 60%,#0003)}
 .reel::-webkit-scrollbar{display:none}
 .reel>div{height:40px;line-height:40px;scroll-snap-align:center}
-.reel>.chosen{font-size:22px;font-weight:700;color:var(--court)}
+.reel>.chosen{font-size:var(--number);font-weight:700;color:var(--court)}
 
 /* The Stats tab */
 /* Five in a row, or three then two on a phone */
@@ -139,16 +139,16 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .tiles.fit{grid-template-columns:repeat(5,auto)}
 .fit dd{white-space:nowrap}
 .tiles div{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 2px;text-align:center}
-.tiles dt{font-size:14px;line-height:1.25;color:var(--soft)}
-.tiles dd{margin:0;font-size:22px;font-weight:700;line-height:1.25;color:var(--court)}
+.tiles dt{font-size:var(--small);line-height:1.25;color:var(--soft)}
+.tiles dd{margin:0;font-size:var(--number);font-weight:700;line-height:1.25;color:var(--court)}
 @media(max-width:480px){
 	.tiles,.tiles.fit{grid-template-columns:repeat(6,minmax(0,1fr))}
 	.tiles div{grid-column:span 2}
 	.tiles div:nth-child(n+4){grid-column:span 3}
 }
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-thead th{font-size:14px;font-weight:400;line-height:1.25;color:var(--soft);padding:0 0 4px 8px}
-thead button{border:0;background:transparent;min-height:36px;padding:0;font-size:14px;font-weight:400;white-space:nowrap}
+thead th{font-size:var(--small);font-weight:400;line-height:1.25;color:var(--soft);padding:0 0 4px 8px}
+thead button{border:0;background:transparent;min-height:36px;padding:0;font-size:var(--small);font-weight:400;white-space:nowrap}
 .by,thead .by{color:var(--court);font-weight:700}
 td,tbody th{padding:6px 0 6px 8px;border-top:1px solid var(--line)}
 td,thead th{text-align:right;white-space:nowrap}
@@ -175,7 +175,7 @@ table :is(th,td):first-child{padding-left:0}
 #full .top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:6px clamp(6px,2vmin,24px)}
 #full .group{min-height:44px}
 #full .group:last-child{justify-self:end}
-#full .top button{min-height:clamp(44px,6vmin,64px);min-width:44px;padding:6px 10px;font-size:clamp(15px,2.2vmin,24px)}
+#full .top button{min-height:clamp(44px,6vmin,64px);min-width:44px;padding:6px 10px;font-size:clamp(var(--small),2.2vmin,24px)}
 #full .top [data-a=hostTurn]{min-width:30px;padding:6px 0}
 #full .middle{display:grid;justify-items:center}
 #full .middle button{padding:6px 18px}
@@ -183,7 +183,7 @@ table :is(th,td):first-child{padding-left:0}
 #full .clock{font-size:clamp(28px,7.6vmin,80px);white-space:nowrap}
 #full h1.wait{font-size:clamp(28px,6vmin,72px);white-space:normal}
 #full .bar{display:flex;flex-wrap:wrap;gap:6px}
-#full .bar button{flex:1 1 auto;padding:8px 6px;font-size:clamp(14px,2vmin,18px)}
+#full .bar button{flex:1 1 auto;padding:8px 6px;font-size:clamp(var(--small),2vmin,18px)}
 @media(max-width:640px){
 	#full .top{grid-template-columns:minmax(0,max-content) minmax(66px,1fr) max-content}
 	#full.hosting .middle{grid-column:2/4}
@@ -194,7 +194,7 @@ table :is(th,td):first-child{padding-left:0}
 .grid{flex:1;min-height:0;overflow:auto;display:grid;gap:8px;grid-template-columns:repeat(var(--across,1),minmax(0,1fr));grid-auto-rows:max(84px,calc((100% - (var(--down,1) - 1)*8px)/var(--down,1)))}
 .grid article{display:flex;flex-direction:column;min-height:0;background:var(--court);border-radius:16px;padding:0 5px 5px;overflow:hidden}
 .grid h2{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:8px;color:#fff;font:400 clamp(20px,4.6vmin,46px)/1.25 "Bebas Neue",Impact,sans-serif;letter-spacing:.05em;padding:3px 6px}
-.grid h2 button{justify-self:start;min-height:36px;padding:4px 12px;border:0;background:#ffffff2e;color:#fff;font:700 clamp(14px,2.2vmin,20px) Inter,system-ui,sans-serif;letter-spacing:0}
+.grid h2 button{justify-self:start;min-height:36px;padding:4px 12px;border:0;background:#ffffff2e;color:#fff;font:700 clamp(var(--small),2.2vmin,20px) Inter,system-ui,sans-serif;letter-spacing:0}
 .grid h2>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grid h2>:last-child{justify-self:end}
 .grid .points{font-size:1em}

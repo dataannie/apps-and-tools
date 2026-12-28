@@ -6,9 +6,10 @@ const read = name => readFileSync(new URL('../public/' + name, import.meta.url),
 
 test('text uses the four sizes in the spec, apart from the clock picker, your own court and full screen', () => {
 	const css = read('styles.css') + read('host.css').split('/* Full screen */')[0];
-	const own = css.split('\n').filter(line => !/^(\.time>b|\.spot|@media.*\{\.spot)/.test(line));
-	const sizes = own.flatMap(line => [...line.matchAll(/font(?:-size)?:[^;}]*?(\d+)px/g)].map(m => +m[1]));
-	assert.deepEqual([...new Set(sizes)].sort((a, b) => a - b), [14, 16, 22, 36]);
+	const sizes = Object.fromEntries([...css.matchAll(/--(small|text|number|title):(\d+)px/g)].map(m => [m[1], +m[2]]));
+	assert.deepEqual(sizes, { small: 16, text: 18, number: 24, title: 36 });
+	const own = css.split('\n').filter(line => !/^(\.time>b|\.spot|#dial|@media.*\{\.spot)/.test(line));
+	assert.deepEqual(own.filter(line => /font(?:-size)?:[^;}]*\dpx/.test(line)), []);
 });
 
 test('every card has a heading', () => {
