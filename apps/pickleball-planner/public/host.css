@@ -115,6 +115,9 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px;font-size:22px;line-height:1}
 /* A player's score form. Each question is closer to its own buttons than to the group before it. */
 .ask{display:grid;gap:12px}
+.played{padding:12px;border-radius:12px;background:var(--bg)}
+.played p{display:grid;overflow-wrap:anywhere}
+.played button{min-width:min-content}
 [data-f=myScore]{gap:20px}
 [data-f=myScore] .foot{margin-top:-8px}
 [data-f=myScore] .small-btn{min-height:44px}

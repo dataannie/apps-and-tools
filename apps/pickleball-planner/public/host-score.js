@@ -41,7 +41,7 @@ function show() {
 	const tabs = count ? `<div class="choices">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}<br>${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';
 	const partners = m.a.length === 2 ? btn('scorePartners', 'Switch partners') : '';
 	const rules = `<div class="choices">${btn('scoreTarget', `Game to ${s.target}`, '', '', `Game to ${s.target}. Change it`)}${btn('scoreWinBy', `Win by ${winBy(s)}`, '', '', `Win by ${winBy(s)}. Change it`)}${partners}</div>`;
-	openForm('score', `${esc(courtName(court))}, round ${at.round + 1}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
+	openForm('score', `Round ${at.round + 1}, ${esc(courtName(court))}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
 		<div class="teams">${pick('a')}<button type="button" data-a="scoreWon" data-i="tie" class="${won === 'tie' ? 'on' : ''}" aria-pressed="${won === 'tie'}">Tie</button>${pick('b')}</div>${scores}
 		${ready() && at.i >= count - 1 && at.i + 1 < MOST_GAMES ? btn('scoreNext', `Save and add game ${at.i + 2}`) : ''}
 		${at.i < count ? btn('scoreClear', clearing ? 'Tap again to clear' : count > 1 ? `Delete game ${at.i + 1}` : 'Clear score', 'hot') : ''}`, ready() ? `Save ${points.join('-')}` : 'Save');
