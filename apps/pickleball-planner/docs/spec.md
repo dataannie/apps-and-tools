@@ -33,7 +33,7 @@ The app can hold several groups. Each one has one or more organisers and its own
 - Codes ignore capitals, and a space counts as a hyphen. A group keeps the codes it has until an organiser makes a new one.
 - A new group starts empty. The first person to use its organiser code becomes the first organiser.
 - The super admin has the organiser view in every group. They aren't on a group's player list, and can't vote or RSVP until they pick a player name there. The phone remembers that name for each group.
-- A session the super admin hosts without a player name shows "Super admin" as the host.
+- The super admin goes by their own name in every group, including as the host and in recent changes. It's set with the app's hosting settings.
 - Someone who plays in two groups uses a code for each, one at a time.
 - If a second tab has switched to another group, a change made in the first tab isn't saved. The page updates and asks the person to try again.
 - Groups can be renamed. They can't be deleted in the app.

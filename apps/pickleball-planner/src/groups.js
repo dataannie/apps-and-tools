@@ -43,15 +43,18 @@ export async function renameGroup(db, { id, name }) {
 }
 
 /* The super admin isn't a player, but sessions they host need someone as the host. This entry never shows in the group's list. */
-export const outsider = group => ({ id: `admin-${group}`, name: 'Super admin', outside: true });
-export const addOutsider = (db, group) => db.prepare('INSERT OR IGNORE INTO members (id, name, removed, group_id) VALUES (?, ?, 1, ?)').bind(outsider(group).id, outsider(group).name, group);
+export const outsider = (env, group) => ({ id: `admin-${group}`, name: env.ADMIN_NAME || 'Super admin', outside: true });
+export function addOutsider(db, env, group) {
+	const { id, name } = outsider(env, group);
+	return db.prepare('INSERT INTO members (id, name, removed, group_id) VALUES (?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name').bind(id, name, group);
+}
 
 /* Open a group, as the player picked there before if there is one */
-export async function openGroup(db, who, { id }) {
+export async function openGroup(db, who, { id }, env) {
 	const group = String(id);
 	if (!(await db.prepare('SELECT 1 FROM play_groups WHERE id = ?').bind(group).first())) throw new Oops(404, 'That group is no longer listed');
 	await db.batch([
-		addOutsider(db, group),
+		addOutsider(db, env, group),
 		db.prepare('UPDATE sign_ins SET group_id = ?1, member_id = (SELECT member_id FROM admin_names WHERE token = ?2 AND group_id = ?1) WHERE token = ?2').bind(group, who.token),
 	]);
 }

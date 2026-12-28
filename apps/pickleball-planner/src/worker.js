@@ -63,7 +63,7 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 /* A change only the super admin can make. Every one goes back to the Groups page, except opening a group. */
 const manage = (run, page = true) => async ({ db, env, request, who }) => {
 	needAdmin(who);
-	const saved = await run(db, who, await readBody(request)), after = await signedIn(db, env, request);
+	const saved = await run(db, who, await readBody(request), env), after = await signedIn(db, env, request);
 	return json({ ...(await all(db, env, after)), ...(page && { groups: await groups(db, env) }), saved });
 };
 

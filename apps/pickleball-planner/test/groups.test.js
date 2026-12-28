@@ -188,6 +188,20 @@ test('the super admin runs a group without being one of its players', async () =
 	assert.equal((await admin.get('stats/mine')).status, 200);
 });
 
+test('the super admin goes by their own name, including where they already host', async () => {
+	const { env, admin, id, plan, pat } = await two();
+	await admin.post('groups/open', { id });
+	const { saved: venue } = await admin.post('venues/save', { name: 'New Hall', address: 'Z', rate: 1, notice: 1 }), { saved: session } = await admin.post('sessions/save', { ...plan, venue });
+	await admin.post('hosted/start', { session, device });
+	env.ADMIN_NAME = 'Annie';
+	const { me, members } = await admin.post('groups/open', { id });
+	assert.deepEqual([me.name, me.outside, members.length], ['Annie', true, 2]);
+	assert.equal((await pat.me()).hosted[0].host, 'Annie');
+	// A player can still have the same name
+	assert.equal((await pat.post('members/add', { name: 'Annie' })).status, 200);
+	assert.equal((await admin.me()).me.outside, true);
+});
+
 test('the super admin keeps the name picked in each group', async () => {
 	const { env, id, lee, jo } = await two(), admin = phone(env, '6.6.6.6');
 	await admin.code('volley');

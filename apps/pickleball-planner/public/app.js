@@ -75,7 +75,7 @@ app.render = () => {
 	$('in').hidden = !S.admin || !!at || !S.in.name;
 	$('in').textContent = S.in?.name ?? '';
 	$('who').hidden = !!at && !(at === 'groups' && S.me);
-	$('who').textContent = S.me ? S.me.name + (S.me.outside ? '' : S.admin ? ' (super admin)' : organiser() ? ' (organiser)' : '') : '';
+	$('who').textContent = S.me ? S.me.name + (S.admin ? ' (super admin)' : organiser() ? ' (organiser)' : '') : '';
 	$('nav').hidden = !menu;
 	document.body.classList.toggle('menu', menu);
 	$('nav').innerHTML = `<button data-a="pane" id="pane" aria-label="Side menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` + TABS.slice(0, organiser() ? TABS.length : 2).map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
