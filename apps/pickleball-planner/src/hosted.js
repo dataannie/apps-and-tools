@@ -7,17 +7,17 @@ import { now, today } from '../public/dates.js';
 
 const LARGEST = 500000;
 
-/* Every hosted session, without its rounds. An ad hoc one has no session. played is whether me had a round in it,
+/* Every hosted session in the group, without its rounds. An ad hoc one has no session. played is whether me had a round in it,
    as a member or as a visitor with their name. spot is where me is in the current round, for today's sessions. */
-export async function hosted(db, me) {
+export async function hosted(db, { me, group }) {
 	const { results } = await db.prepare(
 		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host, h.state ->> '$.ended' AS ended,
 			EXISTS (SELECT 1 FROM json_each(h.state, '$.players') p
 				WHERE (p.value ->> '$.member' = ?1 OR (p.value ->> '$.member' IS NULL AND lower(p.value ->> '$.name') = lower(?2)))
 				AND instr(h.state -> '$.rounds', '"' || (p.value ->> '$.id') || '"')) AS played,
 			CASE WHEN substr(h.starts_at, 1, 10) = ?3 THEN h.state END AS state
-		FROM hosted h JOIN members m ON m.id = h.host_id ORDER BY h.starts_at`,
-	).bind(me.id, me.name, today()).all();
+		FROM hosted h JOIN members m ON m.id = h.host_id WHERE h.group_id = ?4 ORDER BY h.starts_at`,
+	).bind(me.id, me.name, today(), group).all();
 	return results.map(({ state, ended, ...h }) => ({ ...h, ended: !!ended, spot: state ? spotOf(JSON.parse(state), me.id) : null }));
 }
 
@@ -28,18 +28,18 @@ const phone = device => {
 
 /* Start hosting a planner session, or an ad hoc one. Returns its id. If someone has already started it, that's the one. */
 export async function startHosting(db, who, { session, device }) {
-	const s = session ? (await sessions(db)).find(x => x.id === session && !x.cancelled) : null;
+	const s = session ? (await sessions(db, who)).find(x => x.id === session && !x.cancelled) : null;
 	if (session && !s) throw new Oops(404, 'That session is no longer listed');
-	const skills = new Map((await db.prepare('SELECT id, level, rank FROM members').all()).results.map(({ id, ...skill }) => [id, skill]));
+	const skills = new Map((await db.prepare('SELECT id, level, rank FROM members WHERE group_id = ?').bind(who.group).all()).results.map(({ id, ...skill }) => [id, skill]));
 	const people = s ? ordered(s.players).map(p => ({ name: called(p, s), ...(!p.guest && { member: p.id, ...skills.get(p.id) }) })) : [];
 	const state = addCourts(addPlayers(empty(), people), s ? s.courts : 1);
-	await db.prepare('INSERT OR IGNORE INTO hosted (id, session_id, starts_at, host_id, device, state) VALUES (?, ?, ?, ?, ?, ?)')
-		.bind(crypto.randomUUID(), s?.id ?? null, s?.start ?? now(), who.me.id, phone(device), JSON.stringify(state)).run();
-	return (await db.prepare('SELECT id FROM hosted WHERE session_id IS ?1 AND (?1 IS NOT NULL OR device = ?2) ORDER BY rowid DESC').bind(s?.id ?? null, device).first()).id;
+	await db.prepare('INSERT OR IGNORE INTO hosted (id, session_id, starts_at, host_id, device, state, group_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+		.bind(crypto.randomUUID(), s?.id ?? null, s?.start ?? now(), who.me.id, phone(device), JSON.stringify(state), who.group).run();
+	return (await db.prepare('SELECT id FROM hosted WHERE session_id IS ?1 AND (?1 IS NOT NULL OR device = ?2) AND group_id = ?3 ORDER BY rowid DESC').bind(s?.id ?? null, device, who.group).first()).id;
 }
 
-const find = async (db, id) => {
-	const row = await db.prepare('SELECT h.*, m.name AS host FROM hosted h JOIN members m ON m.id = h.host_id WHERE h.id = ?').bind(String(id)).first();
+const find = async (db, who, id) => {
+	const row = await db.prepare('SELECT h.*, m.name AS host FROM hosted h JOIN members m ON m.id = h.host_id WHERE h.id = ? AND h.group_id = ?').bind(String(id), who.group).first();
 	if (!row) throw new Oops(404, 'That session is no longer listed');
 	return row;
 };
@@ -56,7 +56,7 @@ const waiting = async (db, id) => (await db.prepare('SELECT id, round, court, ga
 /* The latest of a hosted session. The hosting phone gets everything. version is the one the page already has. */
 export async function look(db, who, { id, version, device }) {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
-	const row = await find(db, id), mine = who.role === 'organiser' && row.device === device;
+	const row = await find(db, who, id), mine = who.role === 'organiser' && row.device === device;
 	const about = { id: row.id, version: row.version, host: row.host, mine };
 	if (+version === row.version) return about;
 	const state = JSON.parse(row.state);
@@ -88,27 +88,29 @@ function newRanks(old, state) {
 /* Save the hosting phone's copy. got has the ids of players' scores it has taken in. taken means another organiser has taken over. */
 export async function saveHosted(db, who, { id, device, state, got = [] }) {
 	const json = check(state), levels = JSON.stringify(state.players.filter(p => p.member && p.level).map(p => ({ id: String(p.member), level: p.level })));
-	const old = await db.prepare('SELECT state FROM hosted WHERE id = ?').bind(String(id)).first(), ranks = JSON.stringify(old ? newRanks(JSON.parse(old.state), state) : []);
+	const old = await db.prepare('SELECT state FROM hosted WHERE id = ? AND group_id = ?').bind(String(id), who.group).first();
+	if (!old) throw new Oops(404, 'That session is no longer listed');
+	const ranks = JSON.stringify(newRanks(JSON.parse(old.state), state));
 	const [{ meta }] = await db.batch([
-		db.prepare('UPDATE hosted SET state = ?, rounds = ?, version = version + 1, host_id = ? WHERE id = ? AND device = ?')
-			.bind(json, state.rounds.length, who.me.id, String(id), phone(device)),
+		db.prepare('UPDATE hosted SET state = ?, rounds = ?, version = version + 1, host_id = ? WHERE id = ? AND device = ? AND group_id = ?')
+			.bind(json, state.rounds.length, who.me.id, String(id), phone(device), who.group),
 		// Members keep their level for next time
 		db.prepare(`UPDATE members SET level = (SELECT json_extract(value, '$.level') FROM json_each(?1) WHERE json_extract(value, '$.id') = members.id)
-			WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
-			.bind(levels, String(id), device),
+			WHERE group_id = ?4 AND id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
+			.bind(levels, String(id), device, who.group),
 		db.prepare(`UPDATE members SET rank = (SELECT json_extract(value, '$.rank') FROM json_each(?1) WHERE json_extract(value, '$.id') = members.id)
-			WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
-			.bind(ranks, String(id), device),
+			WHERE group_id = ?4 AND id IN (SELECT json_extract(value, '$.id') FROM json_each(?1)) AND EXISTS (SELECT 1 FROM hosted WHERE id = ?2 AND device = ?3)`)
+			.bind(ranks, String(id), device, who.group),
 		db.prepare(`DELETE FROM hosted_scores WHERE hosted_id = ?1 AND id IN (SELECT value FROM json_each(?2))
 			AND EXISTS (SELECT 1 FROM hosted WHERE id = ?1 AND device = ?3)`).bind(String(id), JSON.stringify(got), device),
 	]);
 	if (meta.changes) return { saved: true };
-	return { taken: (await find(db, id)).host };
+	return { taken: (await find(db, who, id)).host };
 }
 
 /* For the hosting phone: whether it's still hosting, and the scores that players have sent */
-export async function newScores(db, { id, device }) {
-	const row = await find(db, id), mine = row.device === device;
+export async function newScores(db, who, { id, device }) {
+	const row = await find(db, who, id), mine = row.device === device;
 	return { host: row.host, mine, scores: mine ? await waiting(db, row.id) : [] };
 }
 
@@ -120,7 +122,7 @@ export async function sendScore(db, who, body) {
 	throw new Oops(503, "That didn't save. Try again");
 }
 async function trySend(db, who, { id, round, court, game, a, b, score, was }) {
-	const row = await find(db, id), state = addScores(JSON.parse(row.state), await waiting(db, row.id));
+	const row = await find(db, who, id), state = addScores(JSON.parse(row.state), await waiting(db, row.id));
 	const m = Number.isInteger(round) && state.rounds[round]?.matches.find(x => x.court === court);
 	if (!m) throw new Oops(409, 'That round has changed');
 	const me = state.players.find(p => p.member === who.me.id);
@@ -141,11 +143,11 @@ async function trySend(db, who, { id, round, court, game, a, b, score, was }) {
 
 /* Host from this phone instead */
 export async function takeOver(db, who, { id, device }) {
-	await db.prepare('UPDATE hosted SET device = ?, host_id = ?, version = version + 1 WHERE id = ?').bind(phone(device), who.me.id, String(id)).run();
+	await db.prepare('UPDATE hosted SET device = ?, host_id = ?, version = version + 1 WHERE id = ? AND group_id = ?').bind(phone(device), who.me.id, String(id), who.group).run();
 	return look(db, who, { id, device });
 }
 
-export async function deleteHosted(db, { id }) {
-	const { meta } = await db.prepare('DELETE FROM hosted WHERE id = ?').bind(String(id)).run();
+export async function deleteHosted(db, who, { id }) {
+	const { meta } = await db.prepare('DELETE FROM hosted WHERE id = ? AND group_id = ?').bind(String(id), who.group).run();
 	if (!meta.changes) throw new Oops(404, 'That session is no longer listed');
 }

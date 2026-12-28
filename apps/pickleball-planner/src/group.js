@@ -1,5 +1,5 @@
 import { Oops } from './http.js';
-import { cleanName, codes, sameCode } from './auth.js';
+import { addMember, cleanName, codes, sameCode } from './auth.js';
 
 const KEYS = { member: 'member_code', organiser: 'organiser_code' };
 
@@ -9,39 +9,34 @@ export function needOrganiser(who) {
 }
 
 /* Everyone's name, for adding players. Only organisers get skill levels and ranks. */
-export const members = async (db, organiser) => (await db.prepare(`SELECT id, name${organiser ? ', level, rank' : ''} FROM members WHERE removed = 0`).all()).results;
+export const members = async (db, who) => (await db.prepare(`SELECT id, name${who.role === 'organiser' ? ', level, rank' : ''} FROM members WHERE group_id = ? AND removed = 0`).bind(who.group).all()).results;
 
 /* What the Group tab shows. Only ever sent to organisers. */
-export async function group(db, env) {
-	const { results } = await db.prepare('SELECT id, name, organiser FROM members WHERE removed = 0').all();
+export async function group(db, env, who) {
+	const { results } = await db.prepare('SELECT id, name, organiser FROM members WHERE group_id = ? AND removed = 0').bind(who.group).all();
 	return { codes: await codes(db, env), members: results.map(m => ({ ...m, organiser: !!m.organiser })) };
 }
 
 /* Returns the new member's id */
-export async function addMember(db, name) {
-	const id = crypto.randomUUID();
-	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, name) VALUES (?, ?)').bind(id, cleanName(name)).run();
-	if (!meta.changes) throw new Oops(409, 'That name is already listed');
-	return id;
-}
+export const add = async (db, who, { name }) => (await addMember(db, who, name)).id;
 
-const listed = async (db, id) => {
-	const row = await db.prepare('SELECT id, organiser FROM members WHERE id = ? AND removed = 0').bind(String(id)).first();
+const listed = async (db, who, id) => {
+	const row = await db.prepare('SELECT id, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), who.group).first();
 	if (!row) throw new Oops(404, 'That name is no longer listed');
 	return row;
 };
 
-export async function renameMember(db, { id, name }) {
-	await listed(db, id);
+export async function renameMember(db, who, { id, name }) {
+	await listed(db, who, id);
 	const { meta } = await db.prepare('UPDATE OR IGNORE members SET name = ? WHERE id = ?').bind(cleanName(name), String(id)).run();
 	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 }
 
 /* The count is part of each write, so two organisers can't remove each other at the same moment */
-const NOT_LAST = '(organiser = 0 OR (SELECT COUNT(*) FROM members WHERE organiser = 1 AND removed = 0) > 1)';
+const NOT_LAST = '(organiser = 0 OR (SELECT COUNT(*) FROM members m WHERE m.group_id = members.group_id AND m.organiser = 1 AND m.removed = 0) > 1)';
 
 export async function setOrganiser(db, env, who, { id, organiser, code }) {
-	const member = await listed(db, id);
+	const member = await listed(db, who, id);
 	if (!organiser && member.organiser && id !== who.me.id) return dropOrganiser(db, env, who, member.id, 'organiser = 0', code);
 	const { meta } = organiser
 		? await db.prepare('UPDATE members SET organiser = 1 WHERE id = ?').bind(String(id)).run()
@@ -51,7 +46,7 @@ export async function setOrganiser(db, env, who, { id, organiser, code }) {
 
 export async function removeMember(db, env, who, { id, code }) {
 	if (id === who.me.id) throw new Oops(409, "You can't remove yourself");
-	const member = await listed(db, id);
+	const member = await listed(db, who, id);
 	if (member.organiser) return dropOrganiser(db, env, who, member.id, 'removed = 1, organiser = 0', code);
 	const { meta } = await db.prepare(`UPDATE members SET removed = 1, organiser = 0 WHERE id = ? AND ${NOT_LAST}`).bind(String(id)).run();
 	if (!meta.changes) throw new Oops(409, 'Keep at least one organiser');
@@ -92,7 +87,7 @@ async function dropOrganiser(db, env, who, id, update, code) {
 	if (sameCode(value, set.organiser)) throw new Oops(409, 'Use a new code');
 	const [{ meta }] = await db.batch([
 		saveCode(db, 'organiser', value, `AND EXISTS (SELECT 1 FROM members WHERE id = ?4 AND organiser = 1 AND removed = 0)
-			AND (SELECT COUNT(*) FROM members WHERE organiser = 1 AND removed = 0) > 1`, id),
+			AND (SELECT COUNT(*) FROM members WHERE group_id = ?5 AND organiser = 1 AND removed = 0) > 1`, id, who.group),
 		db.prepare(`UPDATE members SET ${update} WHERE id = ? AND EXISTS (SELECT 1 FROM settings WHERE key = 'organiser_code' AND value = ?) AND ${NOT_LAST}`).bind(id, value),
 		signOut(db, who, 'organiser', value),
 	]);

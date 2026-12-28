@@ -56,17 +56,17 @@ const uncount = (db, client, role, wait) => (role === 'organiser'
 
 const tokenIn = request => (request.headers.get('Cookie') ?? '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
 
-/* Who is asking: { token, role, me }, or null before a code is accepted */
+/* Who is asking: { token, role, group, me }, or null before a code is accepted. group is the id of the group they're in. */
 export async function signedIn(db, request) {
 	const raw = tokenIn(request);
 	if (!raw) return null;
 	const token = await hash(raw);
 	const row = await db.prepare(
-		`SELECT s.role, m.id, m.name, m.organiser FROM sign_ins s
-		LEFT JOIN members m ON m.id = s.member_id AND m.removed = 0 WHERE s.token = ?`,
+		`SELECT s.role, s.group_id, m.id, m.name, m.organiser FROM sign_ins s
+		LEFT JOIN members m ON m.id = s.member_id AND m.group_id = s.group_id AND m.removed = 0 WHERE s.token = ?`,
 	).bind(token).first();
 	if (!row) return null;
-	const who = { token, role: row.role, me: row.id ? { id: row.id, name: row.name } : null };
+	const who = { token, role: row.role, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : null };
 	// Someone who is no longer an organiser drops back to the member view
 	if (who.role === 'organiser' && who.me && !row.organiser) {
 		await db.prepare("UPDATE sign_ins SET role = 'member' WHERE token = ?").bind(token).run();
@@ -75,15 +75,15 @@ export async function signedIn(db, request) {
 	return who;
 }
 
-const noOrganiser = 'NOT EXISTS (SELECT 1 FROM members WHERE organiser = 1 AND removed = 0)';
+const noOrganiser = 'NOT EXISTS (SELECT 1 FROM members WHERE group_id = ? AND organiser = 1 AND removed = 0)';
 
 /* What the page needs to show the join screen or the signed-in view */
 export async function state(db, env, who) {
 	const base = { test: env.APP_ENV !== 'live', role: who?.role ?? '', me: who?.me ?? null };
 	if (!who) return base;
 	const { results } = await db.prepare(
-		`SELECT id, name FROM members WHERE removed = 0 ${who.role === 'organiser' ? 'AND organiser = 1' : ''}`,
-	).all();
+		`SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ${who.role === 'organiser' ? 'AND organiser = 1' : ''}`,
+	).bind(who.group).all();
 	return { ...base, names: results, first: who.role === 'organiser' && !results.length };
 }
 
@@ -99,7 +99,7 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 		db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(old ? await hash(old) : ''),
 		db.prepare('INSERT INTO sign_ins (token, role) VALUES (?, ?)').bind(token, role),
 	]);
-	return { who: { token, role, me: null }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
+	return { who: { token, role, group: 'first', me: null }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
 }
 
 export const cleanName = name => {
@@ -114,28 +114,29 @@ export async function pickName(db, who, { id, name }) {
 	if (!who) throw new Oops(401, 'Enter the code first');
 	let me;
 	if (id) {
-		me = await db.prepare('SELECT id, name, organiser FROM members WHERE id = ? AND removed = 0').bind(String(id)).first();
+		me = await db.prepare('SELECT id, name, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), who.group).first();
 		if (!me) throw new Oops(404, 'That name is no longer listed');
 		if (who.role === 'organiser' && !me.organiser) throw new Oops(403, 'Only organisers can use this code');
-	} else if (who.role === 'organiser') me = await firstOrganiser(db, cleanName(name));
-	else me = await addMember(db, cleanName(name));
+	} else if (who.role === 'organiser') me = await firstOrganiser(db, who, cleanName(name));
+	else me = await addMember(db, who, name);
 	await db.prepare('UPDATE sign_ins SET member_id = ? WHERE token = ?').bind(me.id, who.token).run();
 	return { ...who, me: { id: me.id, name: me.name } };
 }
 
-async function addMember(db, name) {
-	const id = crypto.randomUUID();
-	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, name) VALUES (?, ?)').bind(id, name).run();
+/* Add someone to the group. Returns { id, name }. */
+export async function addMember(db, who, typed) {
+	const id = crypto.randomUUID(), name = cleanName(typed);
+	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, name, group_id) VALUES (?, ?, ?)').bind(id, name, who.group).run();
 	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 	return { id, name };
 }
 
 /* The check for existing organisers is part of each write, so two people can't both be first */
-async function firstOrganiser(db, name) {
+async function firstOrganiser(db, { group }, name) {
 	const [updated, added] = await db.batch([
-		db.prepare(`UPDATE members SET organiser = 1 WHERE name = ? COLLATE NOCASE AND removed = 0 AND ${noOrganiser}`).bind(name),
-		db.prepare(`INSERT INTO members (id, name, organiser) SELECT ?, ?, 1 WHERE ${noOrganiser}`).bind(crypto.randomUUID(), name),
+		db.prepare(`UPDATE members SET organiser = 1 WHERE group_id = ? AND name = ? COLLATE NOCASE AND removed = 0 AND ${noOrganiser}`).bind(group, name, group),
+		db.prepare(`INSERT INTO members (id, name, organiser, group_id) SELECT ?, ?, 1, ? WHERE ${noOrganiser}`).bind(crypto.randomUUID(), name, group, group),
 	]);
 	if (!updated.meta.changes && !added.meta.changes) throw new Oops(403, 'Only organisers can use this code');
-	return db.prepare('SELECT id, name FROM members WHERE name = ? COLLATE NOCASE AND removed = 0').bind(name).first();
+	return db.prepare('SELECT id, name FROM members WHERE group_id = ? AND name = ? COLLATE NOCASE AND removed = 0').bind(group, name).first();
 }

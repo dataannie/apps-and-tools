@@ -1,7 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { finalise, setPaid } from './costs.js';
-import { addMember, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
+import { add, changeCode, group, members, needOrganiser, removeMember, renameMember, setOrganiser } from './group.js';
 import { addPlayer, approve, removePlayer, rsvp, waive } from './players.js';
 import { address, suggest } from './places.js';
 import { cancelSession, deleteSession, restoreSession, saveSession, sessions } from './sessions.js';
@@ -37,15 +37,15 @@ async function tidyDaily(db) {
 /* Everything the page shows, for the person asking */
 async function all(db, env, who) {
 	const reply = await state(db, env, who);
-	if (who?.me) Object.assign(reply, { members: await members(db, who.role === 'organiser'), sessions: await sessions(db, who.role === 'organiser'), votes: await votes(db, who.me), hosted: await hosted(db, who.me) });
-	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db), maps: !!env.GOOGLE_PLACES_KEY });
+	if (who?.me) Object.assign(reply, { members: await members(db, who), sessions: await sessions(db, who), votes: await votes(db, who), hosted: await hosted(db, who) });
+	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db, who), maps: !!env.GOOGLE_PLACES_KEY });
 	return reply;
 }
 
 /* Only organisers see the Group tab's details, and only the requests that need them get them */
 async function showGroup({ db, env, who }) {
 	needOrganiser(who);
-	return json({ ...(await all(db, env, who)), group: await group(db, env) });
+	return json({ ...(await all(db, env, who)), group: await group(db, env, who) });
 }
 
 /* A change only organisers can make. saved is the id of what was added or changed, if there is one. */
@@ -73,7 +73,7 @@ const own = run => async ({ db, env, request, who }) => {
 async function calendar({ db, request, who }) {
 	if (!who?.me) throw new Oops(401, 'Enter the code first');
 	const { origin, searchParams } = new URL(request.url), id = searchParams.get('session');
-	const session = (await sessions(db)).find(s => s.id === id && !s.cancelled);
+	const session = (await sessions(db, who)).find(s => s.id === id && !s.cancelled);
 	if (!session) throw new Oops(404, 'That session is no longer listed');
 	return new Response(calendarFile(session, `${origin}/#session-${id}`, now()), {
 		headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `inline; filename="pickleball-${session.start.slice(0, 10)}.ics"`, 'Cache-Control': 'no-store' },
@@ -91,13 +91,13 @@ const ROUTES = {
 	'GET /api/hosted': async ({ db, request, who }) => json(await look(db, who, Object.fromEntries(new URL(request.url).searchParams))),
 	'GET /api/hosted/scores': async ({ db, request, who }) => {
 		needOrganiser(who);
-		return json(await newScores(db, Object.fromEntries(new URL(request.url).searchParams)));
+		return json(await newScores(db, who, Object.fromEntries(new URL(request.url).searchParams)));
 	},
 	'POST /api/hosted/score': async ({ db, request, who }) => json(await sendScore(db, who, await readBody(request))),
 	'POST /api/hosted/start': change(({ db, who, body }) => startHosting(db, who, body)),
 	'POST /api/hosted/save': hosting(saveHosted),
 	'POST /api/hosted/take': hosting(takeOver),
-	'POST /api/hosted/delete': change(({ db, body }) => deleteHosted(db, body)),
+	'POST /api/hosted/delete': change(({ db, who, body }) => deleteHosted(db, who, body)),
 	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
@@ -107,14 +107,14 @@ const ROUTES = {
 	'GET /api/group': showGroup,
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);
-		return json({ ...(await all(db, env, who)), stats: await stats(db, new URL(request.url).searchParams.get('session') ?? '') });
+		return json({ ...(await all(db, env, who)), stats: await stats(db, who, new URL(request.url).searchParams.get('session') ?? '') });
 	},
 	'GET /api/stats/mine': async ({ db, env, request, who }) => {
 		const mine = await myStats(db, who, new URL(request.url).searchParams.get('player') ?? '');
 		return json({ ...(await all(db, env, who)), stats: mine });
 	},
-	'POST /api/members/add': change(({ db, body }) => addMember(db, body.name), true),
-	'POST /api/members/rename': change(({ db, body }) => renameMember(db, body), true),
+	'POST /api/members/add': change(({ db, who, body }) => add(db, who, body), true),
+	'POST /api/members/rename': change(({ db, who, body }) => renameMember(db, who, body), true),
 	'POST /api/members/organiser': change(({ db, env, who, body }) => setOrganiser(db, env, who, body), true),
 	'POST /api/members/remove': change(({ db, env, who, body }) => removeMember(db, env, who, body), true),
 	'POST /api/codes': change(({ db, env, who, body }) => changeCode(db, env, who, body), true),
@@ -126,16 +126,16 @@ const ROUTES = {
 	'POST /api/players/approve': change(({ db, who, body }) => approve(db, who, body)),
 	'POST /api/sessions/cancel': change(({ db, who, body }) => cancelSession(db, who, body)),
 	'POST /api/sessions/restore': change(({ db, who, body }) => restoreSession(db, who, body)),
-	'POST /api/sessions/delete': change(({ db, body }) => deleteSession(db, body)),
+	'POST /api/sessions/delete': change(({ db, who, body }) => deleteSession(db, who, body)),
 	'POST /api/sessions/finalise': change(({ db, who, body }) => finalise(db, who, body)),
-	'POST /api/sessions/paid': change(({ db, body }) => setPaid(db, body)),
+	'POST /api/sessions/paid': change(({ db, who, body }) => setPaid(db, who, body)),
 	'POST /api/votes/save': change(({ db, who, body }) => saveVote(db, who, body)),
-	'POST /api/votes/cancel': change(({ db, body }) => cancelVote(db, body)),
+	'POST /api/votes/cancel': change(({ db, who, body }) => cancelVote(db, who, body)),
 	'POST /api/votes/answer': own(answer),
-	'POST /api/venues/save': change(({ db, body }) => saveVenue(db, body)),
+	'POST /api/venues/save': change(({ db, who, body }) => saveVenue(db, who, body)),
 	'POST /api/places/suggest': search(async (...ask) => ({ places: await suggest(...ask) })),
 	'POST /api/places/address': search(async (...ask) => ({ address: await address(...ask) })),
-	'POST /api/venues/archive': change(({ db, body }) => archiveVenue(db, body)),
+	'POST /api/venues/archive': change(({ db, who, body }) => archiveVenue(db, who, body)),
 };
 
 export default {
