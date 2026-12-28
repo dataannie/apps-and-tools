@@ -36,7 +36,7 @@ Light and dark both use one ink, one soft surface tint and a bright page.
 ## Components
 
 - Cards have no border. A list inside a card uses thin dividers.
-- Reset shows only after the split has been changed, away from Save.
+- Reset sits at the top right of the list, level with the summary line and in line with the amounts, and shows only after the split has been changed. Its space stays reserved so the list never moves.
 - Each screen has one filled button. Everything else is a soft tint or a plain text button.
 - Sections that can be long (Summary, Your payments, Others, each day in the Timeline) are collapsible. Balances sections start open and Timeline days start closed.
 

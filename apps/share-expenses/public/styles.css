@@ -190,3 +190,5 @@ dialog>*+*{margin-top:14px}
 .chips:not(.nowrap) .chip{max-width:100%;min-width:0;flex:0 1 auto}
 .chips:not(.nowrap) .chip>span,.chips:not(.nowrap) button.chip{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}
 .textbtn{align-self:flex-start;background:none;border:0;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:48px;padding:0 4px}
+.sumrow{display:flex;align-items:center;gap:8px}.sumrow .sum{flex:1 1 0;min-width:0;overflow-wrap:break-word}
+.sumrow .textbtn{align-self:center;flex:none;margin-right:20px}.textbtn.off{visibility:hidden;display:inline-flex;align-items:center;font-weight:700;padding:0 4px}

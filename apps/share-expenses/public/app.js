@@ -283,10 +283,9 @@ function shareRows() {
 function step3() {
 	const { rows, cur, left } = shareRows();
 	return `<main class="screen flow">${stepHead(3, 'Who shares it?', `<button type="button" class="primary sm" data-a="save">Save</button>`)}
-		<p class="sum"><b>${money(total(), cur)}</b> · ${esc(f.title || 'Expense')} · ${esc(who(f.paidBy))} paid</p>
+		<div class="sumrow"><p class="sum"><b>${money(total(), cur)}</b> · ${esc(f.title || 'Expense')} · ${esc(who(f.paidBy))} paid</p>${Object.keys(f.fixed).length || f.picked.size < S.members.length ? act('reset', 'Reset', 'textbtn') : '<span class="textbtn off" aria-hidden="true">Reset</span>'}</div>
 		<div class="card">${rows.map(r => `<div class="share${r.on ? ' on' : ''}">${act('tick', `<span class="box">${r.on ? icon('check') : ''}</span><b>${esc(who(r.id))}</b>`, 'who', r.id)}${r.on ? act('amount', `<span class="${r.fixed ? 'typed' : ''}">${money(r.amount, cur)}</span>`, 'amtbtn', r.id) : ''}</div>`).join('')}</div>
-		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : ''}</p>
-		${Object.keys(f.fixed).length || f.picked.size < S.members.length ? act('reset', 'Reset', 'textbtn') : ''}</main>`;
+		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : ''}</p></main>`;
 }
 
 
