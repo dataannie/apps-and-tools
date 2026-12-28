@@ -1,9 +1,9 @@
 import { $, btn, esc, toast } from './ui.js';
-import { openForm, redraw } from './form.js';
+import { openForm, redraw, showPicked } from './form.js';
 import { addScore, shown } from './host-store.js';
 import { me } from './host-rounds.js';
 import { courtName, shortNames } from './rounds.js';
-import { MOST_POINTS, lineUpOf, lineUps, loserKeeps, losingScore, winner } from './scores.js';
+import { MOST_POINTS, lineUpOf, lineUps, loserKeeps, winner } from './scores.js';
 
 /* The form for a player to add or change the score of a game they played.
    at is the round, court and game, with was as the saved game being changed. line is which of the three line-ups played.
@@ -40,10 +40,10 @@ function show() {
 	const s = state(), m = s && match();
 	if (!m) return $('form').close();
 	const names = shortNames(s), [us, them] = teams().map(ids => ids.map(id => (id === me(s) ? 'You' : esc(names.get(id) ?? '?'))).join(' &amp; '));
-	const court = s.courts.find(c => c.id === at.court) ?? { number: '?' }, fixed = losingScore(s, top);
+	const court = s.courts.find(c => c.id === at.court) ?? { number: '?' };
 	const step = other ? `<div class="winner"><span class="label">${won === 'tie' ? 'Both teams' : "Winners' score"}</span>${btn('myTop', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('myTop', '+', '', 1, 'One more')}</div>` : '';
 	const heading = `<div class="heading"><p><b>${won === 'tie' ? 'What was the score?' : 'By how much?'}</b></p>${other ? '' : btn('myOther', 'Different score', 'link')}</div>${step}`;
-	const picks = won !== 'tie' ? pad('Score', top - 1, fixed ?? 0, p => `${top}-${p}`) : other ? '' : pad('Score', s.target, 0, p => `${p}-${p}`);
+	const picks = won !== 'tie' ? pad('Score', top - 1, 0, p => `${top}-${p}`) : other ? '' : pad('Score', s.target, 0, p => `${p}-${p}`);
 	openForm('myScore', `Round ${at.round + 1}, ${esc(courtName(court))}${at.i || m.games.length > 1 ? `, game ${at.i + 1}` : ''}`, `<div class="ends played"><p><b>${us}</b><span class="hint">against</span><b>${them}</b></p>${m.a.length === 2 ? btn('myPartners', 'Switch partners', 'small-btn') : ''}</div>
 		<div class="ask"><p><b>Who won?</b></p><div class="won-by">${choice('myWon', 'me', 'I won', won === 'me')}${choice('myWon', 'them', 'I lost', won === 'them')}${choice('myWon', 'tie', 'Tie', won === 'tie')}</div></div>
 		${won ? `<div class="ask">${heading}${picks}</div>` : ''}
@@ -57,6 +57,7 @@ export const actions = {
 		const [round, i, ...court] = key.split(':');
 		open(+round, +i, court.join(':'));
 		show();
+		showPicked();
 	},
 	myWon: which => {
 		// Going to or from a tie starts the score again. Swapping the winner keeps it.
@@ -78,9 +79,9 @@ export const actions = {
 		draw();
 	},
 	myTop: by => {
-		const tie = won === 'tie';
+		const tie = won === 'tie', from = top;
 		top = Math.min(MOST_POINTS, Math.max(tie ? 0 : 1, top + +by));
-		low = tie ? top : loserKeeps(state(), top, low);
+		low = tie ? top : loserKeeps(state(), from, top, low);
 		draw();
 	},
 	myPartners: () => {
