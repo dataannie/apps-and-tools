@@ -1,5 +1,6 @@
 import { Oops } from './http.js';
 import { CURRENCIES } from '../public/money.js';
+import { listExpenses } from './expenses.js';
 import { checkWait, clientOf, rightCode, signIn, wrongCode } from './auth.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -73,5 +74,5 @@ export async function groupState(db, id, who) {
 	const members = (await db.prepare(
 		'SELECT id, name, organiser FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE',
 	).bind(id).all()).results.map(m => ({ ...m, organiser: !!m.organiser }));
-	return { group, me: who, members };
+	return { group, me: who, members, expenses: await listExpenses(db, id) };
 }

@@ -2,6 +2,7 @@ import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { signedIn } from './auth.js';
 import { createGroup, groupState, join, lookup } from './groups.js';
+import { deleteExpense, saveExpense } from './expenses.js';
 import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -39,6 +40,8 @@ const INSIDE = {
 	'POST members/rename': change(body(renameMember)),
 	'POST members/organiser': change(body(setOrganiser)),
 	'POST members/remove': change(body(removeMember)),
+	'POST expenses/save': change(body(saveExpense)),
+	'POST expenses/delete': change(body(deleteExpense)),
 };
 
 const has = (table, key) => Object.hasOwn(table, key) && table[key];

@@ -1,6 +1,7 @@
 import { Oops } from './http.js';
 import { cleanName } from './groups.js';
 import { needOrganiser } from './auth.js';
+import { hasExpenses } from './expenses.js';
 
 const find = async (db, groupId, id) => {
 	const m = await db.prepare('SELECT id, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), groupId).first();
@@ -38,6 +39,7 @@ export async function removeMember(db, groupId, who, { id }) {
 	needOrganiser(who);
 	const m = await find(db, groupId, id);
 	if (m.organiser && !(await othersLeft(db, groupId, id))) throw new Oops(409, 'The group needs an organiser');
+	if (await hasExpenses(db, id)) throw new Oops(409, 'They have expenses, so they can stay in the group');
 	await db.batch([
 		db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id),
 		db.prepare('DELETE FROM sign_ins WHERE member_id = ?').bind(id),

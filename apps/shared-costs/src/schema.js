@@ -28,6 +28,30 @@ export const MIGRATIONS = [
 			wait_until INTEGER NOT NULL
 		)`,
 	],
+	[
+		// amount is in currency. bucket and bucket_amount are what the balances use: the same, or the home currency after converting.
+		`CREATE TABLE expenses (
+			id TEXT PRIMARY KEY,
+			group_id TEXT NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+			title TEXT NOT NULL,
+			category TEXT NOT NULL,
+			date TEXT NOT NULL,
+			paid_by TEXT NOT NULL REFERENCES members (id),
+			created_by TEXT NOT NULL REFERENCES members (id),
+			amount INTEGER NOT NULL,
+			currency TEXT NOT NULL,
+			bucket TEXT NOT NULL,
+			bucket_amount INTEGER NOT NULL,
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX expenses_group ON expenses (group_id)`,
+		`CREATE TABLE shares (
+			expense_id TEXT NOT NULL REFERENCES expenses (id) ON DELETE CASCADE,
+			member_id TEXT NOT NULL REFERENCES members (id),
+			amount INTEGER NOT NULL,
+			PRIMARY KEY (expense_id, member_id)
+		)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

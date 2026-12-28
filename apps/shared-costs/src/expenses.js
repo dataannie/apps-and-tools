@@ -1,0 +1,60 @@
+import { Oops } from './http.js';
+import { CATEGORIES } from '../public/categories.js';
+import { shares } from './split.js';
+
+const MAX = 1e12;
+
+/* Every expense in the group, newest first, with who shares it */
+export async function listExpenses(db, groupId) {
+	const rows = (await db.prepare(
+		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
+	).bind(groupId).all()).results;
+	const all = (await db.prepare(
+		'SELECT s.expense_id AS expense, s.member_id AS member, s.amount FROM shares s JOIN expenses e ON e.id = s.expense_id WHERE e.group_id = ? ORDER BY s.rowid',
+	).bind(groupId).all()).results;
+	return rows.map(e => ({ ...e, shares: all.filter(s => s.expense === e.id).map(({ member, amount }) => ({ member, amount })) }));
+}
+
+const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00:00Z').toISOString().startsWith(d);
+
+/* Add an expense, or change one if it has an id. Only whoever added it, or an organiser, can change it. */
+export async function saveExpense(db, groupId, who, body) {
+	const group = await db.prepare('SELECT currency FROM groups WHERE id = ?').bind(groupId).first();
+	const members = (await db.prepare('SELECT id FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(groupId).all()).results.map(m => m.id);
+	const title = typeof body.title === 'string' ? body.title.trim().replace(/\s+/g, ' ') : '';
+	if (!title) throw new Oops(400, 'Add a title');
+	if (title.length > 40) throw new Oops(400, 'Use 40 characters or fewer');
+	if (!CATEGORIES.includes(body.category)) throw new Oops(400, 'Pick a category');
+	if (!validDate(body.date)) throw new Oops(400, 'Pick a date');
+	if (!Number.isSafeInteger(body.amount) || body.amount < 1 || body.amount > MAX) throw new Oops(400, 'Enter an amount');
+	if (!members.includes(body.paidBy)) throw new Oops(400, 'Pick who paid');
+	const split = shares(body.amount, body.split, members);
+	const currency = group.currency;
+	let id = body.id;
+	if (id) {
+		const old = await db.prepare('SELECT created_by FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
+		if (!old) throw new Oops(404, 'That expense is no longer listed');
+		if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can change it');
+	}
+	const make = id ? [
+		db.prepare('UPDATE expenses SET title = ?, category = ?, date = ?, paid_by = ?, amount = ?, currency = ?, bucket = ?, bucket_amount = ? WHERE id = ?')
+			.bind(title, body.category, body.date, body.paidBy, body.amount, currency, currency, body.amount, id),
+		db.prepare('DELETE FROM shares WHERE expense_id = ?').bind(id),
+	] : [
+		db.prepare('INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+			.bind((id = crypto.randomUUID()), groupId, title, body.category, body.date, body.paidBy, who.id, body.amount, currency, currency, body.amount, Date.now()),
+	];
+	await db.batch([...make, ...split.map(s => db.prepare('INSERT INTO shares (expense_id, member_id, amount) VALUES (?, ?, ?)').bind(id, s.member, s.amount))]);
+	return id;
+}
+
+export async function deleteExpense(db, groupId, who, { id }) {
+	const old = await db.prepare('SELECT created_by FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
+	if (!old) throw new Oops(404, 'That expense is no longer listed');
+	if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can delete it');
+	await db.prepare('DELETE FROM expenses WHERE id = ?').bind(String(id)).run();
+}
+
+export const hasExpenses = async (db, memberId) => !!(await db.prepare(
+	'SELECT 1 FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1',
+).bind(memberId).first());
