@@ -170,7 +170,7 @@ function timelineTab() {
 		const p = it.p;
 		return `<div class="item pdone"><span class="tile ok">${icon('check')}</span><span class="grow"><b>${esc(who(p.from))} paid ${esc(who(p.to, false))}</b></span><span class="end"><b>${money(p.amount, p.currency)}</b></span></div>`;
 	};
-	return `<section class="stack-lg"><div class="tl-bar">${act('alldays', 'Expand all', 'ghost sm')}</div>${days.map(d => `<details class="sec day-sec"><summary><span>${dayLabel(d.day)}<span class="n">${d.list.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${d.list.map(entry).join('')}</details>`).join('')}</section>`;
+	return `<section class="stack-lg"><div class="tl-bar">${act('alldays', 'Collapse all', 'ghost sm')}</div>${days.map(d => `<details class="sec day-sec" open><summary><span>${dayLabel(d.day)}<span class="n">${d.list.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${d.list.map(entry).join('')}</details>`).join('')}</section>`;
 }
 
 const linkOf = g => `${location.host}/#g/${g.id}`;
