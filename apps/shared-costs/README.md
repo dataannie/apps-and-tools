@@ -16,8 +16,18 @@ Anyone can create a group and share its code. People join with the code and pick
 - **Groups.** Creating a group takes a name, a home currency and your name. You become its organiser.
 - **Joining.** Enter the code, or open the invite link, then pick your name. If you aren't listed, add it.
 - **Code tries.** After 5 wrong codes, each further try has to wait longer. A right code clears the count.
-- **Members.** Organisers can add, rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser.
+- **Members.** Organisers can add, rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
 - **Your groups.** The home page lists the groups you've joined on this phone. Leaving a group only removes it from the phone.
+- **Adding an expense.** Tap **Add expense** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. Then add a title, category, date and who paid.
+- **Splitting.** The split is even by default. Untick people to leave them out, or switch to **Exact amounts** and type each share. The shares must add up to the total. Odd cents go to the first people in the list.
+- **Changing an expense.** Whoever added it, or an organiser, can edit or delete it. Everyone else can see it.
+- **Currencies.** Each expense has a currency. For one that isn't the group's, choose **Keep in** its own currency, or **Convert** to the group's. Converting suggests today's rate and fills in the amount. Overwrite the amount with what your card charged, or type it if no rate is found.
+- **Balances.** The Balances tab shows who owes what and a short list of payments that clear everyone. Each currency is worked out on its own. Converted expenses count in the group's currency.
+- **Settling up.** Pay outside the app, then tap **Paid**. The people in a payment, or an organiser, can mark it paid, and tap **Undo** to bring it back. Paid payments stay in the list and count towards the balances.
+
+## Exchange rates
+
+Rates come from [Frankfurter](https://frankfurter.dev), which uses European Central Bank data. It doesn't cover every currency, such as VND, AED and FJD. For those, type the converted amount by hand.
 
 ## How to run
 
