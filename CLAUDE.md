@@ -63,6 +63,12 @@ An idea for an existing app is a User Story under that app's Feature.
 Keep each app's `README.md` accurate: status, tags, stack, how to run it, and any
 configuration. The status and tags there must match the root README row.
 
+## UI guidelines
+
+When you create or change any app screen, follow `docs/ui-guidelines.md` and
+run its "Before shipping" list. An app keeps its own colours, fonts and size
+values in its own folder.
+
 ## Conventions
 
 - Never commit secrets. Use `.env` files (gitignored) and document required

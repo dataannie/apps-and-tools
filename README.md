@@ -20,6 +20,7 @@ apps-and-tools/
 │   ├── upgrades/          # Guides for major framework upgrades
 │   ├── roles.md           # Roles a project can have
 │   ├── team-template.md   # Blank team charter
+│   ├── ui-guidelines.md   # UI rules and checklist for every app screen
 │   └── team.md            # Team charter for this repo
 ├── tools/
 │   └── framework.py       # Commands the framework's skills and workflows use
