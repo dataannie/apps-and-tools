@@ -23,9 +23,13 @@ const fromGroup = id => {
 	return m && { name: m.name, member: m.id, level: m.level, rank: m.rank };
 };
 
+/* Whether this phone lists players by rank. It only counts while matching by ranking. */
+const byRank = () => localStorage.getItem('sort') === 'rank';
+
 export function playersTab(s) {
 	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
 	const places = new Map(ranking(s).map((p, i) => [p.id, i + 1])), ranks = s.by === 'ranking', none = people.some(p => (ranks ? p.rank == null : !p.level));
+	const sorting = ranks && s.mode !== 'off', list = sorting && byRank() ? [...ranking(s), ...people.filter(p => p.rank == null)] : people;
 	const row = p => {
 		const name = esc(p.name), place = places.get(p.id);
 		const skill = s.mode === 'off' ? '' : ranks ? btn('hostRank', place ?? 'Rank', `small-btn level ${place ? 'ranked' : ''}`, p.id, `${p.name}: ${place ? `ranked ${place}` : 'not ranked'}. Change it`) : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? `l${+p.level}` : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
@@ -34,7 +38,7 @@ export function playersTab(s) {
 	};
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
-		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
+		${people.length ? `${sorting ? `<div class="choices two" role="group" aria-label="Sort players">${choice('hostSort', 'name', 'Sort by name', !byRank())}${choice('hostSort', 'rank', 'Sort by rank', byRank())}</div>` : ''}<ul class="people">${list.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
 		<div class="card"><h2>Even matching</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
 		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>
@@ -115,6 +119,10 @@ export const actions = {
 		document.querySelector(`[data-a="hostLevel"][data-i="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 	},
 	hostMode: mode => commit(setMode, mode),
+	hostSort: by => {
+		localStorage.setItem('sort', by);
+		app.render();
+	},
 	hostBy: by => commit(setBy, by),
 	hostAllIn: () => commit(sitAllOut, false),
 	hostAllOut: () => commit(sitAllOut, true),
