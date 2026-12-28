@@ -72,7 +72,7 @@ app.render = () => {
 	$('title').hidden = page;
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
-	$('in').hidden = !S.admin || !!at || !S.in.name;
+	$('in').hidden = !S.admin || !S.in?.name || !['', 'name'].includes(at);
 	$('in').textContent = S.in?.name ?? '';
 	$('who').hidden = !!at && !(at === 'groups' && S.me);
 	$('who').textContent = S.me ? S.me.name + (S.admin ? ' (super admin)' : organiser() ? ' (organiser)' : '') : '';
