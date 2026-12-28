@@ -1,8 +1,8 @@
 import { Oops } from './http.js';
+import { CURRENCIES } from '../public/money.js';
 import { checkWait, clientOf, rightCode, signIn, wrongCode } from './auth.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const CURRENCIES = ['AUD', 'USD', 'EUR', 'GBP', 'NZD', 'CAD', 'SGD', 'JPY', 'KRW', 'CNY', 'HKD', 'THB', 'IDR', 'VND', 'MYR', 'PHP', 'INR', 'FJD', 'CHF', 'AED', 'ZAR', 'MXN'];
 
 export const cleanName = (name, what = 'name') => {
 	const n = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
