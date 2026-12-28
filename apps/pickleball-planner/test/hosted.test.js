@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, phone } from './phone.js';
 import { day, guest, session } from './session.js';
-import { addScores, newRound, saveGame, setLevel, setPlace, showRound } from '../public/rounds.js';
+import { addScores, endSession, newRound, resumeSession, saveGame, setLevel, setPlace, showRound } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
 const A = 'device-aaaaaaaaaaaa', B = 'device-bbbbbbbbbbbb';
@@ -130,7 +130,7 @@ test('one phone hosts at a time, and another organiser can take over', async () 
 
 test('a session that is not in the right shape is refused', async () => {
 	const { jo, hosted, state } = await hosting();
-	const bad = [null, {}, { ...state, players: [{ id: 'p1' }] }, { ...state, mode: 'x' }, { ...state, by: 'x' }, { ...state, players: [{ ...state.players[0], rank: '1' }] }, { ...state, timer: null }, { ...state, rounds: [{}] },
+	const bad = [null, {}, { ...state, players: [{ id: 'p1' }] }, { ...state, mode: 'x' }, { ...state, by: 'x' }, { ...state, ended: 'x' }, { ...state, players: [{ ...state.players[0], rank: '1' }] }, { ...state, timer: null }, { ...state, rounds: [{}] },
 		{ ...state, rounds: [{ resting: [], matches: [{ court: 'c1', a: [], b: [], games: [{ a: [], b: [], score: ['<b>', 1] }] }] }] },
 		{ ...state, extra: 'x'.repeat(500001) }];
 	for (const s of bad) assert.equal((await jo.post('hosted/save', { id: hosted, device: A, state: s })).status, 400);
@@ -249,4 +249,17 @@ test("a score that doesn't fit the round is refused or left out", async () => {
 	assert.deepEqual(await seen(sam), []);
 	assert.equal(addScores(other, await waiting()), other);
 	if (court.a.includes(s.players.find(p => p.member === sam.id).id)) assert.equal((await send(sam, { b: court.b })).saved, true);
+});
+
+test('everyone sees that a session has ended, and players can still add scores', async () => {
+	const { jo, members: [sam], hosted, s, save, send, seen } = await scoring();
+	const ended = async p => [(await p.me()).hosted[0].ended, (await look(p, hosted)).state.ended];
+	assert.deepEqual(await ended(sam), [false, undefined]);
+	await save(endSession(s));
+	for (const p of [jo, sam]) assert.deepEqual(await ended(p), [true, true]);
+	assert.deepEqual((await look(sam, hosted)).state.rounds, s.rounds);
+	await send(sam);
+	assert.deepEqual(await seen(sam), [[11, 7]]);
+	await save(resumeSession(endSession(s)));
+	assert.deepEqual(await ended(sam), [false, undefined]);
 });

@@ -3,7 +3,7 @@ import { app, organiser, send } from './state.js';
 import { openForm } from './form.js';
 import { showDay, showTime, today } from './dates.js';
 import { device, forget, mine, offline, show, shown, take } from './host-store.js';
-import { hostRounds, watchRounds } from './host-rounds.js';
+import { endedNote, hostRounds, watchRounds } from './host-rounds.js';
 import { courtsTab, playersTab } from './host-setup.js';
 
 /* Host mode: one organiser's phone runs the session, and everyone else follows along */
@@ -24,16 +24,16 @@ const card = (h, spot) => {
 		<span class="spot-now"><b>${spot.court ? "You're on" : "You're"}</b> <b class="big">${esc(spot.court ?? spot.rest)}</b></span></button>`;
 };
 export function hostedNow() {
-	const now = app.S.hosted.filter(h => !h.start || h.start.startsWith(today()));
+	const now = app.S.hosted.filter(h => !h.ended && (!h.start || h.start.startsWith(today())));
 	return now.length ? `<h2>On the courts today</h2>${now.map(h => card(h, h.spot)).join('')}` : '';
 }
 export function hostedPast() {
-	const past = app.S.hosted.filter(h => !h.session && h.start && h.start < today()).reverse();
+	const past = app.S.hosted.filter(h => !h.session && h.start && (h.ended || h.start < today())).reverse();
 	return past.length ? `<h2>Past ad hoc sessions</h2>${past.map(h => card(h)).join('')}` : '';
 }
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);
-	if (h) return btn('hostOpen', `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
+	if (h) return (h.ended ? endedNote : '') + btn('hostOpen', h.ended ? 'See rounds' : `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
 	return organiser() && !s.cancelled ? btn('hostSession', 'Host this session', 'go', s.id) : '';
 }
 
@@ -44,9 +44,9 @@ export function hostScreen() {
 	if (!state) return `${offline ? '<p class="note">No reception. This may be out of date.</p>' : ''}${watchRounds(now.state)}
 		${organiser() ? `<p class="soft">${esc(now.host)} is hosting.</p>${btn('hostTake', 'Host from this phone')}` : ''}`;
 	const pick = Object.entries(TABS).map(([id, name]) => `<button type="button" data-a="hostTab" data-i="${id}" class="${tab === id ? 'on' : ''}" aria-pressed="${tab === id}">${name}</button>`).join('');
-	return `<div class="switch three" role="group" aria-label="Host">${pick}</div>
+	return `${state.ended ? '' : `<div class="switch three" role="group" aria-label="Host">${pick}</div>`}
 		${offline ? '<p class="note">No reception. Your changes will send later.</p>' : ''}
-		${{ rounds: hostRounds, players: playersTab, courts: courtsTab }[tab](state, info(now.id))}`;
+		${{ rounds: hostRounds, players: playersTab, courts: courtsTab }[state.ended ? 'rounds' : tab](state, info(now.id))}`;
 }
 export const hostTab = () => tab;
 export const setTab = id => { tab = id; };

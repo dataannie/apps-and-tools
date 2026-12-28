@@ -367,3 +367,14 @@ test('the round showing stays right when rounds are drawn, shuffled or deleted',
 	t = r.redrawRound(t, 3);
 	assert.deepEqual(r.showRound(t, 0).timer, timer);
 });
+
+test('ending a session keeps its rounds and stops the timer, and it can be resumed', () => {
+	const s = r.startTimer(rounds(start(5, 1), 3), 1000), ended = r.endSession(s, 61000);
+	assert.equal(ended.ended, true);
+	assert.deepEqual(ended.rounds, s.rounds);
+	assert.deepEqual([ended.timer.ends, ended.timer.left], [0, (r.MINUTES - 1) * 60000]);
+	assert.equal(r.endSession(ended), ended);
+	assert.deepEqual(r.resumeSession(ended), { ...s, timer: ended.timer });
+	assert.equal(r.resumeSession(s), s);
+	assert.equal(r.clearRounds(ended).ended, undefined);
+});

@@ -34,7 +34,7 @@ export const mine = () => (shown()?.mine && organiser() ? live.state : null);
 /* Keep the Sessions tab's card in step with what is being looked at */
 function note() {
 	const h = app.S.hosted?.find(x => x.id === live.id);
-	if (h && live.state) Object.assign(h, { rounds: live.state.rounds.length, spot: spotOf(live.state, app.S.me.id) });
+	if (h && live.state) Object.assign(h, { rounds: live.state.rounds.length, ended: !!live.state.ended, spot: spotOf(live.state, app.S.me.id) });
 }
 
 function keep(copy) {
@@ -226,7 +226,7 @@ export const forget = drop;
 export function openSaved() {
 	const saved = read('host-app'), copy = [...copies.values()].sort((a, b) => b.at - a.at)[0];
 	if (!saved || !copy) return false;
-	const hosted = [...copies.values()].map(c => ({ id: c.id, session: null, start: '', rounds: c.state.rounds.length, host: c.host }));
+	const hosted = [...copies.values()].map(c => ({ id: c.id, session: null, start: '', rounds: c.state.rounds.length, ended: !!c.state.ended, host: c.host }));
 	app.S = { ...saved, role: 'organiser', names: [], sessions: [], votes: [], venues: [], hosted, offline: true };
 	app.hosting = copy.id;
 	live = copy;
