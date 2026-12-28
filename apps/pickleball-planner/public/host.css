@@ -3,10 +3,10 @@
 button:disabled{opacity:.4;cursor:default}
 .note{background:#FFF3C9;border-radius:12px;padding:10px 14px}
 /* Someone's own court. Its text shrinks on narrow phones so "with Christopher" stays beside the court. */
-.spot{gap:0;padding-block:20px;font-size:calc(6px + var(--unit));text-align:center;background:var(--court);border-color:var(--court);color:#fff}
+.spot{gap:0;padding-block:20px;font-size:calc(4px + var(--unit));text-align:center;background:var(--court);border-color:var(--court);color:#fff}
 .spot h2{font-size:inherit}
 .spot .big{font:400 2.2em/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
-@media(max-width:374px){.spot{font-size:calc(4px + var(--unit))}}
+@media(max-width:374px){.spot{font-size:calc(2px + var(--unit))}}
 @media(max-width:350px){.spot{font-size:var(--text)}}
 /* Today's session on the Sessions tab, in the same colours */
 .my-turn{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--court);border-color:var(--court);color:#fff}
@@ -171,7 +171,7 @@ table :is(th,td):first-child{padding-left:0}
 @media(max-width:360px){thead th,td,tbody th{padding-left:4px}}
 
 /* Full screen. Its buttons grow less than the rest, to leave room for the courts. */
-#full{--small:clamp(16px,min(var(--unit),5vw),22px)}
+#full{--small:clamp(14px,min(.875*var(--unit),5vw),22px)}
 .full{padding-left:0!important}
 .full header,.full #test{display:none}
 .full main{max-width:none;padding:0;display:block}
@@ -180,7 +180,7 @@ table :is(th,td):first-child{padding-left:0}
 #full .top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:6px clamp(6px,2vmin,24px)}
 #full .group{min-height:44px}
 #full .group:last-child{justify-self:end}
-#full .top button{min-height:clamp(44px,6vmin,64px);min-width:44px;padding:6px 10px;font-size:clamp(var(--small),2.2vmin,24px)}
+#full .top button{min-height:clamp(44px,6vmin,64px);min-width:44px;padding:6px 10px;font-size:clamp(calc(1px + var(--small)),2.2vmin,24px)}
 #full .top [data-a=hostTurn]{padding:6px 0}
 #full .middle{display:grid;justify-items:center}
 #full .middle button{padding:6px 18px}

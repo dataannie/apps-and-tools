@@ -5,7 +5,7 @@
 @font-face{font-family:"Bebas Neue";src:url(/fonts/bebas-neue-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{--unit:clamp(16px,1rem,32px);--small:var(--unit);--text:calc(1.125*var(--unit));--number:calc(1.5*var(--unit));--title:calc(20px + var(--unit))}
+:root{--unit:clamp(16px,1rem,32px);--small:calc(.875*var(--unit));--text:var(--unit);--number:calc(1.375*var(--unit));--title:calc(20px + var(--unit))}
 /* Android follows the phone's setting through the text-scale tag in index.html. An iPhone needs its own body font, which is 17px at the normal setting. */
 @supports(font:-apple-system-body){@media(pointer:coarse){html{font:-apple-system-body}:root{--unit:clamp(16px,calc(16rem/17),32px)}}}
 :root{color-scheme:light;--bg:#EFF6F1;--court:#0B5D52;--ball:#D6E832;--ball-dark:#525900;--ink:#14241F;--hot:#B83A26;--hot-bg:#F9E4DF;--card:#fff;--line:#D7E4DD;--soft:#566861}
