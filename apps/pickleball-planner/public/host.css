@@ -131,6 +131,7 @@ tbody th{font-weight:400;text-align:left;overflow-wrap:anywhere}
 table :is(th,td):first-child,.ranks th:nth-child(2){text-align:left}
 table :is(th,td):first-child{padding-left:0}
 .up{color:var(--court)}
+.played li{padding:7px 0;line-height:1.35}
 .rank{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}
 .rank.top{background:#E3ECE6;font-weight:700}
 .rank.first{background:var(--ball);color:var(--ball-dark);font-weight:700}

@@ -3,7 +3,8 @@ import { app, dataFor, organiser, send } from './state.js';
 import { title } from './host.js';
 import { ranked, sortedBy } from './ranks.js';
 import { myStatsScreen } from './my-stats.js';
-import { option, record, signed, table, tile } from './stats-table.js';
+import { winner } from './scores.js';
+import { GAMES, option, record, result, signed, table, tile } from './stats-table.js';
 
 /* The Stats tab. by is what the rankings go by, and one is the player whose pairings show. */
 let by = 'adjusted', one = '';
@@ -16,6 +17,12 @@ const COLUMNS = {
 };
 const who = p => p.member ?? p.name;
 const none = '<p class="soft">No scores yet</p>';
+
+/* The winners come first. Without any, the sides stay as drawn. */
+function gameRow({ a, b, score }) {
+	const won = score && winner({ score }), [first, second] = (won === 'b' ? [b, a] : [a, b]).map(side => side.map(esc).join(' &amp; '));
+	return `<li><span class="grow">${won ? `<b>${first}</b>` : first}<br><span class="hint">${won ? 'Beat' : score ? 'Tied with' : 'Against'} ${second}</span></span>${result(won === 'b' ? [...score].reverse() : score)}</li>`;
+}
 
 function rankings(players) {
 	const rows = ranked(players, by), ties = rows.some(p => p.tied);
@@ -35,12 +42,13 @@ function pairs(players) {
 }
 
 function everyoneScreen() {
-	const { sessions, rounds, scored, players } = app.S.stats, hosted = app.S.hosted.filter(h => h.rounds).reverse();
+	const { sessions, rounds, scored, list, players } = app.S.stats, hosted = app.S.hosted.filter(h => h.rounds).reverse();
 	if (!sessions) return '<div class="card"><h2>No stats yet</h2><p class="soft">Host a session to see them</p></div>';
 	const played = players.map(p => p.games);
 	const count = o => Object.keys(o).length;
 	return `<span class="arrow"><select id="stats-session" aria-label="Stats for">${option('', 'All sessions', app.statsFor)}${hosted.map(h => option(h.id, title(h), app.statsFor)).join('')}</select></span>
 		<dl class="tiles">${app.statsFor ? '' : tile(sessions, 'Sessions')}${tile(players.length, 'Players')}${tile(rounds, 'Rounds')}${tile(scored, 'Scored games')}${app.statsFor ? tile(Math.max(...played) - Math.min(...played), 'Games spread') : ''}</dl>
+		${app.statsFor && list.length ? `<div class="card"><h2>${GAMES}</h2><ul class="played">${list.map(gameRow).join('')}</ul></div>` : ''}
 		${players.length ? `<div class="card"><h2>Rankings</h2>${rankings(players)}</div>
 		<div class="card"><h2>Games and rests</h2>${table('games', COLUMNS.games, players.map(p => ({ ...p, partners: count(p.partners), opponents: count(p.opponents) })))}</div>
 		<div class="card"><h2>Pairings</h2>${pairs(players)}</div>` : '<div class="card"><h2>No named players</h2><p class="soft">Pick a session to see its players</p></div>'}`;

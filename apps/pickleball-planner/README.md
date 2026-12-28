@@ -70,12 +70,13 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 Everyone has **My stats**, which covers the hosted sessions they played in over the last 6 months. Open it from the **Stats** tab, or tap **My stats** under **See courts** on a session.
 
 - **Totals.** Games won and lost, win rate, and points won minus points lost. Only games with a score count, and a tie is half a win.
-- **Sessions and games.** All sessions shows the result of each one. Pick one to see every game, with your partner, opponents and score.
+- **Sessions and games.** All sessions shows the result of each one. Pick one to see every game in the order you played, with your partner, opponents and score.
 - **Partners and opponents.** Your results with each partner and against each opponent. Tap a heading to sort by it.
 
 Organisers can switch to **Everyone** for the whole group. If a session is picked, it stays picked. The server doesn't send that to anyone else.
 
 - **Sessions.** Starts on all hosted sessions, which covers the last 6 months. Pick one to see it on its own.
+- **Games.** Pick a session to see every game in the order they were played, with who won and the score. Games without a score are listed too.
 - **Rankings.** Go by adjusted points, wins or points won minus points lost. Adjusted points estimate how many points a game each player adds, whoever they were drawn with.
 - **Games and rests.** Each player's games, rests, and how many different partners and opponents they've had. Tap a heading to sort by it.
 - **Pairings.** Pick a player to see how many rounds they've partnered and played against everyone else.

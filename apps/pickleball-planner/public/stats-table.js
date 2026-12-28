@@ -11,6 +11,8 @@ export const signed = (n, digits = 0) => {
 };
 export const record = (t, ties = t.tied) => `${t.won}–${t.lost}${ties ? `–${t.tied}` : ''}`;
 export const option = (value, text, now) => `<option value="${esc(value)}" ${value === now ? 'selected' : ''}>${esc(text)}</option>`;
+export const GAMES = 'Games (by order of play)';
+export const result = score => (score ? `<b class="nowrap">${score.map(Number).join('–')}</b>` : '<span class="hint nowrap">No score</span>');
 export const tile = (n, text) => `<div><dt>${text}</dt><dd>${n}</dd></div>`;
 
 /* A table whose headings sort it. columns has each one's heading, and cells how to show the ones that aren't plain numbers. */
