@@ -187,3 +187,5 @@ dialog>*+*{margin-top:14px}
 .bar a{white-space:nowrap}
 .tile{width:2.25rem;height:2.25rem}.face{width:2.25rem;height:2.25rem}.face.xs{width:1.75rem;height:1.75rem}
 .bar a{font-size:min(1rem,20px)}
+.chips:not(.nowrap) .chip{max-width:100%;min-width:0;flex:0 1 auto}
+.chips:not(.nowrap) .chip>span,.chips:not(.nowrap) button.chip{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}
