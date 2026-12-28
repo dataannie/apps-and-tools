@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shares, splitEven } from '../src/split.js';
+import { shares } from '../src/split.js';
+import { splitEven } from '../public/even.js';
 
 const total = list => list.reduce((s, x) => s + x.amount, 0);
 

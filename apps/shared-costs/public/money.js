@@ -12,3 +12,6 @@ export const toMajor = (minor, cur) => minor / 10 ** digits(cur);
 
 /* 1250 AUD cents is $12.50 */
 export const money = (minor, cur) => format(cur).format(toMajor(minor, cur));
+
+/* The sign for a currency: $ for AUD, US$ for USD, ¥ for JPY */
+export const symbol = cur => format(cur).formatToParts(0).find(p => p.type === 'currency').value;

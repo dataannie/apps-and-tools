@@ -2,11 +2,12 @@ import { esc, btn, toast, sheet } from './ui.js';
 import { api } from './api.js';
 import { go, show } from './app.js';
 import { remember, forget } from './store.js';
+import { tab } from './expenses.js';
 
 export const handles = ([page]) => page === 'g';
 
 /* The tabs of a group. Each is { label, draw(state, id) }. */
-const TABS = { members: { label: 'Members', draw: members } };
+const TABS = { expenses: { label: 'Expenses', draw: tab }, members: { label: 'Members', draw: members } };
 
 let state = null;
 
@@ -22,7 +23,7 @@ function members(s) {
 		${btn('leave', 'Leave on this phone', 'link')}`;
 }
 
-export async function draw([, id, tab = 'members']) {
+export async function draw([, id, tab = 'expenses']) {
 	state = await api(`g/${id}/state`);
 	remember(id, undefined, state.group.name);
 	return `<section class="screen"><a class="back" href="#">&lsaquo; Groups</a><h1>${esc(state.group.name)}</h1>${bar(id, tab)}${TABS[tab].draw(state, id)}</section>`;
