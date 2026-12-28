@@ -1,7 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { signedIn } from './auth.js';
-import { createGroup, groupState, join, lookup } from './groups.js';
+import { createGroup, groupState, join, lookup, saveCurrencies } from './groups.js';
 import { deleteExpense, saveExpense } from './expenses.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, markSettled, undoSettled } from './settle.js';
@@ -47,6 +47,7 @@ const INSIDE = {
 	'POST members/rename': change(body(renameMember)),
 	'POST members/organiser': change(body(setOrganiser)),
 	'POST members/remove': change(body(removeMember)),
+	'POST currencies/save': change(body(saveCurrencies)),
 	'POST expenses/save': change(body(saveExpense)),
 	'POST expenses/delete': change(body(deleteExpense)),
 	'POST payments/settle': change(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) })),

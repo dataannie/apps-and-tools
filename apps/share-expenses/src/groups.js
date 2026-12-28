@@ -2,7 +2,7 @@ import { Oops } from './http.js';
 import { CURRENCIES } from '../public/money.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, owing } from './settle.js';
-import { checkWait, clientOf, rightCode, signIn, wrongCode } from './auth.js';
+import { checkWait, clientOf, needOrganiser, rightCode, signIn, wrongCode } from './auth.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -13,19 +13,44 @@ export const cleanName = (name, what = 'name') => {
 	return n;
 };
 
+export const DEFAULT_EMOJI = '💸';
+
+/* The icon is a single emoji, which can be made of several parts such as a flag. Nothing else is kept. */
+export function cleanEmoji(emoji) {
+	if (emoji == null || emoji === '') return DEFAULT_EMOJI;
+	const parts = typeof emoji === 'string' ? [...new Intl.Segmenter().segment(emoji.trim())] : [];
+	if (parts.length !== 1 || parts[0].segment.length > 32 || !/\p{Extended_Pictographic}|\p{Regional_Indicator}|^[0-9#*]\uFE0F?\u20E3/u.test(parts[0].segment)) throw new Oops(400, 'Pick one emoji');
+	return parts[0].segment;
+}
+
+/* The main currency first, then the others in the order given */
+export function cleanCurrencies(main, list) {
+	const want = Array.isArray(list) ? list.filter(c => CURRENCIES.includes(c)) : [];
+	return [...new Set([main, ...want])];
+}
+
+export const currenciesOf = row => {
+	try {
+		const list = JSON.parse(row.currencies);
+		if (Array.isArray(list) && list.length) return list;
+	} catch {}
+	return [row.currency];
+};
+
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => LETTERS[b % LETTERS.length]).join('');
 export const cleanCode = code => (typeof code === 'string' ? code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 
 /* Make a group. The person making it is its first organiser. */
-export async function createGroup(db, { name, currency, me }) {
+export async function createGroup(db, { name, currency, currencies, emoji, me }) {
 	const groupName = cleanName(name, 'group name'), mine = cleanName(me, 'name');
 	if (!CURRENCIES.includes(currency)) throw new Oops(400, 'Pick a currency');
+	const icon = cleanEmoji(emoji), all = JSON.stringify(cleanCurrencies(currency, currencies));
 	const id = crypto.randomUUID(), memberId = crypto.randomUUID();
 	for (let tries = 0; ; tries++) {
 		const code = newCode();
 		try {
 			await db.batch([
-				db.prepare('INSERT INTO groups (id, name, code, currency) VALUES (?, ?, ?, ?)').bind(id, groupName, code, currency),
+				db.prepare('INSERT INTO groups (id, name, code, currency, emoji, currencies) VALUES (?, ?, ?, ?, ?, ?)').bind(id, groupName, code, currency, icon, all),
 				db.prepare('INSERT INTO members (id, group_id, name, organiser) VALUES (?, ?, ?, 1)').bind(memberId, id, mine),
 			]);
 			break;
@@ -40,7 +65,7 @@ export async function createGroup(db, { name, currency, me }) {
 async function byCode(db, request, code) {
 	const client = await clientOf(request);
 	await checkWait(db, client);
-	const group = await db.prepare('SELECT id, name, currency FROM groups WHERE code = ?').bind(cleanCode(code)).first();
+	const group = await db.prepare('SELECT id, name, emoji, currency FROM groups WHERE code = ?').bind(cleanCode(code)).first();
 	if (!group) await wrongCode(db, client);
 	await rightCode(db, client);
 	return group;
@@ -71,10 +96,21 @@ export async function join(db, request, { code, id, name }) {
 
 /* Everything the group page shows, for a member */
 export async function groupState(db, id, who) {
-	const group = await db.prepare('SELECT id, name, currency, code FROM groups WHERE id = ?').bind(id).first();
+	const row = await db.prepare('SELECT id, name, emoji, currency, currencies, code FROM groups WHERE id = ?').bind(id).first();
+	const { currencies: _, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
 	const members = (await db.prepare(
 		'SELECT id, name, organiser FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE',
 	).bind(id).all()).results.map(m => ({ ...m, organiser: !!m.organiser }));
 	const expenses = await listExpenses(db, id);
 	return { group, me: who, members, expenses, ...owing(expenses, await listSettled(db, id)) };
+}
+
+/* An organiser changes which currencies members can use. One that an expense uses has to stay. */
+export async function saveCurrencies(db, groupId, who, { currencies }) {
+	needOrganiser(who);
+	const row = await db.prepare('SELECT currency, currencies FROM groups WHERE id = ?').bind(groupId).first();
+	const want = cleanCurrencies(row.currency, currencies);
+	const used = (await db.prepare('SELECT DISTINCT currency FROM expenses WHERE group_id = ?').bind(groupId).all()).results.find(r => !want.includes(r.currency));
+	if (used) throw new Oops(409, `Some expenses use ${used.currency}`);
+	await db.prepare('UPDATE groups SET currencies = ? WHERE id = ?').bind(JSON.stringify(want), groupId).run();
 }

@@ -70,6 +70,11 @@ export const MIGRATIONS = [
 		)`,
 		`CREATE INDEX settled_group ON settled (group_id)`,
 	],
+	[
+		// The icon is one emoji. currencies is a JSON list of the ones members can use, with the main one first. Older groups have none, so they use the main one only.
+		`ALTER TABLE groups ADD COLUMN emoji TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE groups ADD COLUMN currencies TEXT NOT NULL DEFAULT ''`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

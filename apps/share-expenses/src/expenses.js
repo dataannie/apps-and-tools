@@ -2,13 +2,14 @@ import { Oops } from './http.js';
 import { CATEGORIES } from '../public/categories.js';
 import { shares } from './split.js';
 import { CURRENCIES, digits } from '../public/money.js';
+import { currenciesOf } from './groups.js';
 
 const MAX = 1e12;
 
 /* Every expense in the group, newest first, with who shares it */
 export async function listExpenses(db, groupId) {
 	const rows = (await db.prepare(
-		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount, rate FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
+		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount, rate, created_at AS at FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
 	).bind(groupId).all()).results;
 	const all = (await db.prepare(
 		'SELECT s.expense_id AS expense, s.member_id AS member, s.amount FROM shares s JOIN expenses e ON e.id = s.expense_id WHERE e.group_id = ? ORDER BY s.rowid',
@@ -30,7 +31,7 @@ const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && n
 
 /* Add an expense, or change one if it has an id. Only whoever added it, or an organiser, can change it. */
 export async function saveExpense(db, groupId, who, body) {
-	const group = await db.prepare('SELECT currency FROM groups WHERE id = ?').bind(groupId).first();
+	const group = await db.prepare('SELECT currency, currencies FROM groups WHERE id = ?').bind(groupId).first();
 	const members = (await db.prepare('SELECT id FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(groupId).all()).results.map(m => m.id);
 	const title = typeof body.title === 'string' ? body.title.trim().replace(/\s+/g, ' ') : '';
 	if (!title) throw new Oops(400, 'Add a title');
@@ -40,6 +41,9 @@ export async function saveExpense(db, groupId, who, body) {
 	if (!Number.isSafeInteger(body.amount) || body.amount < 1 || body.amount > MAX) throw new Oops(400, 'Enter an amount');
 	if (!members.includes(body.paidBy)) throw new Oops(400, 'Pick who paid');
 	const { currency, bucket, bucketAmount, rate } = money(group.currency, body);
+	// Members pick from the group's currencies. An old expense can keep one that was later removed.
+	const before = body.id && (await db.prepare('SELECT currency FROM expenses WHERE id = ? AND group_id = ?').bind(String(body.id), groupId).first());
+	if (!currenciesOf(group).includes(currency) && before?.currency !== currency) throw new Oops(400, 'Pick a currency');
 	const split = shares(bucketAmount, body.split, members);
 	let id = body.id;
 	if (id) {

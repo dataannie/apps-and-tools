@@ -23,7 +23,7 @@ export function phone(env, ip = '1.1.1.1') {
 	return {
 		get: path => send('GET', path),
 		post: (path, body = {}) => send('POST', path, body),
-		create: async (body = { name: 'Japan trip', currency: 'AUD', me: 'Jo' }) => keep(await send('POST', 'groups/create', body)),
+		create: async (body = { name: 'Japan trip', currency: 'AUD', currencies: ['JPY', 'USD'], me: 'Jo' }) => keep(await send('POST', 'groups/create', body)),
 		lookup: code => send('POST', 'groups/lookup', { code }),
 		join: async body => keep(await send('POST', 'groups/join', body)),
 		/* Calls inside a group */
