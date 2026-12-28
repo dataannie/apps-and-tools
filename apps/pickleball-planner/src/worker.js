@@ -45,7 +45,7 @@ async function all(db, env, who) {
 /* Only organisers see the Group tab's details, and only the requests that need them get them */
 async function showGroup({ db, env, who }) {
 	needOrganiser(who);
-	return json({ ...(await all(db, env, who)), group: await group(db, env, who) });
+	return json({ ...(await all(db, env, who)), group: await group(db, who) });
 }
 
 /* A change only organisers can make. saved is the id of what was added or changed, if there is one. */
@@ -115,9 +115,9 @@ const ROUTES = {
 	},
 	'POST /api/members/add': change(({ db, who, body }) => add(db, who, body), true),
 	'POST /api/members/rename': change(({ db, who, body }) => renameMember(db, who, body), true),
-	'POST /api/members/organiser': change(({ db, env, who, body }) => setOrganiser(db, env, who, body), true),
-	'POST /api/members/remove': change(({ db, env, who, body }) => removeMember(db, env, who, body), true),
-	'POST /api/codes': change(({ db, env, who, body }) => changeCode(db, env, who, body), true),
+	'POST /api/members/organiser': change(({ db, who, body }) => setOrganiser(db, who, body), true),
+	'POST /api/members/remove': change(({ db, who, body }) => removeMember(db, who, body), true),
+	'POST /api/codes': change(({ db, who, body }) => changeCode(db, who, body), true),
 	'POST /api/sessions/save': change(({ db, who, body }) => saveSession(db, who, body)),
 	'POST /api/rsvp': own(rsvp),
 	'POST /api/players/add': own(addPlayer),

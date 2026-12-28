@@ -1,4 +1,5 @@
 import { Oops } from './http.js';
+import { findCode, firstCodes } from './codes.js';
 
 const COOKIE = '__Host-planner';
 const YEAR = 365 * 24 * 60 * 60;
@@ -8,22 +9,6 @@ const FREE_TRIES = 5;
 
 const hash = async text =>
 	[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
-
-export const sameCode = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-
-/* The two codes. They start as hosting secrets and move to the database on first use. */
-export async function codes(db, env) {
-	const read = async () => Object.fromEntries((await db.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
-	let saved = await read();
-	if (!saved.member_code || !saved.organiser_code) {
-		const member = (env.MEMBER_CODE ?? '').trim(), organiser = (env.ORGANISER_CODE ?? '').trim();
-		if (member.length < 4 || organiser.length < 4 || sameCode(member, organiser)) throw new Oops(503, "The codes aren't set up yet");
-		const save = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-		await db.batch([save.bind('member_code', member), save.bind('organiser_code', organiser)]);
-		saved = await read();
-	}
-	return { member: saved.member_code, organiser: saved.organiser_code };
-}
 
 /* Who is trying codes. One home or mobile customer has a whole block of IPv6 addresses, so those count as one. */
 export function network(ip) {
@@ -49,10 +34,8 @@ async function countTry(db, client, now) {
 	throw new Oops(429, `Too many tries. Wait ${wait} minute${wait > 1 ? 's' : ''}.`);
 }
 
-/* A right code doesn't count as a try. The organiser code also clears the wrong ones before it. */
-const uncount = (db, client, role, wait) => (role === 'organiser'
-	? db.prepare('DELETE FROM code_tries WHERE client = ?').bind(client)
-	: db.prepare('UPDATE code_tries SET wrong = wrong - 1, wait_until = CASE wait_until WHEN ?2 THEN 0 ELSE wait_until END WHERE client = ?1').bind(client, wait));
+/* A right code doesn't count as a try. The wrong ones before it still do, so a group's own code can't be used to keep guessing another's. */
+const uncount = (db, client, wait) => db.prepare('UPDATE code_tries SET wrong = wrong - 1, wait_until = CASE wait_until WHEN ?2 THEN 0 ELSE wait_until END WHERE client = ?1').bind(client, wait);
 
 const tokenIn = request => (request.headers.get('Cookie') ?? '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
 
@@ -90,16 +73,17 @@ export async function state(db, env, who) {
 /* Check a code and start a sign-in. Returns the cookie to set. */
 export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	const client = await hash(network(request.headers.get('CF-Connecting-IP') ?? 'local'));
-	const set = await codes(db, env), wait = await countTry(db, client, now);
-	const role = typeof code !== 'string' ? '' : sameCode(code, set.organiser) ? 'organiser' : sameCode(code, set.member) ? 'member' : '';
-	if (!role) throw new Oops(403, "That code doesn't match");
+	await firstCodes(db, env);
+	const wait = await countTry(db, client, now), found = await findCode(db, code);
+	if (!found) throw new Oops(403, "That code doesn't match");
+	const { role, group_id: group } = found;
 	const raw = crypto.randomUUID() + crypto.randomUUID(), token = await hash(raw), old = tokenIn(request);
 	await db.batch([
-		uncount(db, client, role, wait),
+		uncount(db, client, wait),
 		db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(old ? await hash(old) : ''),
-		db.prepare('INSERT INTO sign_ins (token, role) VALUES (?, ?)').bind(token, role),
+		db.prepare('INSERT INTO sign_ins (token, role, group_id) VALUES (?, ?, ?)').bind(token, role, group),
 	]);
-	return { who: { token, role, group: 'first', me: null }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
+	return { who: { token, role, group, me: null }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
 }
 
 export const cleanName = name => {
