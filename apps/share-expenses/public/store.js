@@ -11,9 +11,9 @@ const read = () => {
 
 export const groups = () => Object.entries(read()).map(([id, g]) => ({ id, ...g }));
 export const tokenFor = id => read()[id]?.token ?? '';
-export const remember = (id, token, name) => {
+export const remember = (id, token, name, emoji) => {
 	const all = read();
-	all[id] = { token: token ?? all[id]?.token ?? '', name: name ?? all[id]?.name ?? '' };
+	all[id] = { token: token ?? all[id]?.token ?? '', name: name ?? all[id]?.name ?? '', emoji: emoji ?? all[id]?.emoji ?? '' };
 	localStorage.setItem(KEY, JSON.stringify(all));
 };
 export const forget = id => {
