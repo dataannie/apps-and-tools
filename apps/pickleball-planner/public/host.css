@@ -114,6 +114,16 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .winner{display:flex;align-items:center;gap:8px}
 .winner span{flex:1}.winner b{font-size:22px;min-width:36px;text-align:center}.winner button{min-width:52px}
 
+/* A scrolling list of numbers. Five rows show, and the picked one sits in the band across the middle. */
+.wheel{position:relative;height:200px}
+.wheel::before{content:"";position:absolute;inset:80px 0;background:#D3E8DD;border-radius:12px}
+.wheel>span{position:absolute;left:calc(50% + 24px);top:80px;line-height:40px;color:var(--court);pointer-events:none}
+.reel{position:relative;height:100%;padding:80px 0;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;border-radius:12px;text-align:center;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none;-webkit-user-select:none;
+	-webkit-mask-image:linear-gradient(#0003,#000 40% 60%,#0003);mask-image:linear-gradient(#0003,#000 40% 60%,#0003)}
+.reel::-webkit-scrollbar{display:none}
+.reel>div{height:40px;line-height:40px;scroll-snap-align:center}
+.reel>.chosen{font-size:22px;font-weight:700;color:var(--court)}
+
 /* The Stats tab */
 /* Five in a row, or three then two on a phone */
 .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0}
