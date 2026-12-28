@@ -5,7 +5,7 @@ import { choices, message } from '../public/messages.js';
 const LINK = 'https://example.com/#session-1';
 const person = name => ({ id: name, name, guest: false });
 const s = more => ({
-	start: '2099-01-03T09:00', hours: 2, courts: 1, rate: 25, limit: 4, by: '2099-01-01', cancelled: false, finalised: false, reason: '',
+	start: '2099-01-03T09:00', hours: 2, courts: 1, rate: 25, perPlayer: false, limit: 4, by: '2099-01-01', cancelled: false, finalised: false, reason: '',
 	venue: { name: 'Example Hall', address: '1 Sample St' }, players: [person('Sam')], pending: [], late: [], paid: [], ...more,
 });
 const vote = more => ({ venue: { name: 'Example Hall' }, times: [{ start: '2099-01-07T18:00' }, { start: '2099-01-08T18:30' }], ...more });
@@ -30,7 +30,14 @@ test('the cost message has the price with the current players, ready for a PayID
 test('cancellations give the reason and any cost, without a link', () => {
 	assert.equal(message('off', s({ cancelled: true, reason: 'Weather' }), LINK), 'Pickleball is cancelled: Sat 3 Jan, 9:00am-11:00am\nExample Hall\nReason: Weather\nPlease remove it from your calendar.');
 	assert.match(message('off', s({ cancelled: true, finalised: true }), LINK), /The court cost still applies: \$50\.00 each\./);
+	assert.match(message('off', s({ cancelled: true, finalised: true, rate: 10, perPlayer: true }), LINK), /The cost still applies: \$10\.00 each\./);
 	assert.equal(message('unvote', vote({ reason: '' }), LINK), 'Pickleball vote cancelled at Example Hall: Wed 7 Jan, Thu 8 Jan');
+});
+
+test('without a limit, messages leave out the spots', () => {
+	assert.match(message('on', s({ limit: null }), LINK), /\n1 player in\.\nRSVP/);
+	assert.match(message('on', s({ limit: null, pending: [person('Kat')] }), LINK), /\n1 player in\. 1 pending\.\nRSVP/);
+	assert.deepEqual(choices(s({ limit: null })), ['on', 'cost']);
 });
 
 test('vote messages list the times', () => {
@@ -46,5 +53,5 @@ test('the messages offered suit the session', () => {
 	assert.deepEqual(choices(s({ cancelled: true })), ['off']);
 	assert.deepEqual(choices(s({ finalised: true, cancelled: true })), ['off', 'cost']);
 	assert.deepEqual(choices(s({ players: [] })), ['on', 'spot']);
-	assert.deepEqual(choices(s({ rate: 0 })), ['on', 'spot']);
+	for (const rate of [0, null]) assert.deepEqual(choices(s({ rate })), ['on', 'spot']);
 });
