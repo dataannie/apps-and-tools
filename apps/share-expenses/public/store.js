@@ -1,5 +1,5 @@
 /* The groups this phone has joined, and the token for each */
-const KEY = 'shared-costs';
+const KEY = 'share-expenses';
 
 const read = () => {
 	try {

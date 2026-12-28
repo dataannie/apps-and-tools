@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "shared-costs",
+	"name": "share-expenses",
 	"main": "src/worker.js",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
@@ -15,8 +15,8 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "shared-costs",
-			"database_id": "REPLACE-WITH-THE-DATABASE-ID"
+			"database_name": "share-expenses",
+			"database_id": "ff4ac97a-a7fd-4186-8262-24dc9ff06ef5"
 		}
 	],
 	// Test links, built from pull request branches. They don't inherit the variables or database above.
@@ -25,8 +25,8 @@
 		"d1_databases": [
 			{
 				"binding": "DB",
-				"database_name": "shared-costs-test",
-				"database_id": "REPLACE-WITH-THE-TEST-DATABASE-ID"
+				"database_name": "share-expenses-test",
+				"database_id": "53be4e85-5b8b-41f3-99e8-bf3c5feae5e0"
 			}
 		]
 	}

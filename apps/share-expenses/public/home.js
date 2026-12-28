@@ -13,7 +13,7 @@ const currencies = (pick = 'AUD') => CURRENCIES.map(c => `<option${c === pick ? 
 
 function list() {
 	const mine = groups();
-	return `<section class="screen"><h1>Shared costs</h1>
+	return `<section class="screen"><h1>Share expenses</h1>
 		${mine.length ? `<div class="list">${mine.map(g => `<a class="row" href="#g/${esc(g.id)}"><b>${esc(g.name)}</b><span>&rsaquo;</span></a>`).join('')}</div>` : '<p class="hint">No groups yet.</p>'}
 		<div class="stack"><a class="big" href="#new">Create a group</a><a class="big plain" href="#join">Join with a code</a></div></section>`;
 }

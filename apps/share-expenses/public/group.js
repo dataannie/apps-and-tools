@@ -40,7 +40,7 @@ const call = async (name, body) => {
 export const actions = {
 	invite: async () => {
 		const link = `${location.origin}/#join/${state.group.code}`;
-		const text = `Join "${state.group.name}" on Shared costs: ${link}`;
+		const text = `Join "${state.group.name}" on Share expenses: ${link}`;
 		if (navigator.share) return navigator.share({ text }).catch(() => {});
 		await navigator.clipboard.writeText(text);
 		toast('Invite copied');
