@@ -4,7 +4,7 @@ import { closeList, combo, draw, lists } from './combo.js';
 import { box, number, openForm, removeButton, secondTap, values } from './form.js';
 import { called, ordered } from './players.js';
 import { commit, mine, shown } from './host-store.js';
-import { LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, removeCourt, removePlayer, renameCourt, renamePlayer, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName } from './rounds.js';
+import { BY, LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, ranking, removeCourt, removePlayer, renameCourt, renamePlayer, setBy, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
@@ -20,23 +20,25 @@ function signedUp(s) {
 }
 const fromGroup = id => {
 	const m = app.S.members.find(x => x.id === id);
-	return m && { name: m.name, member: m.id, level: m.level };
+	return m && { name: m.name, member: m.id, level: m.level, rank: m.rank };
 };
 
 export function playersTab(s) {
 	const people = sorted(s), here = active(s).length, more = signedUp(s).length;
+	const places = new Map(ranking(s).map((p, i) => [p.id, i + 1])), ranks = s.by === 'ranking', none = people.some(p => (ranks ? p.rank == null : !p.level));
 	const row = p => {
-		const name = esc(p.name);
-		const level = s.mode === 'off' ? '' : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? `l${+p.level}` : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
-		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${level}
+		const name = esc(p.name), place = places.get(p.id);
+		const skill = s.mode === 'off' ? '' : ranks ? btn('hostRank', place ?? 'Rank', `small-btn level ${place ? 'ranked' : ''}`, p.id, `${p.name}: ${place ? `ranked ${place}` : 'not ranked'}. Change it`) : btn('hostLevel', p.level ?? 'Level', `small-btn level ${p.level ? `l${+p.level}` : ''}`, p.id, `${p.name}: ${p.level ? `level ${p.level}` : 'no level'}. Change it`);
+		return `<li class="${p.out ? 'away' : ''}"><div class="who-row">${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${skill}
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
 	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
 		${people.length ? `<ul class="people">${people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
-		<div class="card"><h2>Skill levels</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
-		${s.mode === 'off' ? '' : `<p class="soft">${{ teams: 'Evens out the two sides.', similar: 'Puts similar levels together.' }[s.mode]} Level 3 is the highest.${people.some(p => !p.level) ? ' Players without a level count as 2.' : ''}</p>`}</div>
+		<div class="card"><h2>Even matching</h2><div class="choices">${Object.entries(MODES).map(([id, name]) => choice('hostMode', id, name, s.mode === id)).join('')}</div>
+		${s.mode === 'off' ? '' : `<h2>Match by</h2><div class="choices two">${Object.entries(BY).map(([id, name]) => choice('hostBy', id, name, (s.by ?? 'levels') === id)).join('')}</div>${ranks && people.length ? btn('hostRank', 'Rank players', 'go') : ''}
+		<p class="soft">${{ teams: 'Evens out the two sides.', similar: 'Puts players of similar skill together.' }[s.mode]}${ranks ? '' : ' Level 3 is the highest.'}${!none ? '' : ranks ? ' Players without a rank count as average.' : ' Players without a level count as 2.'}</p>`}</div>
 		<div class="card"><h2>Names</h2><label class="tick"><input type="checkbox" id="host-first" ${s.firstNames ? 'checked' : ''}>First names only</label></div>`;
 }
 
@@ -113,6 +115,7 @@ export const actions = {
 		document.querySelector(`[data-a="hostLevel"][data-i="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 	},
 	hostMode: mode => commit(setMode, mode),
+	hostBy: by => commit(setBy, by),
 	hostAllIn: () => commit(sitAllOut, false),
 	hostAllOut: () => commit(sitAllOut, true),
 	hostCourts: n => commit(addCourts, +n),

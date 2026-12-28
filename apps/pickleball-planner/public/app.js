@@ -18,6 +18,7 @@ import * as group from './group.js';
 import * as host from './host.js';
 import * as hostRounds from './host-rounds.js';
 import * as hostSetup from './host-setup.js';
+import * as hostRank from './host-rank.js';
 import * as hostScore from './host-score.js';
 import * as myScore from './my-score.js';
 import * as hostFull from './host-full.js';
@@ -98,6 +99,7 @@ const ACTIONS = {
 	...host.actions,
 	...hostRounds.actions,
 	...hostSetup.actions,
+	...hostRank.actions,
 	...hostScore.actions,
 	...myScore.actions,
 	...hostFull.actions,
@@ -109,7 +111,7 @@ const ACTIONS = {
 	tab: openTab,
 	pane: togglePane,
 };
-const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
+const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRank.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');
