@@ -115,15 +115,14 @@ test('the wait doubles, stops at an hour and ends', async () => {
 	assert.equal(await go('rally', now + 3600 * 1000), 'in');
 });
 
-test('the member code keeps the count of wrong codes, and the organiser code clears it', async () => {
-	const { env } = await group(), p = phone(env, '3.3.3.3');
-	for (let i = 0; i < 4; i++) assert.equal((await p.code('wrong' + i)).status, 403);
-	for (let i = 0; i < 3; i++) assert.equal((await p.code('rally')).status, 200);
-	assert.equal((await p.code('volley')).status, 200);
-	for (let i = 0; i < 4; i++) assert.equal((await p.code('wrong' + i)).status, 403);
-	assert.equal((await p.code('rally')).status, 200);
-	assert.equal((await p.code('wrong')).status, 403);
-	assert.equal((await p.code('rally')).status, 429);
+test('a right code keeps the count of wrong codes', async () => {
+	for (const code of ['rally', 'volley']) {
+		const { env } = await group(), p = phone(env, '3.3.3.3');
+		for (let i = 0; i < 4; i++) assert.equal((await p.code('wrong' + i)).status, 403);
+		for (let i = 0; i < 3; i++) assert.equal((await p.code(code)).status, 200);
+		assert.equal((await p.code('wrong')).status, 403);
+		assert.equal((await p.code(code)).status, 429);
+	}
 });
 
 test('codes sent at the same moment are each counted', async () => {
@@ -152,7 +151,7 @@ test('codes that are missing, short or the same are refused', async () => {
 
 test('once saved, the codes come from the database', async () => {
 	const { env } = await group();
-	await env.DB.prepare("UPDATE settings SET value = 'newcode' WHERE key = 'member_code'").run();
+	await env.DB.prepare("UPDATE group_codes SET code = 'newcode', key = 'newcode' WHERE role = 'member'").run();
 	assert.equal((await phone(env).code('rally')).status, 403);
 	assert.equal((await phone(env).code('newcode')).role, 'member');
 });

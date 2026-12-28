@@ -17,6 +17,8 @@ const FILTERS = {
 	on: ['Not cancelled', s => !s.cancelled || owing(s)],
 	cancelled: ['Cancelled', s => s.cancelled],
 };
+/* The super admin has nothing attended in a group they don't play in */
+const chosen = () => (filter === 'attended' && app.S.me.outside ? 'all' : filter);
 const none = text => `<p class="soft">${text}</p>`;
 
 export function browseScreen() {
@@ -27,10 +29,10 @@ export function browseScreen() {
 
 function list() {
 	const { sessions, votes } = app.S, past = sessions.filter(isPast).reverse(), next = sessions.filter(s => !isPast(s));
-	const options = Object.entries(FILTERS).map(([id, [name]]) => `<option value="${id}" ${filter === id ? 'selected' : ''}>${name}</option>`).join('');
+	const options = Object.entries(FILTERS).map(([id, [name]]) => `<option value="${id}" ${chosen() === id ? 'selected' : ''}>${name}</option>`).join('');
 	return `${hostedNow()}<h2>Upcoming</h2>${next.map(card).join('') || none('No sessions yet')}
 		${votes.length ? `<h2>Vote on a time</h2>${votes.map(voteCard).join('')}` : ''}
-		${past.length ? `<div class="ends"><h2>Past</h2><span class="arrow"><select id="filter" aria-label="Show past sessions">${options}</select></span></div>${past.filter(FILTERS[filter][1]).map(card).join('') || none('No sessions')}` : ''}${hostedPast()}`;
+		${past.length ? `<div class="ends"><h2>Past</h2><span class="arrow"><select id="filter" aria-label="Show past sessions">${options}</select></span></div>${past.filter(FILTERS[chosen()][1]).map(card).join('') || none('No sessions')}` : ''}${hostedPast()}`;
 }
 
 /* What is on each date, as { card, date, state }. state is mine, open or cancelled. */

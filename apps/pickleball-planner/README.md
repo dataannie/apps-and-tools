@@ -1,6 +1,6 @@
 # Pickleball Planner
 
-> A phone app for a pickleball group to vote on times, see who is playing, split court costs and run the rounds on the day.
+> A phone app for pickleball groups to vote on times, see who is playing, split court costs and run the rounds on the day.
 
 | | |
 |---|---|
@@ -13,14 +13,15 @@
 
 People join with a code, vote on times and RSVP. Organisers look after the sessions, venues and costs:
 
-- **Codes.** The player code opens the player view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer. Entering the organiser code, or a day without a try, resets the count.
+- **Codes.** The player code opens the player view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer. A day without a try resets the count.
+- **Groups.** Each group has its own codes, players, venues, sessions, costs and stats. The code someone enters decides which group they see. See [Groups](#groups).
 - **Names.** Pick a name from the list. With the player code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and player views.
 - **Side menu.** On a wide screen, such as a phone turned sideways, the tabs are icons down the left side. Tap the button at the top to show their names, and again to hide them. The app remembers which you chose on that device.
 - **Text size.** Text grows with the size set on the phone. On Android, it starts growing from the second step above the default, and this needs Chrome 146 or later.
 - **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
-- **Changing a code.** Organisers can change either code in the Group tab. Tap a code there to show or hide it. Everyone who used the old one has to enter the new one, except the organiser who changed it.
-- **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, asks for a new organiser code. They also know the player code, so change that too if they are leaving the group.
+- **Changing a code.** Tap a code in the Group tab to show or hide it. Tap **New code** next to it and the app makes a new one. Everyone who used the old one has to enter the new one, except the organiser who changed it.
+- **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, makes a new organiser code. Share it with the other organisers. They also know the player code, so change that too if they are leaving the group.
 - **Stats tab.** Players can see their own results from hosted sessions. Organisers can also view another player's results, rankings, games and rests, and who has played with whom. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
 - **Sessions.** Organisers can create a session and edit it later. Whoever creates it is In, and can tap **Out** if they aren't playing. Everyone else can see it. Dates come from a month calendar and times from a clock face, all in Brisbane time.
@@ -41,6 +42,17 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.
 - **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
 - **Old sessions.** A session and its rounds are deleted 6 months after it is played.
+
+### Groups
+
+The super admin code opens the **Groups** page, which lists every group with its codes and number of players. Only the super admin sees it.
+
+- **Adding a group.** Tap **New group** and give it a name. The app makes a player code and an organiser code. Tap **Copy organiser invite** and send it to whoever will run the group. The first person to use the organiser code becomes its first organiser.
+- **Codes.** A player code is two pickleball words and an everyday word, such as `dink-paddle-maple`. An organiser code has three pickleball words, such as `lob-kitchen-volley-tiger`. Capitals don't matter, and a space works the same as a hyphen.
+- **Switching group.** Tap **Open group** to see a group as an organiser. The group's name shows above the page title. To change groups, tap your name and then **Switch group**.
+- **Playing in a group.** The super admin isn't on a group's player list. To vote, RSVP or see your own stats, tap your name and then **Pick a player name**. The app remembers the name for each group on that phone.
+- **What the super admin sees.** Everything an organiser sees in every group, including names and who has paid.
+- **Links.** A link only opens for people in its group.
 
 ### Host mode
 
@@ -63,7 +75,7 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 - **What players see.** Their own court, partner and opponents, then every round. If the host goes back to an earlier round, players see that one as the current round. Players can add and change scores for their own games, and everything else is view only. The page updates within about 10 seconds.
 - **Scores from players.** A player taps **I won**, **I lost** or **Tie**, then the score, such as 11-7. **Different score** changes the winners' points, or both teams' points for a tie. Anyone who played the game can change or clear its score later, including one the host entered. If two people score a game at the same time, the first one saved stays. A score the host enters without reception replaces a player's.
 - **Ending a session.** Tap **End session** at the bottom of the Rounds tab. The session leaves the top of the Sessions tab, and its page says it has ended. Everyone can still see the rounds and add scores. Tap **Resume session** to carry on.
-- **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back.
+- **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back. If the super admin has switched to another group, they are sent when the first group is open again.
 - **Changing hosts.** One phone hosts at a time. Another organiser can open the session and tap **Host from this phone**.
 
 ### Stats
@@ -147,21 +159,24 @@ All test links share the test database. The page shows "Test version" at the top
 
 Cloudflare fills in the repository's name, so change it to `pickleball-planner`. It must match the name in `wrangler.jsonc`.
 
-5. In the app's **Settings**, find **Variables and Secrets** and add the two codes below. Choose the type **Secret** for each one, then deploy.
+5. In the app's **Settings**, find **Variables and Secrets** and add the three codes below. Choose the type **Secret** for each one, then deploy.
 
 ## Configuration
 
 | Secret | What it is |
 |---|---|
-| `MEMBER_CODE` | The first player code |
-| `ORGANISER_CODE` | The first organiser code |
+| `MEMBER_CODE` | The first group's first player code |
+| `ORGANISER_CODE` | The first group's first organiser code |
+| `ADMIN_CODE` | The super admin code, which opens the Groups page |
 | `GOOGLE_PLACES_KEY` | Optional. A Google key for venue suggestions |
 
-Each code needs at least 4 characters, and the two must differ. Capitals don't matter. Don't reuse a password.
+The player and organiser codes need at least 4 characters each, and the two must differ. The super admin code needs at least 12. Make it long and hard to guess, because it opens every group. Capitals don't matter. Don't reuse a password.
 
-The app copies the codes to its database the first time someone enters one. After that, change them in the Group tab. Changing the secrets does nothing.
+The app copies the player and organiser codes to its database the first time someone enters one. After that, change them in the Group tab. Changing those two secrets does nothing.
 
-Test links use the sample codes `dink` and `smash`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
+The super admin code is never copied to the database or shown in the app. To change it, change the secret and deploy. Everyone who used the old one is signed out. Without this secret, the Groups page can't be opened and the groups work as usual.
+
+Test links use the sample codes `dink`, `smash` and `grand-slam-champion`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
 
 ### Google Maps suggestions
 

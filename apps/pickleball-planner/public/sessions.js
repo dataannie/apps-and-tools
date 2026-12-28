@@ -29,12 +29,12 @@ function payLabel(s) {
 	return !me ? '' : me.paid ? pill(`Paid ${cents(me.amount)}`, 'yes') : pill(`Owing ${cents(me.amount)}`, 'owing');
 }
 const attended = s => (wasIn(s) ? 'Attended' : 'Not attended');
-const label = s => (s.cancelled ? payLabel(s) || pill('Cancelled') : isPast(s) || s.finalised ? payLabel(s) : pill(...LABELS[mine(s)]));
+const label = s => (s.cancelled ? payLabel(s) || pill('Cancelled') : isPast(s) || s.finalised ? payLabel(s) : app.S.me.outside ? '' : pill(...LABELS[mine(s)]));
 const unpaidNote = s => (organiser() && s.finalised ? `, ${unpaid(s).length ? `${unpaid(s).length} unpaid` : 'all paid'}` : '');
 function summary(s) {
 	if (s.cancelled) return s.finalised ? `Cancelled${unpaidNote(s)}` : `${plural(s.players.length, 'player')} signed up`;
 	if (!isPast(s)) return `${turnout(s)}${s.pending.length ? `, ${s.pending.length} pending` : ''}`;
-	return `${attended(s)}, ${plural(s.players.length, 'player')}${unpaidNote(s)}`;
+	return `${app.S.me.outside ? '' : `${attended(s)}, `}${plural(s.players.length, 'player')}${unpaidNote(s)}`;
 }
 
 /* A numbered list of players. more adds a button to each one. */
@@ -73,7 +73,7 @@ const WHY = { filled: 'Spot filled', court: 'Court cancelled', waived: 'Waived' 
 function costCard(s) {
 	const past = isPast(s) || s.cancelled, fixed = closed(s) || s.finalised, soFar = current(s), split = priced(s) && !s.perPlayer;
 	const full = !priced(s) || (split && !fixed && !quote(s) && s.rate) ? '' : `${cents(quote(s))} each${fixed || s.perPlayer ? '' : s.limit === null ? ' now' : ' if full'}`;
-	const place = s.cancelled ? '' : past ? attended(s) : spots(s), note = s.finalised ? payLabel(s) : split && fixed ? '<span>Estimate</span>' : soFar ? `<span>${full}</span>` : '';
+	const place = s.cancelled ? '' : past ? (app.S.me.outside ? '' : attended(s)) : spots(s), note = s.finalised ? payLabel(s) : split && fixed ? '<span>Estimate</span>' : soFar ? `<span>${full}</span>` : '';
 	const sum = !priced(s) ? '' : s.perPlayer ? `${payers(s).reduce((n, p) => n + p.shares, 0)} &times; ${money(s.rate)}` : `${plural(s.courts, 'court')} &times; ${plural(s.hours, 'hr')} &times; ${money(s.rate)}`;
 	return `<div class="card"><div class="ends"><h2>${past ? plural(s.players.length, 'player') : turnout(s)}</h2><b>${soFar ? `${cents(soFar)} each now` : full}</b></div>
 		${place || note ? `<div class="ends soft"><span class="${!past && left(s) < 0 ? 'hot' : ''}">${place}</span>${note}</div>` : ''}
@@ -96,7 +96,7 @@ function page(s) {
 		${locationCard(s.venue, size(s), notice)}</div>
 		${shareButtons(choices(s), open ? calendarButton(s) : '')}
 		${hostButton(s)}
-		${open ? rsvpCard(s) : ''}
+		${open ? (app.S.me.outside ? btn('addPlayer', 'Add players') : rsvpCard(s)) : ''}
 		${s.cancelled && !s.finalised ? '' : costCard(s)}
 		${edit && !open ? btn('addPlayer', 'Add other players') : ''}
 		${names('Players', s, ordered(s.players), remove, organiser() && open && s.players.length ? btn('copyPlayers', 'Copy player list') : '')}${s.pending.length ? names('Pending', s, s.pending, p => approve(p) + remove(p)) : ''}

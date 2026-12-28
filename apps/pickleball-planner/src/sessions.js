@@ -3,19 +3,20 @@ import { log } from './players.js';
 import { blank, known } from './venues.js';
 import { isDate, isTime, oldest, today } from '../public/dates.js';
 
-/* Every session, soonest first. Prices are in dollars here and in cents in the database. No player limit is null, and so is no cost.
+/* Every session in the group, soonest first. Prices are in dollars here and in cents in the database. No player limit is null, and so is no cost.
    Only organisers get the latest changes to each one. */
-export async function sessions(db, organiser) {
+export async function sessions(db, who) {
+	const organiser = who.role === 'organiser';
 	const { results } = await db.prepare(
-		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.status <> 'vote' ORDER BY s.starts_at`,
-	).all();
+		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.group_id = ? AND s.status <> 'vote' ORDER BY s.starts_at`,
+	).bind(who.group).all();
 	const { results: rsvps } = await db.prepare(
-		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id ORDER BY r.seq',
-	).all();
+		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id JOIN sessions s ON s.id = r.session_id WHERE s.group_id = ? ORDER BY r.seq',
+	).bind(who.group).all();
 	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
 	const { results: changes } = organiser ? await db.prepare(
-		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes) WHERE age <= 5 ORDER BY age`,
-	).all() : {};
+		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes WHERE session_id IN (SELECT id FROM sessions WHERE group_id = ?)) WHERE age <= 5 ORDER BY age`,
+	).bind(who.group).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents === null ? null : s.rate_cents / 100, perPlayer: !!s.per_player,
 		notice: s.notice_hours, by: s.rsvp_by ?? '', finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
@@ -33,17 +34,17 @@ const whole = (value, max) => {
 	return Number.isInteger(n) && n >= 1 ? n : null;
 };
 
-/* Create a session, or change the one with this id. Returns its id. Whoever creates a session is In.
+/* Create a session, or change the one with this id. Returns its id. Whoever creates a session is In, unless they aren't a player.
    With time, the id is a vote's and this locks in that time. The price and notice are kept with the session, so later changes to the venue don't affect it. */
 export async function saveSession(db, who, body) {
 	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = blank(body.limit) ? null : whole(body.limit, 200), rate = blank(body.rate) ? null : number(body.rate, 1000);
 	const status = body.time ? 'vote' : 'on';
-	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND status = ?').bind(String(body.id), status).first() : null;
+	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND group_id = ? AND status = ?').bind(String(body.id), who.group, status).first() : null;
 	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
 	if (body.time && !(await db.prepare('SELECT id FROM time_options WHERE id = ? AND session_id = ?').bind(String(body.time), old?.id ?? '').first())) throw new Oops(404, 'That time is no longer offered');
 	if (!isTime(start)) throw new Oops(400, 'Pick a date and time');
 	if (start !== old?.starts_at && start < oldest()) throw new Oops(400, 'That date is more than 6 months ago');
-	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), old?.venue_id ?? '').first();
+	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND group_id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), who.group, old?.venue_id ?? '').first();
 	if (!venue) throw new Oops(400, 'Choose a venue');
 	if (courts === null) throw new Oops(400, 'Courts must be 1 to 20');
 	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be 2 to 12');
@@ -58,10 +59,10 @@ export async function saveSession(db, who, body) {
 	const details = [venue.id, start, hours, courts, limit, rate === null ? null : Math.round(rate * 100), rate !== null && perPlayer ? 1 : 0, notice, by, id];
 	if (!old) {
 		await db.batch([
-			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, per_player, notice_hours, rsvp_by, id, status)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'on')`).bind(...details),
+			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, per_player, notice_hours, rsvp_by, id, status, group_id)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'on', ?)`).bind(...details, who.group),
 			db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(id, `${who.me.name} created the session`),
-			db.prepare("INSERT INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'in')").bind(crypto.randomUUID(), id, who.me.id),
+			...(who.me.outside ? [] : [db.prepare("INSERT INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'in')").bind(crypto.randomUUID(), id, who.me.id)]),
 		]);
 		return id;
 	}
@@ -97,20 +98,20 @@ export async function cancelSession(db, who, { session, reason, split }) {
 	const id = String(session), why = typeof reason === 'string' ? reason.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
 	const { meta } = await db.prepare(`UPDATE sessions SET status = 'cancelled', cancel_reason = ?1,
 		finalised = ?2 AND rate_cents IS NOT NULL AND EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?3 AND (status = 'in' OR (late = 1 AND released = '')))
-		WHERE id = ?3 AND status = 'on' AND finalised = 0`).bind(why, split ? 1 : 0, id).run();
+		WHERE id = ?3 AND group_id = ?4 AND status = 'on' AND finalised = 0`).bind(why, split ? 1 : 0, id, who.group).run();
 	if (!meta.changes) throw new Oops(409, "That session can't be cancelled now");
 	await log(db, id, `${who.me.name} cancelled the session`);
 }
 
 export async function restoreSession(db, who, { session }) {
 	const id = String(session);
-	const { meta } = await db.prepare("UPDATE sessions SET status = 'on', cancel_reason = '', finalised = 0 WHERE id = ? AND status = 'cancelled'").bind(id).run();
+	const { meta } = await db.prepare("UPDATE sessions SET status = 'on', cancel_reason = '', finalised = 0 WHERE id = ? AND group_id = ? AND status = 'cancelled'").bind(id, who.group).run();
 	if (!meta.changes) throw new Oops(409, 'That session is already on');
 	await log(db, id, `${who.me.name} restored the session`);
 }
 
 /* Delete a session for good. Its players and changes go with it. */
-export async function deleteSession(db, { session }) {
-	const { meta } = await db.prepare("DELETE FROM sessions WHERE id = ? AND status <> 'vote'").bind(String(session)).run();
+export async function deleteSession(db, who, { session }) {
+	const { meta } = await db.prepare("DELETE FROM sessions WHERE id = ? AND group_id = ? AND status <> 'vote'").bind(String(session), who.group).run();
 	if (!meta.changes) throw new Oops(404, 'That session is no longer listed');
 }

@@ -136,6 +136,34 @@ export const MIGRATIONS = [
 		// 1 when rate_cents is the price for each player, not for each court hour
 		`ALTER TABLE sessions ADD COLUMN per_player INTEGER NOT NULL DEFAULT 0`,
 	],
+	[
+		// The groups that use the app. Everything from before there were several is in the one called first.
+		`CREATE TABLE play_groups (id TEXT PRIMARY KEY, name TEXT NOT NULL)`,
+		`INSERT INTO play_groups (id, name) VALUES ('first', '')`,
+		// key is the code as it's compared, so no two groups can have the same one
+		`CREATE TABLE group_codes (
+			key TEXT PRIMARY KEY,
+			group_id TEXT NOT NULL REFERENCES play_groups (id),
+			role TEXT NOT NULL CHECK (role IN ('member', 'organiser')),
+			code TEXT NOT NULL,
+			UNIQUE (group_id, role)
+		)`,
+		...['members', 'venues', 'sessions', 'hosted', 'sign_ins'].map(table => `ALTER TABLE ${table} ADD COLUMN group_id TEXT NOT NULL DEFAULT 'first'`),
+		'CREATE INDEX venues_group ON venues (group_id)',
+		'CREATE INDEX sessions_group ON sessions (group_id)',
+		'CREATE INDEX hosted_group ON hosted (group_id)',
+		'DROP INDEX members_name',
+		`CREATE UNIQUE INDEX members_name ON members (group_id, name COLLATE NOCASE) WHERE removed = 0`,
+		// A hash of the super admin code, for a sign-in that used it. Its group_id is the group that is open, or blank.
+		'ALTER TABLE sign_ins ADD COLUMN admin TEXT',
+		// The name a super admin picked in each group
+		`CREATE TABLE admin_names (
+			token TEXT NOT NULL,
+			group_id TEXT NOT NULL,
+			member_id TEXT NOT NULL REFERENCES members (id),
+			PRIMARY KEY (token, group_id)
+		)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
