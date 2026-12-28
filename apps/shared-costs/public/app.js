@@ -1,8 +1,9 @@
 import { $, toast } from './ui.js';
 import { api } from './api.js';
 import * as home from './home.js';
+import * as group from './group.js';
 
-const SCREENS = [home];
+const SCREENS = [home, group];
 
 /* Pages are addresses after the #. Each screen file says which it handles and draws it. */
 export async function show() {
