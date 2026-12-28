@@ -90,7 +90,7 @@ To try it locally, run `npx wrangler dev --var APP_ENV:test`.
 
 | Setting | Value |
 |---|---|
-| Name | `share-expenses` |
+| Name | `shared-expenses` |
 | Production branch | `main` |
 | Root directory | `apps/share-expenses` |
 | Build command | Leave empty |
@@ -98,6 +98,6 @@ To try it locally, run `npx wrangler dev --var APP_ENV:test`.
 | Preview command | `npx wrangler preview` |
 | Build watch paths | `apps/share-expenses/*` |
 
-Cloudflare fills in the repository's name, so change it to `share-expenses`. It must match the name in `wrangler.jsonc`.
+Cloudflare fills in the repository's name, so change it to `shared-expenses`. It must match the name in `wrangler.jsonc`.
 
 Database IDs aren't secret, so they are kept in `wrangler.jsonc`. Test links share the test database, so only put made-up names and costs in them.
