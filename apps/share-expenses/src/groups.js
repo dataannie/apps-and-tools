@@ -2,6 +2,7 @@ import { Oops } from './http.js';
 import { CURRENCIES } from '../public/money.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, owing } from './settle.js';
+import { isArchived, statusOf } from './status.js';
 import { checkWait, clientOf, needOrganiser, rightCode, signIn, wrongCode } from './auth.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -82,6 +83,7 @@ export async function lookup(db, request, { code }) {
 /* Join with a code by picking a name from the list, or by adding a new one */
 export async function join(db, request, { code, id, name }) {
 	const group = await byCode(db, request, code);
+	if (await isArchived(db, group.id)) throw new Oops(409, 'This group is archived');
 	let memberId = id;
 	if (id) {
 		const found = await db.prepare('SELECT id FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), group.id).first();
@@ -96,13 +98,15 @@ export async function join(db, request, { code, id, name }) {
 
 /* Everything the group page shows, for a member */
 export async function groupState(db, id, who) {
-	const row = await db.prepare('SELECT id, name, emoji, currency, currencies, code FROM groups WHERE id = ?').bind(id).first();
-	const { currencies: _, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
-	const members = (await db.prepare(
-		'SELECT id, name, organiser FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE',
-	).bind(id).all()).results.map(m => ({ ...m, organiser: !!m.organiser }));
-	const expenses = await listExpenses(db, id);
-	return { group, me: who, members, expenses, ...owing(expenses, await listSettled(db, id)) };
+	const row = await db.prepare('SELECT id, name, emoji, currency, currencies, code, archived FROM groups WHERE id = ?').bind(id).first();
+	const { currencies: _, archived: __, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
+	const rows = (await db.prepare(
+		'SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE',
+	).bind(id).all()).results;
+	const members = rows.map(m => ({ id: m.id, name: m.name, organiser: !!m.organiser }));
+	const expenses = await listExpenses(db, id), settled = await listSettled(db, id), owed = owing(expenses, settled);
+	const status = statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments });
+	return { group, me: who, members, status, done: rows.filter(m => m.done).map(m => m.id), expenses, ...owed };
 }
 
 /* An organiser changes which currencies members can use. One that an expense uses has to stay. */

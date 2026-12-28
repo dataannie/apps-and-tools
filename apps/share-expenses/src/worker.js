@@ -6,6 +6,7 @@ import { deleteExpense, saveExpense } from './expenses.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
+import { mustBeOpen, setArchived, setDone } from './status.js';
 import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -47,12 +48,17 @@ const INSIDE = {
 	'POST members/rename': change(body(renameMember)),
 	'POST members/organiser': change(body(setOrganiser)),
 	'POST members/remove': change(body(removeMember)),
+	'POST status/done': change(body(setDone)),
+	'POST status/archive': change(body(setArchived)),
 	'POST currencies/save': change(body(saveCurrencies)),
 	'POST expenses/save': change(body(saveExpense)),
 	'POST expenses/delete': change(body(deleteExpense)),
 	'POST payments/settle': change(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) })),
 	'POST payments/undo': change(body(undoSettled)),
 };
+
+/* An archived group can only be unarchived, and people can still rename themselves */
+const STILL_ALLOWED = ['status/archive', 'members/rename'];
 
 const has = (table, key) => Object.hasOwn(table, key) && table[key];
 
@@ -71,6 +77,7 @@ export default {
 			if (open) return await open({ db: env.DB, env, request });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
 			ctx.who = await signedIn(env.DB, request, ctx.groupId);
+			if (request.method === 'POST' && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);
 			return await route(ctx);
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);

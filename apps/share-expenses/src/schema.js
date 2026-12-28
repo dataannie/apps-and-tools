@@ -75,6 +75,11 @@ export const MIGRATIONS = [
 		`ALTER TABLE groups ADD COLUMN emoji TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE groups ADD COLUMN currencies TEXT NOT NULL DEFAULT ''`,
 	],
+	[
+		// Each member can mark that they have finished adding expenses. An organiser can archive a group, which makes it read-only.
+		`ALTER TABLE members ADD COLUMN done INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE groups ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

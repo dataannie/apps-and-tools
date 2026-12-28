@@ -14,7 +14,9 @@ export function phone(env, ip = '1.1.1.1') {
 			headers: { Origin: SITE, 'CF-Connecting-IP': ip, ...(tokens[group] && { Authorization: `Bearer ${tokens[group]}` }), ...headers },
 			body: body && JSON.stringify(body),
 		}), env);
-		return { status: res.status, ...(await res.json()) };
+		// status is the HTTP status. The group's own status is in body.status.
+		const data = await res.json();
+		return Object.defineProperty({ ...data, status: res.status }, 'body', { value: data });
 	};
 	const keep = r => {
 		if (r.token) tokens[r.id] = r.token;
