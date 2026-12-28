@@ -236,6 +236,13 @@ export const redrawRound = change((s, seed) => {
 });
 /* The index of the round everyone is looking at */
 export const current = s => Math.min(s.on ?? Infinity, s.rounds.length - 1);
+/* Where a member is in the current round, as { round, court }, or { round, rest } if they're off court. Null if they aren't playing. */
+export function spotOf(s, member) {
+	const p = s.players.find(x => !x.gone && x.member === member), round = s.rounds[current(s)];
+	if (!p || !round) return null;
+	const m = round.matches.find(x => playing(x).includes(p.id));
+	return { round: current(s) + 1, ...(m ? { court: courtName(s.courts.find(c => c.id === m.court) ?? { number: '?' }) } : { rest: p.out ? 'Sitting out' : 'Resting' }) };
+}
 /* Drawing a round resets the timer. Going back to the round before gives it its timer again, unless the new one has started,
    and going on to the latest resets it once more. */
 function turnTo(s, n) {
