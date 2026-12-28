@@ -8,6 +8,7 @@ import { TARGETS, isGame, isTarget, lineUps, sameGame } from './scores.js';
    mode     'off', 'teams' or 'similar', for even matching
    by       'levels' or 'ranking', which even matching goes by. Older sessions don't have it, and use levels.
    on       the index of the earlier round everyone is looking at. Without it, that's the latest.
+   ended    true once the host has ended the session. Its rounds stay, and scores can still change.
    held     { round, timer } the last round's timer as it was when the latest was drawn, or the latest's while back on the last
    Games, rests and pairings are always counted from the rounds, so an edit to any round counts.
    The functions below that change a session return a new one, or the same one if the change isn't allowed. */
@@ -270,10 +271,22 @@ export const clearRounds = change(s => {
 	s.rounds = [];
 	delete s.on;
 	delete s.held;
+	delete s.ended;
 	s.players = listed(s);
 	s.courts = s.courts.filter(c => !c.gone);
 	for (const p of s.players) delete p.credit;
 	s.timer = timer(s.timer.minutes);
+});
+
+/* Ending a session stops its timer, so it can't ring later */
+export const endSession = change((s, now = Date.now()) => {
+	if (s.ended) return false;
+	s.ended = true;
+	Object.assign(s.timer, { left: timeLeft(s.timer, now), ends: 0 });
+});
+export const resumeSession = change(s => {
+	if (!s.ended) return false;
+	delete s.ended;
 });
 
 /* Who is off court in a round. In the last round that includes anyone who has come since. */

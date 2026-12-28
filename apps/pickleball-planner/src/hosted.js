@@ -11,14 +11,14 @@ const LARGEST = 500000;
    as a member or as a visitor with their name. spot is where me is in the current round, for today's sessions. */
 export async function hosted(db, me) {
 	const { results } = await db.prepare(
-		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host,
+		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host, h.state ->> '$.ended' AS ended,
 			EXISTS (SELECT 1 FROM json_each(h.state, '$.players') p
 				WHERE (p.value ->> '$.member' = ?1 OR (p.value ->> '$.member' IS NULL AND lower(p.value ->> '$.name') = lower(?2)))
 				AND instr(h.state -> '$.rounds', '"' || (p.value ->> '$.id') || '"')) AS played,
 			CASE WHEN substr(h.starts_at, 1, 10) = ?3 THEN h.state END AS state
 		FROM hosted h JOIN members m ON m.id = h.host_id ORDER BY h.starts_at`,
 	).bind(me.id, me.name, today()).all();
-	return results.map(({ state, ...h }) => ({ ...h, spot: state ? spotOf(JSON.parse(state), me.id) : null }));
+	return results.map(({ state, ended, ...h }) => ({ ...h, ended: !!ended, spot: state ? spotOf(JSON.parse(state), me.id) : null }));
 }
 
 const phone = device => {
@@ -45,8 +45,8 @@ const find = async (db, id) => {
 };
 
 /* What everyone but the host gets: every round and which one the host has on, without skill levels or ranks */
-function viewed({ players, courts, rounds, firstNames, timer, target, winBy, on }) {
-	return { players: players.map(({ level, rank, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy, on };
+function viewed({ players, courts, rounds, firstNames, timer, target, winBy, on, ended }) {
+	return { players: players.map(({ level, rank, credit, ...p }) => p), courts, rounds, firstNames, timer, target, winBy, on, ended };
 }
 
 /* Scores that players sent and the hosting phone doesn't have yet, oldest first */
@@ -66,7 +66,7 @@ export async function look(db, who, { id, version, device }) {
 /* Check the parts every other phone relies on */
 function check(state) {
 	const text = (v, max) => typeof v === 'string' && v.length <= max, ids = list => Array.isArray(list) && list.every(v => text(v, 12));
-	const ok = state && [state.players, state.courts, state.rounds].every(Array.isArray) && Object.hasOwn(MODES, state.mode) && Object.hasOwn(BY, state.by ?? 'levels')
+	const ok = state && [state.players, state.courts, state.rounds].every(Array.isArray) && Object.hasOwn(MODES, state.mode) && Object.hasOwn(BY, state.by ?? 'levels') && [undefined, true].includes(state.ended)
 		&& state.players.length <= 500 && state.courts.length <= 200 && state.rounds.length <= 200
 		&& state.players.every(p => text(p?.id, 12) && text(p.name, 40) && (p.level == null || LEVELS.includes(p.level)) && (p.rank == null || Number.isFinite(p.rank)))
 		&& state.courts.every(c => text(c?.id, 12) && Number.isInteger(c.number) && (c.name === undefined || text(c.name, 24)))
