@@ -89,7 +89,7 @@ let homeFilter = 'all', homeStates = [], DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeScreen() {
 	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
-	const chips = ['all', ...Object.keys(STATUS)].map(k => act('filter', k === 'all' ? 'All' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
+	const chips = ['all', ...Object.keys(STATUS)].map(k => act('filter', k === 'all' ? 'All' : k === 'ready' ? 'Ready' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
 		${chips && homeStates.length ? `<div class="chips filters" role="group" aria-label="Filter">${chips}</div>` : ''}
 		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>${!homeStates.length && DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`}</div>
@@ -137,16 +137,21 @@ const mineLine = () => {
 	return parts.map(([c, n]) => `<span class="${n > 0 ? 'pos' : 'neg'}">${n > 0 ? 'You&rsquo;re owed' : 'You owe'} <b>${money(Math.abs(n), c)}</b></span>`).join('');
 };
 const groupHead = (tab) => `<header class="hd">${backTo('#')}<button type="button" class="title" data-a="info" aria-label="${esc(S.group.name)}, members and details">${esc(S.group.name)} &rsaquo;</button><div class="right">${cog()}</div></header>
-	<p class="mine">${mineLine()}</p>`;
+`;
 
+const summary = () => {
+	const parts = net(S.me.id);
+	const rows = parts.length ? parts.map(([c, n]) => `<div class="sum-row"><span>${n > 0 ? 'You&rsquo;re owed' : 'You owe'}</span><b class="${n > 0 ? 'pos' : 'neg'}">${money(Math.abs(n), c)}</b></div>`).join('') : '<div class="sum-row"><span>You&rsquo;re even</span></div>';
+	return `<details class="sec" open><summary><span>Summary</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${rows}</div></details>`;
+};
 function balancesTab() {
-	const row = (p, i, mine) => `<div class="pay"><div class="route"><span><b>${esc(who(p.from))}</b> pay${p.from === S.me.id ? '' : 's'} <b>${esc(who(p.to, false))}</b></span><strong class="due${mine && p.from === S.me.id ? ' neg' : mine ? ' pos' : ''}">${mine ? (p.from === S.me.id ? '−' : '+') : ''}${money(p.amount, p.currency)}</strong></div>${involved(p) && !ro() ? act('paid', 'Paid', 'primary sm', i) : ''}</div>`;
+	const row = (p, i, mine) => `<div class="pay"><div class="route"><span><b>${esc(who(p.from))}</b> pay${p.from === S.me.id ? '' : 's'} <b>${esc(who(p.to, false))}</b></span><strong class="due${mine && p.from === S.me.id ? ' neg' : mine ? ' pos' : ''}">${mine ? (p.from === S.me.id ? '−' : '+') : ''}${money(p.amount, p.currency)}</strong></div>${involved(p) && !ro() ? act('paid', 'Paid', 'ghost sm', i) : ''}</div>`;
 	const all = S.payments.map((p, i) => ({ p, i, mine: p.from === S.me.id || p.to === S.me.id }));
 	const mine = all.filter(x => x.mine), others = all.filter(x => !x.mine);
 	const list = (items, title) => (items.length ? `<details class="sec" open><summary><span>${title}<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div></details>` : '');
 	const done = S.settled.length ? `<details class="more" open><summary>Paid (${S.settled.length})</summary>${S.settled.map(p => `<div class="pay done"><div class="route"><span><b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b></span><strong class="due">${money(p.amount, p.currency)}</strong></div>${(S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : ''}</div>`).join('')}</details>` : '';
 	const body = all.length ? list(mine, 'Your payments') + list(others, mine.length ? 'Others' : 'Payments') : !S.expenses.length ? '' : `<div class="settled"><span class="tick">${icon('check')}</span><b>All settled</b><span class="dim">Nobody owes anything.</span></div>`;
-	return `<section>${statusCard()}${body}${done}</section>`;
+	return `<section class="stack-lg">${statusCard()}${summary()}${body}${done}</section>`;
 }
 
 function timelineTab() {

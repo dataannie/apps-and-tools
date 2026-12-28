@@ -26,7 +26,7 @@ Anyone can create a group and share its code. People join with the code and pick
 - **Splitting.** The split is even by default. Untick people to leave them out, or tap an amount to type an exact share. The shares must add up to the total. Odd cents go to the first people in the list.
 - **Changing an expense.** Whoever added it, or an organiser, can edit or delete it from the Timeline. Everyone else can see it.
 - **Converting.** For a currency that isn't the group's, choose to convert it. Converting suggests today's rate. Tap **Counts as** to type what your card charged, or **Use rate** to go back to the suggestion.
-- **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency. The lists under Your payments and Others can be collapsed.
+- **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency. Summary, Your payments and Others can each be collapsed.
 - **Settling up.** Pay outside the app, then tap **Paid**. The people in a payment, or an organiser, can mark it paid, and tap **Undo** to bring it back. Paid payments stay in the list and count towards the balances.
 - **Timeline.** Expenses and payments by day.
 - **Done marks.** Tap **I'm done adding** when you've added all your expenses, and **Undo** to take it back. The group page shows who it is still waiting on.
