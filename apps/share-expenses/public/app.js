@@ -55,6 +55,7 @@ const NAMEKEY = 'share-expenses-name';
 const myName = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch { return ''; } };
 const saveName = n => { try { localStorage.setItem(NAMEKEY, n); } catch {} };
 
+const themePicker = () => '';
 
 
 /* ---------- state ---------- */
@@ -69,8 +70,8 @@ const involved = p => S.me.organiser || S.me.id === p.from || S.me.id === p.to;
 
 /* ---------- screens ---------- */
 const head = (left, title, right = '') => `<header class="hd">${left}<h2>${esc(title)}</h2><div class="right">${right}</div></header>`;
-
-const cog = () => '';
+const profileBtn = () => act('profile', icon('cog'), 'ib', '', 'Settings');
+const cog = () => profileBtn();
 const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label="${name === 'close' ? 'Close' : 'Back'}">${icon(name)}</a>`;
 
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived' };
@@ -403,6 +404,13 @@ const ACTIONS = {
 
 	info: () => go(`g/${gid()}/info`),
 
+	profile: async () => {
+		let n = myName() || S?.me.name || '';
+		if (!n && groups()[0]) n = await api(`g/${groups()[0].id}/state`).then(st => st.me.name, () => '');
+		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(n)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}`);
+	},
+
+
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
 	copy: async () => { try { await navigator.clipboard.writeText(`${S.group.code}`); toast('Code copied'); } catch { toast(`Code: ${S.group.code}`); } },
@@ -452,6 +460,19 @@ const FORMS = {
 	},
 	lookup: async b => { const r = await api('groups/lookup', { code: b.code }); pending = { ...r, ref: { code: b.code } }; $('#app').innerHTML = namesScreen(r); },
 	joinnew: async b => { const t = await api('groups/join', { ...pending.ref, name: b.name }); if (!myName()) saveName(b.name.trim()); remember(t.id, t.token, pending.group.name, pending.group.emoji); go(`g/${t.id}`); },
+
+	myname: async b => {
+		const name = b.name.trim();
+		if (!name) throw new Error('Add a name');
+		const states = (await Promise.all(groups().map(g => api(`g/${g.id}/state`).catch(() => null)))).filter(Boolean);
+		const clash = states.find(st => st.members.some(m => m.id !== st.me.id && m.name.toLowerCase() === name.toLowerCase()));
+		if (clash) throw new Error(`${name} is already used in ${clash.group.name}`);
+		for (const st of states) await api(`g/${st.group.id}/members/rename`, { id: st.me.id, name });
+		saveName(name);
+		sheet();
+		S = null;
+		show();
+	},
 
 	addmember: async b => { S = await api(`g/${gid()}/members/add`, { name: b.name }); show(); },
 	rename: async (b, form) => { S = await api(`g/${gid()}/members/rename`, { id: form.dataset.id, name: b.name }); sheet(); show(); },
