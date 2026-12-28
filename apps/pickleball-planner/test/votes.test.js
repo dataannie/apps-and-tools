@@ -51,6 +51,13 @@ test('changing a time clears that time only', async () => {
 	assert.equal((await say(sam, b, 'yes')).error, 'That time is no longer open for votes');
 });
 
+test('locking in without a limit puts every yes voter In', async () => {
+	const { jo, times: [a], people: [sam, kat], plan } = await vote();
+	for (const p of [sam, kat]) await say(p, a, 'yes');
+	const [s] = (await jo.post('sessions/save', { ...plan, time: a.id, limit: '' })).sessions;
+	assert.deepEqual([s.players.length, s.pending.length, s.limit], [2, 0, null]);
+});
+
 test('locking in puts yes voters In by voting order, up to the limit', async () => {
 	const { env, jo, plan, people: [sam, kat, lee], times: [a, b] } = await vote();
 	for (const p of [kat, lee, sam]) await say(p, a, 'yes');

@@ -2,7 +2,7 @@ import { Oops } from './http.js';
 import { addMember } from './group.js';
 import { isPast, today } from '../public/dates.js';
 
-const SPOT = "(SELECT COUNT(*) FROM rsvps WHERE session_id = s.id AND status = 'in') < s.player_limit";
+const SPOT = "(SELECT COUNT(*) FROM rsvps WHERE session_id = s.id AND status = 'in') < COALESCE(s.player_limit, 1e9)";
 const WAITING = "EXISTS (SELECT 1 FROM rsvps WHERE session_id = s.id AND status = 'pending')";
 // Dropped out late, and still owes a share
 const OWES = "status <> 'in' AND late = 1 AND released = ''";
@@ -14,7 +14,7 @@ const called = p => (p.guest ? `${p.name}'s guest` : p.name);
 
 /* A session whose players can still change. Organisers can also correct one that has been played. */
 async function openSession(db, id, organiser) {
-	const s = await db.prepare(`SELECT id, starts_at AS start, hours, rsvp_by AS "by", finalised FROM sessions WHERE id = ? AND status = 'on'`).bind(String(id)).first();
+	const s = await db.prepare(`SELECT id, starts_at AS start, hours, rsvp_by AS "by", finalised, rate_cents FROM sessions WHERE id = ? AND status = 'on'`).bind(String(id)).first();
 	if (!s) throw new Oops(404, 'That session is no longer listed');
 	if (s.finalised) throw new Oops(409, 'The cost has been finalised');
 	if (!organiser && isPast(s)) throw new Oops(409, 'That session has finished');
@@ -33,12 +33,12 @@ const fillSpot = (db, session, joining, ...values) => db.prepare(
 	AND EXISTS (SELECT 1 FROM sessions s WHERE s.id = ?1 AND ${joining})`,
 ).bind(session, ...values);
 
-/* Take a spot if there is one and nobody is waiting, or go to Pending. Returns the status, or '' if nothing changed.
+/* Take a spot if there is one and nobody is waiting, or go to Pending. Without a player limit, everyone goes In. Returns the status, or '' if nothing changed.
    The limit is checked in the same write, so two people can't both take the last spot. A member who was out
    joins the end of the order, and one who is already signed up keeps their place.
    A late dropout takes back their own spot. They still owe while they are pending. */
 async function enter(db, session, member) {
-	const id = crypto.randomUUID(), free = `${SPOT} AND NOT ${WAITING}`, allowed = `NOT ${SIGNED_UP}`;
+	const id = crypto.randomUUID(), free = `${SPOT} AND (s.player_limit IS NULL OR NOT ${WAITING})`, allowed = `NOT ${SIGNED_UP}`;
 	const own = 'session_id = s.id AND member_id = ?2 AND guest = 0';
 	const before = column => `(SELECT ${column} FROM rsvps WHERE ${own})`;
 	const [, { meta }] = await db.batch([
@@ -53,12 +53,13 @@ async function enter(db, session, member) {
 	return meta.changes ? (await db.prepare('SELECT status FROM rsvps WHERE id = ?').bind(id).first()).status : '';
 }
 
-/* Take players out. Someone who was In is late once the RSVP date, if there is one, has passed. Returns how many people left. */
+/* Take players out. Someone who was In is late once the RSVP date, if there is one, has passed. Nobody is late without a cost,
+   so adding one later doesn't charge people who weren't warned. Returns how many people left. */
 async function leave(db, session, which, value) {
 	const { meta } = await db.prepare(
 		`UPDATE rsvps SET late = CASE status WHEN 'in' THEN ?1 ELSE late END, released = CASE status WHEN 'in' THEN '' ELSE released END, status = 'out'
 		WHERE session_id = ?2 AND ${which} = ?3 AND status <> 'out'`,
-	).bind(session.by && today() > session.by ? 1 : 0, session.id, value).run();
+	).bind(session.rate_cents !== null && session.by && today() > session.by ? 1 : 0, session.id, value).run();
 	return meta.changes;
 }
 const withGuests = n => (n > 2 ? ' with their guests' : n > 1 ? ' with their guest' : '');

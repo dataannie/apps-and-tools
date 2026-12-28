@@ -4,7 +4,7 @@ import { closed } from '../public/costs.js';
 const OWES = "(status = 'in' OR (late = 1 AND released = ''))";
 
 const find = async (db, id) => {
-	const s = await db.prepare("SELECT id, status, starts_at AS start, hours, rsvp_by AS \"by\", finalised FROM sessions WHERE id = ? AND status <> 'vote'").bind(String(id)).first();
+	const s = await db.prepare("SELECT id, status, starts_at AS start, hours, rsvp_by AS \"by\", finalised, rate_cents FROM sessions WHERE id = ? AND status <> 'vote'").bind(String(id)).first();
 	if (!s) throw new Oops(404, 'That session is no longer listed');
 	return s;
 };
@@ -14,8 +14,9 @@ export async function finalise(db, who, { session, finalised }) {
 	const s = await find(db, session), on = finalised ? 1 : 0;
 	if (s.finalised === on) return;
 	if (on && (s.status !== 'on' || !closed(s))) throw new Oops(409, s.by ? 'Finalise after RSVPs close' : 'Finalise after the session');
+	if (on && s.rate_cents === null) throw new Oops(409, 'This session has no cost');
 	const [{ meta }] = await db.batch([
-		db.prepare(`UPDATE sessions SET finalised = ?1 WHERE id = ?2 AND (?1 = 0 OR EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?2 AND ${OWES}))`).bind(on, s.id),
+		db.prepare(`UPDATE sessions SET finalised = ?1 WHERE id = ?2 AND (?1 = 0 OR rate_cents IS NOT NULL AND EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?2 AND ${OWES}))`).bind(on, s.id),
 		db.prepare('INSERT INTO changes (session_id, description) SELECT id, ? FROM sessions WHERE id = ? AND finalised = ?')
 			.bind(`${who.me.name} ${on ? 'finalised' : 'reopened'} the cost`, s.id, on),
 	]);

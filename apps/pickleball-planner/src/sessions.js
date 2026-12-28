@@ -1,9 +1,9 @@
 import { Oops, number } from './http.js';
 import { log } from './players.js';
-import { known } from './venues.js';
+import { blank, known } from './venues.js';
 import { isDate, isTime, oldest, today } from '../public/dates.js';
 
-/* Every session, soonest first. Prices are in dollars here and in cents in the database.
+/* Every session, soonest first. Prices are in dollars here and in cents in the database. No player limit is null, and so is no cost.
    Only organisers get the latest changes to each one. */
 export async function sessions(db, organiser) {
 	const { results } = await db.prepare(
@@ -17,7 +17,7 @@ export async function sessions(db, organiser) {
 		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes) WHERE age <= 5 ORDER BY age`,
 	).all() : {};
 	return results.map(s => ({
-		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents / 100,
+		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents === null ? null : s.rate_cents / 100, perPlayer: !!s.per_player,
 		notice: s.notice_hours, by: s.rsvp_by ?? '', finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
 		players: list(s, r => r.status === 'in'), pending: list(s, r => r.status === 'pending'),
 		out: list(s, r => r.status === 'out' && !r.late && !r.guest),
@@ -36,7 +36,7 @@ const whole = (value, max) => {
 /* Create a session, or change the one with this id. Returns its id. Whoever creates a session is In.
    With time, the id is a vote's and this locks in that time. The price and notice are kept with the session, so later changes to the venue don't affect it. */
 export async function saveSession(db, who, body) {
-	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = whole(body.limit, 200), rate = number(body.rate, 1000);
+	const { start } = body, by = body.by || null, courts = whole(body.courts, 20), hours = number(body.hours, 12), limit = blank(body.limit) ? null : whole(body.limit, 200), rate = blank(body.rate) ? null : number(body.rate, 1000);
 	const status = body.time ? 'vote' : 'on';
 	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND status = ?').bind(String(body.id), status).first() : null;
 	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
@@ -47,17 +47,19 @@ export async function saveSession(db, who, body) {
 	if (!venue) throw new Oops(400, 'Choose a venue');
 	if (courts === null) throw new Oops(400, 'Courts must be 1 to 20');
 	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be 2 to 12');
-	if (limit === null) throw new Oops(400, 'The limit must be 1 to 200');
-	if (rate === null) throw new Oops(400, 'Add the price per court hour, up to $1000');
+	if (limit === null && !blank(body.limit)) throw new Oops(400, 'The limit must be 1 to 200');
+	if (rate === null && !blank(body.rate)) throw new Oops(400, 'The cost must be $0 to $1000');
 	if (by && (!isDate(by) || (by !== old?.rsvp_by && by < today()))) throw new Oops(400, 'Pick a future RSVP by date');
 	if (by && by > start.slice(0, 10)) throw new Oops(400, "The RSVP date can't be after the session");
 
 	const id = old?.id ?? crypto.randomUUID(), notice = !body.time && venue.id === old?.venue_id ? old.notice_hours : known(venue.notice_hours);
-	const details = [venue.id, start, hours, courts, limit, Math.round(rate * 100), notice, by, id];
+	// A page opened before there was a price per player doesn't send this
+	const perPlayer = body.perPlayer ?? old?.per_player;
+	const details = [venue.id, start, hours, courts, limit, rate === null ? null : Math.round(rate * 100), rate !== null && perPlayer ? 1 : 0, notice, by, id];
 	if (!old) {
 		await db.batch([
-			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, notice_hours, rsvp_by, id, status)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'on')`).bind(...details),
+			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, per_player, notice_hours, rsvp_by, id, status)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'on')`).bind(...details),
 			db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(id, `${who.me.name} created the session`),
 			db.prepare("INSERT INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'in')").bind(crypto.randomUUID(), id, who.me.id),
 		]);
@@ -73,7 +75,7 @@ export async function saveSession(db, who, body) {
 		...letOff.map(player => db.prepare(`UPDATE rsvps SET released = 'court' WHERE id = ? AND session_id IN (SELECT id FROM sessions WHERE ${OPEN})
 			AND status <> 'in' AND late = 1 AND released = ''`).bind(player, id)),
 		...(body.time ? [playersFromVotes(db, String(body.time), limit, id, OPEN)] : []),
-		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
+		db.prepare(`UPDATE sessions SET venue_id = ?, starts_at = ?, hours = ?, courts = ?, player_limit = ?, rate_cents = ?, per_player = ?, notice_hours = ?, rsvp_by = ?, status = 'on'
 			WHERE ${OPEN}`).bind(...details),
 		db.prepare('UPDATE hosted SET starts_at = (SELECT starts_at FROM sessions WHERE id = ?1) WHERE session_id = ?1').bind(id),
 		db.prepare("DELETE FROM time_options WHERE session_id IN (SELECT id FROM sessions WHERE id = ? AND status = 'on')").bind(id),
@@ -82,10 +84,10 @@ export async function saveSession(db, who, body) {
 	return id;
 }
 
-/* Yes voters are In by the order they voted, up to the limit. The rest are Pending. */
+/* Yes voters are In by the order they voted, up to the limit if there is one. The rest are Pending. */
 const playersFromVotes = (db, time, limit, id, OPEN) => db.prepare(
 	`INSERT INTO rsvps (id, session_id, member_id, status)
-	SELECT lower(hex(randomblob(16))), (SELECT id FROM sessions WHERE ${OPEN}), member_id, CASE WHEN place <= ? THEN 'in' ELSE 'pending' END
+	SELECT lower(hex(randomblob(16))), (SELECT id FROM sessions WHERE ${OPEN}), member_id, CASE WHEN place <= COALESCE(?, 1e9) THEN 'in' ELSE 'pending' END
 	FROM (SELECT v.member_id, ROW_NUMBER() OVER (ORDER BY v.seq) AS place FROM votes v JOIN members m ON m.id = v.member_id AND m.removed = 0
 		WHERE v.option_id = ? AND v.answer = 'yes') WHERE EXISTS (SELECT 1 FROM sessions WHERE ${OPEN}) ORDER BY place`,
 ).bind(id, limit, time, id);
@@ -94,7 +96,7 @@ const playersFromVotes = (db, time, limit, id, OPEN) => db.prepare(
 export async function cancelSession(db, who, { session, reason, split }) {
 	const id = String(session), why = typeof reason === 'string' ? reason.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
 	const { meta } = await db.prepare(`UPDATE sessions SET status = 'cancelled', cancel_reason = ?1,
-		finalised = ?2 AND EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?3 AND (status = 'in' OR (late = 1 AND released = '')))
+		finalised = ?2 AND rate_cents IS NOT NULL AND EXISTS (SELECT 1 FROM rsvps WHERE session_id = ?3 AND (status = 'in' OR (late = 1 AND released = '')))
 		WHERE id = ?3 AND status = 'on' AND finalised = 0`).bind(why, split ? 1 : 0, id).run();
 	if (!meta.changes) throw new Oops(409, "That session can't be cancelled now");
 	await log(db, id, `${who.me.name} cancelled the session`);

@@ -29,7 +29,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 
 1. **Propose.** An organiser offers one or more times, or skips voting when the time is already settled.
 2. **Vote.** Players answer Yes or No for each time.
-3. **Lock in.** The organiser picks a time and sets the venue, courts, length, player limit, cost and RSVP-by date. Yes voters become In, in the order they voted, up to the limit.
+3. **Lock in.** The organiser picks a time and sets the venue, courts, length and RSVP-by date, and can set a player limit and cost. Yes voters become In, in the order they voted, up to the limit if there is one.
 4. **RSVP.** Everyone else answers In or Out. Tapping the chosen answer again clears it and frees the spot. Anyone over the limit goes to Pending.
 5. **Adjust.** The organiser adds a court, extends the hours, raises the limit, approves pending players or cancels a court.
 6. **Play.** An organiser can host the session, which draws the rounds and shows everyone their court.
@@ -46,7 +46,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - Tapping a number opens the phone's number pad with the old value selected. This covers courts, hours, player limit and price.
 - Dates and times read "Mon 28 Dec, 6:30pm-8:30pm". Minutes and am or pm always show.
 - The organiser who creates a session is In by default and can change to Out. A session locked in from a vote uses the votes instead.
-- The price per court hour fills in from the venue and can be changed for one session. Later changes to the venue's price or notice do not affect sessions already created.
+- The cost is optional. It can be a price per court hour or per player. The price per court hour fills in from the venue and can be changed for one session. Later changes to the venue's price or notice do not affect sessions already created.
 
 ### Editing a session
 
@@ -86,7 +86,7 @@ RSVPs close at the end of the day before the last full weekday to call the venue
 
 ### Player limit and pending
 
-- Each session has its own player limit, which the organiser can set to any number and change at any time. The app suggests 6 per court and updates that as courts change. A limit typed by hand, such as 8 players on 1 court, is kept.
+- Each session has its own player limit, which the organiser can set to any number, change at any time or leave blank. Without one, everyone who joins is In. The app suggests 6 per court and updates that as courts change. A limit typed by hand, such as 8 players on 1 court, is kept.
 - Session length starts at 2 hours, which is also the minimum.
 - Raising the limit moves nobody automatically. The app suggests pending players in the order they joined, and the organiser approves them.
 - When a confirmed player drops out, the app suggests the first pending player. The organiser can approve them or choose someone else.
@@ -111,11 +111,13 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 
 ### Splitting the cost
 
-- Share = total court cost ÷ number of people who owe, rounded up to the next 5 cents.
+- With a price per court hour, share = total court cost ÷ number of people who owe, rounded up to the next 5 cents.
+- With a price per player, everyone who owes pays that price, however many play. It isn't rounded.
+- Without a cost, the session shows no price, charges or payments, and nobody is late if they drop out.
 - A host pays for any guests in an older session.
 - Example: 2 courts × 2 hours × $25 an hour = $100. Split between 12 players, that is $8.35 each.
-- Waiving a charge spreads that share across everyone else. The organiser sees the new amount straight away and can undo it.
-- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". After that it shows the real split as an estimate until the organiser finalises it.
+- Waiving a share of the court cost spreads it across everyone else. The organiser sees the new amount straight away and can undo it.
+- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". Without a player limit, it only shows "each now". After that it shows the real split as an estimate until the organiser finalises it.
 
 ### Hosting
 
@@ -199,10 +201,11 @@ The app is designed for phones first, with the main action on each screen reacha
 - Two fonts: Bebas Neue for page titles, a player's own court and full screen headings, and Inter for everything else.
 - The "Are you playing?" box is soft apricot (#FFDDC2) with a deeper apricot outline (#C9783A) until the player answers. In and Out look the same until one is chosen.
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
-- Four text sizes: page titles (36px), the round, timer and court numbers (24px), normal text (18px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (16px). The clock picker's digits and am/pm buttons, the card with your own court and full screen have their own sizes, and nothing is smaller than 16px.
+- Four text sizes: page titles (36px), the round, timer, court numbers and a page's venue name (24px), normal text (18px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (16px). The clock picker's digits and am/pm buttons, the card with your own court and full screen have their own sizes, and nothing is smaller than 16px.
 - Text grows with the text size set on the phone, up to double. Rows wrap to make room, and wide tables scroll sideways. Page titles, the bottom menu, the calendar and full screen buttons grow less.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
+- The location on a session or vote is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
 - A row of options, such as even matching, has buttons of equal width that fill the row.
 - Buttons are at least 44px tall, with 8px between them. No tap area is smaller than 24px.

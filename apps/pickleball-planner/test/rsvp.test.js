@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { phone } from './phone.js';
+import { join, phone } from './phone.js';
 import { day, session } from './session.js';
 
 const letters = n => [...'ABCDEFGHIJKLM'].slice(0, n);
@@ -99,4 +99,20 @@ test('only organisers approve, and only the group can answer', async () => {
 	assert.equal((await say(a, 'out')).error, 'The cost has been finalised');
 	await env.DB.prepare('UPDATE sessions SET finalised = 0, starts_at = ?').bind(day(-1) + 'T09:00').run();
 	assert.equal((await say(a, 'out')).error, 'That session has finished');
+});
+
+test('without a limit, everyone who joins is In', async () => {
+	const { env, id, jo, plan, members, say, now, resize } = await session('', ['Sam', 'Kat', 'Lee']), [sam, kat, lee] = members;
+	for (const p of members) await say(p, 'in');
+	assert.deepEqual([(await now()).in, (await now()).s.limit], [['Sam', 'Kat', 'Lee'], null]);
+	await resize(3);
+	const priya = await join(env, 'Priya');
+	await say(priya, 'in');
+	assert.deepEqual((await now()).pending, ['Priya']);
+	await resize('');
+	await say(await join(env, 'Ash'), 'in');
+	const { s } = await now();
+	assert.deepEqual([s.players.length, s.pending.length], [4, 1]);
+	await jo.post('players/approve', { rsvp: s.pending[0].rsvp });
+	assert.deepEqual((await now()).in, ['Sam', 'Kat', 'Lee', 'Ash', 'Priya']);
 });

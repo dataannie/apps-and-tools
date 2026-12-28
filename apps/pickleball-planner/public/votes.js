@@ -1,7 +1,7 @@
 import { $, btn, esc, pill } from './ui.js';
 import { app, organiser, send } from './state.js';
 import { heading, shareButtons } from './share.js';
-import { mapLink } from './venues.js';
+import { locationCard } from './venues.js';
 import { openForm } from './form.js';
 import { showDay, showTime } from './dates.js';
 import { lockIn, openVote } from './session-form.js';
@@ -24,7 +24,7 @@ function row(t) {
 		${open ? `<li class="who"><span>${esc(t.yes.join(', ')) || 'Nobody yet'}</span></li>` : ''}`;
 }
 
-export const votePage = v => `<div>${heading('Which times suit?', organiser() ? btn('voteEdit', 'Edit', 'link') : '')}<p>${v.venue ? `${esc(v.venue.name)}<br>${mapLink(v.venue)}` : 'Venue not decided'}</p></div>
+export const votePage = v => `<div>${heading('Which times suit?', organiser() ? btn('voteEdit', 'Edit', 'link') : '')}${v.venue ? locationCard(v.venue) : '<p>Venue not decided</p>'}</div>
 	${shareButtons(['vote'])}
 	<div class="card"><h2>Times</h2><ul class="times tall">${v.times.map(row).join('')}</ul></div>
 	${organiser() ? btn('voteLock', 'Lock in a time', 'go') + btn('cancelForm', 'Cancel vote', 'hot') : ''}`;

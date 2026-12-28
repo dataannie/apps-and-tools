@@ -3,7 +3,7 @@ import { Oops, number } from './http.js';
 /* The cancellation notice can be unknown. That is -1 in the venues table, null everywhere else, and blank in a form. */
 const UNKNOWN = -1;
 export const known = hours => (hours === UNKNOWN ? null : hours);
-const blank = value => value === null || (typeof value === 'string' && !value.trim());
+export const blank = value => value === null || (typeof value === 'string' && !value.trim());
 
 /* Saved venues. Prices are in dollars here and in cents in the database. */
 export async function venues(db) {
