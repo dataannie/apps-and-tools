@@ -52,6 +52,10 @@ export const MIGRATIONS = [
 			PRIMARY KEY (expense_id, member_id)
 		)`,
 	],
+	[
+		// The home amount divided by the amount, for expenses that were converted
+		`ALTER TABLE expenses ADD COLUMN rate REAL`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

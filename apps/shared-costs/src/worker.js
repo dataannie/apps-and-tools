@@ -3,6 +3,7 @@ import { Oops, json, readBody } from './http.js';
 import { signedIn } from './auth.js';
 import { createGroup, groupState, join, lookup } from './groups.js';
 import { deleteExpense, saveExpense } from './expenses.js';
+import { rate } from './rates.js';
 import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -35,6 +36,10 @@ const body = run => ctx => ctx.read().then(b => run(ctx.db, ctx.groupId, ctx.who
 
 /* Routes inside a group, at /api/g/<group id>/<name> */
 const INSIDE = {
+	'GET rate': async ({ request }) => {
+		const q = new URL(request.url).searchParams;
+		return json(await rate(q.get('from'), q.get('to')));
+	},
 	'GET state': async ({ db, groupId, who }) => json(await groupState(db, groupId, who)),
 	'POST members/add': change(body(addMember)),
 	'POST members/rename': change(body(renameMember)),

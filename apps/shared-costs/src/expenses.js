@@ -1,18 +1,29 @@
 import { Oops } from './http.js';
 import { CATEGORIES } from '../public/categories.js';
 import { shares } from './split.js';
+import { CURRENCIES, digits } from '../public/money.js';
 
 const MAX = 1e12;
 
 /* Every expense in the group, newest first, with who shares it */
 export async function listExpenses(db, groupId) {
 	const rows = (await db.prepare(
-		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
+		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount, rate FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
 	).bind(groupId).all()).results;
 	const all = (await db.prepare(
 		'SELECT s.expense_id AS expense, s.member_id AS member, s.amount FROM shares s JOIN expenses e ON e.id = s.expense_id WHERE e.group_id = ? ORDER BY s.rowid',
 	).bind(groupId).all()).results;
 	return rows.map(e => ({ ...e, shares: all.filter(s => s.expense === e.id).map(({ member, amount }) => ({ member, amount })) }));
+}
+
+/* What currency an expense is in and what the balances count it as. A foreign expense is either kept in its own
+   currency or converted, with the home amount typed or suggested by the phone. */
+function money(home, { amount, currency = home, convert, homeAmount }) {
+	if (!CURRENCIES.includes(currency)) throw new Oops(400, 'Pick a currency');
+	if (currency === home) return { currency, bucket: home, bucketAmount: amount, rate: null };
+	if (!convert) return { currency, bucket: currency, bucketAmount: amount, rate: null };
+	if (!Number.isSafeInteger(homeAmount) || homeAmount < 1 || homeAmount > MAX) throw new Oops(400, `Enter the amount in ${home}`);
+	return { currency, bucket: home, bucketAmount: homeAmount, rate: homeAmount / 10 ** digits(home) / (amount / 10 ** digits(currency)) };
 }
 
 const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00:00Z').toISOString().startsWith(d);
@@ -28,8 +39,8 @@ export async function saveExpense(db, groupId, who, body) {
 	if (!validDate(body.date)) throw new Oops(400, 'Pick a date');
 	if (!Number.isSafeInteger(body.amount) || body.amount < 1 || body.amount > MAX) throw new Oops(400, 'Enter an amount');
 	if (!members.includes(body.paidBy)) throw new Oops(400, 'Pick who paid');
-	const split = shares(body.amount, body.split, members);
-	const currency = group.currency;
+	const { currency, bucket, bucketAmount, rate } = money(group.currency, body);
+	const split = shares(bucketAmount, body.split, members);
 	let id = body.id;
 	if (id) {
 		const old = await db.prepare('SELECT created_by FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
@@ -37,12 +48,12 @@ export async function saveExpense(db, groupId, who, body) {
 		if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can change it');
 	}
 	const make = id ? [
-		db.prepare('UPDATE expenses SET title = ?, category = ?, date = ?, paid_by = ?, amount = ?, currency = ?, bucket = ?, bucket_amount = ? WHERE id = ?')
-			.bind(title, body.category, body.date, body.paidBy, body.amount, currency, currency, body.amount, id),
+		db.prepare('UPDATE expenses SET title = ?, category = ?, date = ?, paid_by = ?, amount = ?, currency = ?, bucket = ?, bucket_amount = ?, rate = ? WHERE id = ?')
+			.bind(title, body.category, body.date, body.paidBy, body.amount, currency, bucket, bucketAmount, rate, id),
 		db.prepare('DELETE FROM shares WHERE expense_id = ?').bind(id),
 	] : [
-		db.prepare('INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind((id = crypto.randomUUID()), groupId, title, body.category, body.date, body.paidBy, who.id, body.amount, currency, currency, body.amount, Date.now()),
+		db.prepare('INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, rate, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+			.bind((id = crypto.randomUUID()), groupId, title, body.category, body.date, body.paidBy, who.id, body.amount, currency, bucket, bucketAmount, rate, Date.now()),
 	];
 	await db.batch([...make, ...split.map(s => db.prepare('INSERT INTO shares (expense_id, member_id, amount) VALUES (?, ?, ?)').bind(id, s.member, s.amount))]);
 	return id;
