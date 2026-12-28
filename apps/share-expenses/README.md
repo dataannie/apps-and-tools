@@ -24,6 +24,7 @@ Anyone can create a group and share its code. People join with the code and pick
 - **Your groups.** The home page lists the groups you've joined on this phone. Leaving a group only removes it from the phone.
 - **Adding an expense.** Tap **+** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
 - **Splitting.** The split is even by default. Untick people to leave them out, or tap an amount to type an exact share. The shares must add up to the total. Odd cents go to the first people in the list.
+- **Reset.** Once the split has been changed, Reset puts everyone back in with an equal share.
 - **Changing an expense.** Whoever added it, or an organiser, can edit or delete it from the Timeline. Everyone else can see it.
 - **Converting.** For a currency that isn't the group's, choose to convert it. Converting suggests today's rate. Tap **Counts as** to type what your card charged, or **Use rate** to go back to the suggestion.
 - **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency. Summary, Your payments and Others can each be collapsed.
