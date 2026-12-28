@@ -105,7 +105,7 @@ const namesScreen = r => `<main class="screen">${head(backTo(pending?.ref?.group
 function bar(tab) {
 	const g = gid();
 	return `<nav class="bar" aria-label="Group"><a href="#g/${g}"${tab === 'balances' ? ' aria-current="page"' : ''}>Balances</a>
-		${'<span></span>'}
+		${ro() ? '<span></span>' : `<a class="add" href="#g/${g}/add/1" aria-label="Add expense">${icon('plus')}</a>`}
 		<a href="#g/${g}/timeline"${tab === 'timeline' ? ' aria-current="page"' : ''}>Timeline</a></nav>`;
 }
 const ro = () => S.status === 'archived';
@@ -159,6 +159,110 @@ function infoScreen() {
 }
 
 
+/* ---------- add / edit expense (three steps, same header and heading position each time) ---------- */
+const foreign = () => f.currency !== home();
+const converting = () => foreign() && f.convert;
+const avail = () => [...new Set([...S.group.currencies, f.currency])];
+const amt = () => toMinor(Number(f.amount || 0), f.currency);
+const bcur = () => (converting() ? home() : f.currency);
+const total = () => (converting() ? toMinor(Number(f.home || 0), home()) : amt());
+const fresh = () => ({ amount: '', currency: S.group.currency, convert: false, home: '', homeEdited: false, active: 'orig', rate: null, title: '', category: 'Food', date: today(), paidBy: S.me.id, picked: new Set(S.members.map(m => m.id)), fixed: {} });
+function fromExpense(e) {
+	const ids = e.shares.map(s => s.member), ev = splitEven(e.bucketAmount, ids);
+	const even = ev.every(x => e.shares.find(y => y.member === x.member)?.amount === x.amount), conv = e.currency !== e.bucket;
+	return {
+		id: e.id, amount: String(toMajor(e.amount, e.currency)), currency: e.currency, convert: conv, home: conv ? String(toMajor(e.bucketAmount, home())) : '', homeEdited: conv, active: 'orig', rate: e.rate,
+		title: e.title, category: e.category, date: e.date, paidBy: e.paidBy, picked: new Set(ids),
+		fixed: even ? {} : Object.fromEntries(e.shares.map(x => [x.member, String(toMajor(x.amount, e.bucket))])),
+	};
+}
+const suggest = () => {
+	if (!converting() || f.homeEdited || !f.rate) return;
+	f.home = f.amount ? String(toMajor(toMinor(Number(f.amount) * f.rate, home()), home())) : '';
+};
+async function getRate() {
+	const mine = f, from = f.currency;
+	f.rate = undefined;
+	try {
+		const r = await api(`g/${gid()}/rate?from=${from}&to=${home()}`);
+		if (f === mine && f.currency === from) f.rate = r.rate;
+	} catch {
+		if (f === mine && f.currency === from) { f.rate = null; if (f.convert) { f.active = 'home'; entryHome = ''; fresh1 = false; } }
+	}
+	if (f !== mine || f.currency !== from) return;
+	suggest();
+	paint1();
+}
+
+const steps = n => `<div class="steps" aria-hidden="true">${[1, 2, 3].map(i => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</div>`;
+const stepHead = (n, title, action) => `${head(n === 1 ? backTo(`#g/${gid()}`, 'close') : backTo(`#g/${gid()}/add/${n - 1}`), f.id ? 'Edit expense' : '', action)}${steps(n)}<h1 class="q">${title}</h1>`;
+
+const symText = (cur, text) => symbol(cur) + (symbol(cur).length > 1 ? ' ' : '') + (text || '0').replace('-', '−');
+const settleOf = e => evaluate(e.replace(/[+\-−×÷]$/, ''));
+const activeHome = () => converting() && f.active === 'home';
+/* Typing: the first digit replaces a number that was filled in for you */
+const typeInto = (text, k, places, fresh) => (fresh && /[\d.]/.test(k) ? press('', k, places) : press(text, k, places));
+
+const KEYS = ['7', '8', '9', '÷', '×', '4', '5', '6', '−', '+', '1', '2', '3', 'back', '.', '0'];
+const keysHtml = (a, goA, goLabel, goId) => `<div class="keys">${KEYS.map(k => `<button type="button" data-a="${a}" data-i="${k}" class="${'+−×÷'.includes(k) ? 'op' : ''}${k === 'back' ? ' k-back' : ''}${k === '0' ? ' k-zero' : ''}"${k === 'back' ? ' aria-label="Delete"' : ''}>${k === 'back' ? icon('del') : k}</button>`).join('')}<button type="button" class="go" data-a="${goA}" aria-label="${goLabel}" id="${goId}">${icon('arrow')}</button></div>`;
+
+const convRow = () => {
+	if (!foreign()) return '';
+	const sw = `<label class="switch"><input type="checkbox" data-on="convert"${f.convert ? ' checked' : ''}><i></i><span>Convert to ${home()}</span></label>`;
+	if (!f.convert) return `<div class="conv">${sw}</div>`;
+	if (f.rate === undefined) return `<div class="conv">${sw}</div>`;
+	const a = Number(f.amount), h = Number(f.home), eff = f.homeEdited && a > 0 && h > 0 ? h / a : f.rate;
+	return `<div class="conv">${sw}${f.homeEdited && f.rate ? act('userate', 'Use rate', 'ghost sm') : ''}${eff ? `<small class="dim">1 ${f.currency} = ${Number(eff.toPrecision(4))} ${home()}${f.homeEdited ? ' (edited)' : ''}</small>` : ''}</div>`;
+};
+function step1() {
+	return `<main class="screen flow">${stepHead(1, 'How much?', `<button type="button" class="primary sm" data-a="next1" id="n1">Next</button>`)}
+		<div id="amts"></div><p class="dim preview" id="preview"></p>
+		<div id="ctl"></div>
+		${keysHtml('key', 'next1', 'Next', 'go')}</main>`;
+}
+const rowBtn = (id, label, text, on) => `<button type="button" class="amtrow${on ? ' on' : ''}" data-a="focus" data-i="${id}" aria-pressed="${on}"><span class="al">${label}</span><span class="av">${text}</span></button>`;
+function paint1() {
+	if (!$('#amts')) return;
+	const cur = f.currency, hc = home(), v = evaluate(entry);
+	f.amount = v ? String(toMajor(toMinor(v, cur), cur)) : '';
+	if (activeHome()) { const hv = evaluate(entryHome); f.home = hv ? String(toMajor(toMinor(hv, hc), hc)) : ''; }
+	else suggest();
+	if (converting()) {
+		const hText = activeHome() ? symText(hc, entryHome) : f.home ? money(toMinor(Number(f.home), hc), hc) : '—';
+		$('#amts').innerHTML = rowBtn('orig', 'Spent', symText(cur, entry), !activeHome()) + rowBtn('home', 'Counts as', hText, activeHome());
+	} else $('#amts').innerHTML = `<p class="amount">${esc(symText(cur, entry))}</p>`;
+	const pv = activeHome() ? null : v;
+	$('#preview').textContent = pv !== null && /[+\-×÷]/.test(entry) ? `= ${money(toMinor(pv, cur), cur)}` : '';
+	$('#ctl').innerHTML = `${avail().length > 1 ? `<div class="chips nowrap" role="group" aria-label="Currency">${avail().map(c => `<button type="button" data-a="cur" data-i="${c}" class="chip${c === cur ? ' on' : ''}">${c}</button>`).join('')}</div>` : ''}${convRow()}`;
+	const ready = settleOf(entry) > 0 && (!converting() || (activeHome() ? settleOf(entryHome) : Number(f.home)) > 0);
+	$('#n1').disabled = $('#go').disabled = !ready;
+}
+
+function step2() {
+	return `<main class="screen flow">${stepHead(2, 'What was it?', `<button type="button" class="primary sm" data-a="next2">Next</button>`)}
+		<form data-form="next2" class="plain"><input class="what" name="title" data-on="title" maxlength="40" value="${esc(f.title)}" placeholder="Dinner" autocomplete="off" aria-label="What was it?" enterkeyhint="next"></form>
+		<div class="chips" role="group" aria-label="Category">${CATEGORIES.map(c => act('cat', c, `chip${c === f.category ? ' on' : ''}`, c)).join('')}</div>
+		<div class="field"><span class="lbl">Paid by</span><div class="chips">${S.members.map(m => act('payer', esc(m.id === S.me.id ? 'You' : m.name), `chip${m.id === f.paidBy ? ' on' : ''}`, m.id)).join('')}</div></div>
+		${f.id ? `<label>Date<input type="date" name="date" data-on="date" value="${esc(f.date)}" max="${today()}"></label>` : ''}</main>`;
+}
+
+function shareRows() {
+	const cur = bcur(), ids = S.members.filter(m => f.picked.has(m.id)).map(m => m.id);
+	const fixedSum = ids.reduce((n, id) => n + (id in f.fixed ? toMinor(Number(f.fixed[id]), cur) : 0), 0);
+	const free = ids.filter(id => !(id in f.fixed)), rem = total() - fixedSum;
+	const ev = free.length ? splitEven(Math.max(rem, 0), free) : [];
+	const rows = S.members.map(m => ({ id: m.id, on: f.picked.has(m.id), fixed: m.id in f.fixed, amount: !f.picked.has(m.id) ? 0 : m.id in f.fixed ? toMinor(Number(f.fixed[m.id]), cur) : ev.find(x => x.member === m.id)?.amount ?? 0 }));
+	return { rows, cur, left: free.length ? Math.min(rem, 0) : rem };
+}
+function step3() {
+	const { rows, cur, left } = shareRows();
+	return `<main class="screen flow">${stepHead(3, 'Who shares it?', `<button type="button" class="primary sm" data-a="save">Save</button>`)}
+		<p class="sum"><b>${money(total(), cur)}</b> · ${esc(f.title || 'Expense')} · ${esc(who(f.paidBy))} paid</p>
+		<div class="card">${rows.map(r => `<div class="share${r.on ? ' on' : ''}">${act('tick', `<span class="box">${r.on ? icon('check') : ''}</span><b>${esc(who(r.id))}</b>`, 'who', r.id)}${r.on ? act('amount', `<span class="${r.fixed ? 'typed' : ''}">${money(r.amount, cur)}</span>`, 'amtbtn', r.id) : ''}</div>`).join('')}</div>
+		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : 'Tap an amount to change it'}</p></main>`;
+}
+
+
 /* ---------- routing ---------- */
 async function show() {
 	const p = location.hash.slice(1).split('/');
@@ -171,7 +275,14 @@ async function show() {
 			if (!S || S.group.id !== p[1] || p[2] !== 'add') S = await api(`g/${p[1]}/state`);
 			remember(p[1], undefined, S.group.name, S.group.emoji);
 			if (!myName()) saveName(S.me.name);
-			{
+			if (p[2] === 'add') {
+				const n = Number(p[3]) || 1;
+				if (S.status === 'archived') return go(`g/${p[1]}`);
+				if (!f) { f = fresh(); entry = ''; }
+				if (n > 1 && !(Number(f.amount) > 0)) return go(`g/${p[1]}/add/1`);
+				html = [step1, step2, step3][n - 1]();
+				after = n === 1 ? () => { paint1(); if (converting() && f.rate === undefined) getRate(); } : n === 2 ? () => { if (!f.id && !f.title) document.querySelector('.what')?.focus(); } : null;
+			} else {
 				f = null;
 				if (p[2] === 'info') html = infoScreen();
 				else {
@@ -194,6 +305,79 @@ async function show() {
 /* ---------- actions ---------- */
 const ACTIONS = {
 
+	key: k => {
+		if (activeHome()) {
+			entryHome = typeInto(entryHome, k, digits(home()), fresh1);
+			fresh1 = false;
+			f.homeEdited = true;
+		} else entry = typeInto(entry, k, digits(f.currency), false);
+		paint1();
+	},
+	focus: i => {
+		f.active = i;
+		if (i === 'home') { entryHome = f.home || ''; fresh1 = !!entryHome; }
+		paint1();
+	},
+	userate: () => { f.homeEdited = false; f.active = 'orig'; entryHome = ''; suggest(); paint1(); },
+	next1: () => {
+		const v = settleOf(entry), hc = home();
+		if (!(v > 0)) return;
+		if (converting()) {
+			const hv = activeHome() ? settleOf(entryHome) : Number(f.home);
+			if (!(hv > 0)) return;
+			f.home = String(toMajor(toMinor(hv, hc), hc));
+		}
+		entry = String(toMajor(toMinor(v, f.currency), f.currency));
+		go(`g/${gid()}/add/2`);
+	},
+	next2: () => {
+		if (!f.title.trim()) { document.querySelector('.what')?.focus(); throw new Error('Add what it was for'); }
+		go(`g/${gid()}/add/3`);
+	},
+	cur: c => {
+		f.currency = c; f.home = ''; f.homeEdited = false; f.convert = false; f.rate = null; f.active = 'orig'; entryHome = '';
+		entry = entry.replace(/\d*\.\d*/g, n => (digits(c) ? n.slice(0, n.indexOf('.') + 1 + digits(c)) : n.slice(0, n.indexOf('.'))));
+		paint1();
+	},
+	cat: c => { f.category = c; document.querySelectorAll('[data-a="cat"]').forEach(b => b.classList.toggle('on', b.dataset.i === c)); },
+	payer: id => { f.paidBy = id; document.querySelectorAll('[data-a="payer"]').forEach(b => b.classList.toggle('on', b.dataset.i === id)); },
+	tick: id => {
+		if (f.picked.has(id)) { if (f.picked.size === 1) throw new Error('Someone has to share it'); f.picked.delete(id); delete f.fixed[id]; } else f.picked.add(id);
+		$('#app').innerHTML = step3();
+	},
+	amount: id => {
+		const cur = bcur(), start = shareRows().rows.find(r => r.id === id).amount;
+		pad = { id, cur, entry: String(toMajor(start, cur)), fresh: true };
+		sheet(`<h3>${id === S.me.id ? 'Your share' : `${esc(nameOf(id))}&rsquo;s share`}</h3><p class="amount sm" id="padv"></p>${keysHtml('pkey', 'pdone', 'Save', 'pgo')}${id in f.fixed ? act('unfix', 'Back to even', 'ghost wide', id) : ''}`);
+		padPaint();
+	},
+	pkey: k => { pad.entry = typeInto(pad.entry, k, digits(pad.cur), pad.fresh); pad.fresh = false; padPaint(); },
+	pdone: () => {
+		const v = settleOf(pad.entry);
+		if (!(v > 0)) return;
+		f.fixed[pad.id] = String(toMajor(toMinor(v, pad.cur), pad.cur));
+		sheet();
+		$('#app').innerHTML = step3();
+	},
+	unfix: id => { delete f.fixed[id]; sheet(); $('#app').innerHTML = step3(); },
+	save: async () => {
+		const { rows } = shareRows(), typed = Object.keys(f.fixed).length;
+		const split = typed ? { type: 'exact', shares: Object.fromEntries(rows.filter(r => r.on).map(r => [r.id, r.amount])) } : { type: 'even', members: rows.filter(r => r.on).map(r => r.id) };
+		S = await api(`g/${gid()}/expenses/save`, { id: f.id, title: f.title.trim(), category: f.category, date: f.date, paidBy: f.paidBy, amount: amt(), currency: f.currency, convert: converting(), homeAmount: converting() ? total() : undefined, split });
+		f = null; entry = '';
+		go(`g/${gid()}/timeline`);
+	},
+	open: id => {
+		const e = S.expenses.find(x => x.id === id), mayChange = (e.createdBy === S.me.id || S.me.organiser) && !ro();
+		sheet(`<h3>${esc(e.title)}</h3><p class="amount sm">${money(e.amount, e.currency)}</p>${e.currency !== e.bucket ? `<p class="dim">${money(e.bucketAmount, e.bucket)} at ${Number(e.rate.toPrecision(4))}</p>` : ''}
+			<p class="dim">${esc(e.category)} · ${dayLabel(e.date)} · ${esc(who(e.paidBy))} paid</p>
+			<div class="card">${e.shares.map(x => `<div class="person slim"><b class="grow">${esc(who(x.member))}</b><span>${money(x.amount, e.bucket)}</span></div>`).join('')}</div>
+			${mayChange ? `<div class="duo">${act('edit', 'Edit', 'primary', id)}${act('ask-delete', 'Delete', 'danger', id)}</div>` : `${ro() ? '' : `<p class="dim small">Only ${esc(nameOf(e.createdBy))} or an organiser can change this.</p>`}`}`);
+	},
+	edit: id => { f = fromExpense(S.expenses.find(x => x.id === id)); entry = f.amount; sheet(); go(`g/${gid()}/add/1`); },
+	'ask-delete': id => sheet(`<h3>Delete this expense?</h3><div class="duo">${act('delete', 'Delete', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
+	delete: async id => { S = await api(`g/${gid()}/expenses/delete`, { id }); sheet(); show(); },
+
 	close: () => sheet(),
 
 
@@ -214,7 +398,7 @@ const ACTIONS = {
 	joinas: async id => { const r = pending; const t = await api('groups/join', { ...r.ref, id }); remember(t.id, t.token, r.group.name, r.group.emoji); go(`g/${t.id}`); },
 };
 
-
+const padPaint = () => { $('#padv').textContent = symText(pad.cur, pad.entry); $('#pgo').disabled = !(settleOf(pad.entry) > 0); };
 let pending = null, asked = null;
 /* The name is asked once, the first time it is needed */
 const askName = next => {
@@ -231,6 +415,7 @@ function oneEmoji(el) {
 }
 document.addEventListener('focusin', e => { if (e.target.classList?.contains('emoji')) e.target.select(); });
 const FORMS = {
+	next2: () => ACTIONS.next2(),
 	create: async b => {
 		if (!myName()) return askName(() => FORMS.create(b));
 		const t = await api('groups/create', { name: b.name, me: myName(), emoji: b.emoji, currency: b.currency, currencies: [b.currency, ...[].concat(b.others ?? [])] });
@@ -253,12 +438,15 @@ const FORMS = {
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },
 };
 const INPUTS = {
+	title: el => { f.title = el.value; },
+	date: el => { f.date = el.value || today(); },
 	emoji: el => { oneEmoji(el); },
 	main: el => {
 		const ticked = [...document.querySelectorAll('#others input:checked')].map(i => i.value);
 		$('#others').innerHTML = currencyChips(el.value);
 		for (const i of document.querySelectorAll('#others input')) i.checked = ticked.includes(i.value);
 	},
+	convert: el => { f.convert = el.checked; f.home = ''; f.homeEdited = false; f.active = 'orig'; entryHome = ''; paint1(); if (f.convert) getRate(); },
 };
 
 document.addEventListener('click', async e => {
@@ -293,7 +481,7 @@ const isText = el => el?.tagName === 'INPUT' && !['checkbox', 'radio', 'date', '
 let lastEnter = 0;
 const enter = el => {
 	const form = el.closest('form');
-	if (!form || Date.now() - lastEnter < 300) return;
+	if (!form || Date.now() - lastEnter < 100) return;
 	lastEnter = Date.now();
 	form.requestSubmit();
 };
