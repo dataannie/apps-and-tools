@@ -1,6 +1,6 @@
 import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
-import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, empty, playing, saveGame, spotOf } from '../public/rounds.js';
+import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, empty, linkPlayers, playing, saveGame, spotOf } from '../public/rounds.js';
 import { MOST_GAMES, sameGame } from '../public/scores.js';
 import { sessions } from './sessions.js';
 import { now, today } from '../public/dates.js';
@@ -8,7 +8,7 @@ import { now, today } from '../public/dates.js';
 const LARGEST = 500000;
 
 /* Every hosted session in the group, without its rounds. An ad hoc one has no session. played is whether me had a round in it,
-   as a member or as a visitor with their name. spot is where me is in the current round, for today's sessions. */
+   as a member or under their name. spot is where me is in the current round, for today's sessions. */
 export async function hosted(db, { me, group }) {
 	const { results } = await db.prepare(
 		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host, h.state ->> '$.ended' AS ended,
@@ -68,7 +68,7 @@ function check(state) {
 	const text = (v, max) => typeof v === 'string' && v.length <= max, ids = list => Array.isArray(list) && list.every(v => text(v, 12));
 	const ok = state && [state.players, state.courts, state.rounds].every(Array.isArray) && Object.hasOwn(MODES, state.mode) && Object.hasOwn(BY, state.by ?? 'levels') && [undefined, true].includes(state.ended)
 		&& state.players.length <= 500 && state.courts.length <= 200 && state.rounds.length <= 200
-		&& state.players.every(p => text(p?.id, 12) && text(p.name, 40) && (p.level == null || LEVELS.includes(p.level)) && (p.rank == null || Number.isFinite(p.rank)))
+		&& state.players.every(p => text(p?.id, 12) && text(p.name, 40) && (p.level == null || LEVELS.includes(p.level)) && (p.rank == null || Number.isFinite(p.rank)) && [undefined, true].includes(p.join))
 		&& state.courts.every(c => text(c?.id, 12) && Number.isInteger(c.number) && (c.name === undefined || text(c.name, 24)))
 		&& state.rounds.every(r => ids(r?.resting) && Array.isArray(r.matches) && r.matches.every(m => text(m?.court, 12) && ids(m.a) && ids(m.b)
 			&& Array.isArray(m.games) && m.games.every(g => ids(g?.a) && ids(g.b) && Array.isArray(g.score) && g.score.length === 2 && g.score.every(Number.isInteger))))
@@ -85,11 +85,31 @@ function newRanks(old, state) {
 	return state.players.filter(p => p.member && (p.rank ?? null) !== (before.get(p.member) ?? null)).map(p => ({ id: String(p.member), rank: p.rank ?? null }));
 }
 
-/* Save the hosting phone's copy. got has the ids of players' scores it has taken in. taken means another organiser has taken over. */
-export async function saveHosted(db, who, { id, device, state, got = [] }) {
-	const json = check(state), levels = JSON.stringify(state.players.filter(p => p.member && p.level).map(p => ({ id: String(p.member), level: p.level })));
-	const old = await db.prepare('SELECT state FROM hosted WHERE id = ? AND group_id = ?').bind(String(id), who.group).first();
+/* Add the new names in a session to the group. Returns them as { id, name, member }. A name that is in the group already is
+   that member, so saving again adds nobody twice. There is no member if they are in the session under another name. */
+async function join(db, who, players) {
+	const fresh = players.filter(p => p.join && !p.member), taken = new Set(players.map(p => p.member));
+	if (!fresh.length) return [];
+	const names = JSON.stringify(fresh.map(p => ({ id: crypto.randomUUID(), name: p.name })));
+	await db.prepare("INSERT OR IGNORE INTO members (id, name, group_id) SELECT value ->> '$.id', value ->> '$.name', ?2 FROM json_each(?1)").bind(names, who.group).run();
+	const { results } = await db.prepare("SELECT id, name FROM members WHERE group_id = ?2 AND removed = 0 AND name COLLATE NOCASE IN (SELECT value ->> '$.name' FROM json_each(?1))").bind(names, who.group).all();
+	return fresh.map(({ id, name }) => {
+		const member = results.find(m => m.name.toLowerCase() === name.toLowerCase())?.id;
+		if (!member || taken.has(member)) return { id, name };
+		taken.add(member);
+		return { id, name, member };
+	});
+}
+
+/* Save the hosting phone's copy. joined has the new names that are now in the group.
+   got has the ids of players' scores it has taken in. taken means another organiser has taken over. */
+export async function saveHosted(db, who, { id, device, state: sent, got = [] }) {
+	check(sent);
+	const old = await db.prepare('SELECT state, device FROM hosted WHERE id = ? AND group_id = ?').bind(String(id), who.group).first();
 	if (!old) throw new Oops(404, 'That session is no longer listed');
+	if (old.device !== phone(device)) return { taken: (await find(db, who, id)).host };
+	const joined = await join(db, who, sent.players), state = linkPlayers(sent, joined), json = check(state);
+	const levels = JSON.stringify(state.players.filter(p => p.member && p.level).map(p => ({ id: String(p.member), level: p.level })));
 	const ranks = JSON.stringify(newRanks(JSON.parse(old.state), state));
 	const [{ meta }] = await db.batch([
 		db.prepare('UPDATE hosted SET state = ?, rounds = ?, version = version + 1, host_id = ? WHERE id = ? AND device = ? AND group_id = ?')
@@ -104,7 +124,7 @@ export async function saveHosted(db, who, { id, device, state, got = [] }) {
 		db.prepare(`DELETE FROM hosted_scores WHERE hosted_id = ?1 AND id IN (SELECT value FROM json_each(?2))
 			AND EXISTS (SELECT 1 FROM hosted WHERE id = ?1 AND device = ?3)`).bind(String(id), JSON.stringify(got), device),
 	]);
-	if (meta.changes) return { saved: true };
+	if (meta.changes) return { saved: true, ...(joined.length && { joined }) };
 	return { taken: (await find(db, who, id)).host };
 }
 

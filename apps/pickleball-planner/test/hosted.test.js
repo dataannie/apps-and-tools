@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, phone } from './phone.js';
 import { day, guest, session } from './session.js';
-import { addScores, endSession, newRound, resumeSession, saveGame, setLevel, setPlace, showRound } from '../public/rounds.js';
+import { addPlayers, addScores, endSession, linkPlayers, newRound, renamePlayer, resumeSession, saveGame, setLevel, setPlace, showRound } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
 const A = 'device-aaaaaaaaaaaa', B = 'device-bbbbbbbbbbbb';
@@ -111,6 +111,31 @@ test('members keep their rank for next time, and a save only changes the ranks t
 	assert.deepEqual(Object.keys(await ranks()), ['Sam', 'Kat']);
 });
 
+test('new names join the group with the session, once each', async () => {
+	const { jo, members: [sam] } = await session(4, ['Sam']);
+	const { saved: hosted } = await jo.post('hosted/start', { device: A });
+	const save = (state, device = A) => jo.post('hosted/save', { id: hosted, device, state });
+	const group = async () => (await jo.me()).members.map(m => m.name).sort();
+	const empty = (await look(jo, hosted, A)).state;
+	let s = addPlayers(empty, [{ name: 'Kat', join: true }, { name: 'sam', join: true }, { name: 'P1' }, { name: 'Old' }]);
+	s = setLevel(s, s.players[0].id, 3);
+	// A phone that isn't hosting adds nobody
+	assert.equal((await save(s, B)).taken, 'Jo');
+	assert.deepEqual(await group(), ['Jo', 'Sam']);
+	const { joined } = await save(s), kat = (await jo.me()).members.find(m => m.name === 'Kat');
+	assert.deepEqual(joined, [{ id: 'p2', name: 'Kat', member: kat.id }, { id: 'p3', name: 'sam', member: sam.id }]);
+	assert.equal(kat.level, 3);
+	assert.deepEqual((await look(jo, hosted, A)).state, linkPlayers(s, joined));
+	// The phone sends it again if it never got the reply
+	assert.deepEqual((await save(s)).joined, joined);
+	assert.deepEqual(await group(), ['Jo', 'Kat', 'Sam']);
+	assert.equal((await save(linkPlayers(s, joined))).joined, undefined);
+	// Sam goes by another name here, so the other Sam can't be the same member
+	s = addPlayers(renamePlayer(linkPlayers(s, joined), 'p3', 'Sammy'), [{ name: 'Sam', join: true }]);
+	assert.deepEqual((await save(s)).joined, [{ id: 'p6', name: 'Sam' }]);
+	assert.deepEqual(await group(), ['Jo', 'Kat', 'Sam']);
+});
+
 test('one phone hosts at a time, and another organiser can take over', async () => {
 	const { env, jo, members: [sam], hosted, state } = await hosting();
 	await jo.post('members/organiser', { id: sam.id, organiser: true });
@@ -130,7 +155,7 @@ test('one phone hosts at a time, and another organiser can take over', async () 
 
 test('a session that is not in the right shape is refused', async () => {
 	const { jo, hosted, state } = await hosting();
-	const bad = [null, {}, { ...state, players: [{ id: 'p1' }] }, { ...state, mode: 'x' }, { ...state, by: 'x' }, { ...state, ended: 'x' }, { ...state, players: [{ ...state.players[0], rank: '1' }] }, { ...state, timer: null }, { ...state, rounds: [{}] },
+	const bad = [null, {}, { ...state, players: [{ id: 'p1' }] }, { ...state, mode: 'x' }, { ...state, by: 'x' }, { ...state, ended: 'x' }, { ...state, players: [{ ...state.players[0], rank: '1' }] }, { ...state, players: [{ id: 'p1', name: 'Sam', join: 'x' }] }, { ...state, timer: null }, { ...state, rounds: [{}] },
 		{ ...state, rounds: [{ resting: [], matches: [{ court: 'c1', a: [], b: [], games: [{ a: [], b: [], score: ['<b>', 1] }] }] }] },
 		{ ...state, extra: 'x'.repeat(500001) }];
 	for (const s of bad) assert.equal((await jo.post('hosted/save', { id: hosted, device: A, state: s })).status, 400);

@@ -1,6 +1,6 @@
 import { Oops } from './http.js';
 import { needOrganiser } from './group.js';
-import { addScores, pairings, played, rests } from '../public/rounds.js';
+import { UNNAMED, addScores, pairings, played, rests } from '../public/rounds.js';
 import { winner } from '../public/scores.js';
 
 /* How strongly ratings are pulled towards 0, so one big win doesn't put someone on top */
@@ -35,10 +35,9 @@ export function adjusted(games, count) {
 	return ratings;
 }
 
-/* Who each player in a hosted session is, as { key, member, unnamed, name }, with the same key in every session. A visitor
-   with a member's name counts as that member, unless that member is in the session too. A numbered player or a guest is
-   someone different each time. */
-const UNNAMED = /^P\d+$|'s guest( \d+)?$/i;
+/* Who each player in a hosted session is, as { key, member, unnamed, name }, with the same key in every session. Someone
+   who isn't linked to a member but has a member's name counts as that member, unless that member is in the session too.
+   A numbered player or a guest is someone different each time. */
 function identify(members) {
 	const names = new Map(members.map(m => [m.id, m.name])), ids = new Map(members.filter(m => !m.removed).map(m => [m.name.toLowerCase(), m.id]));
 	return (p, session, s) => {
