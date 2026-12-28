@@ -60,7 +60,7 @@ const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card l
 /* A round's heading, going by the round the host has on */
 const heading = (s, index) => `${s.ended ? '' : { 0: 'Current: ', 1: 'Previous: ' }[current(s) - index] ?? ''}Round ${index + 1}`;
 
-export const endedNote = '<p class="note"><b>Session has ended</b></p>';
+const endedNote = '<p class="note"><b>Session has ended</b></p>';
 
 /* ---------- the host ---------- */
 export const tools = s => {
