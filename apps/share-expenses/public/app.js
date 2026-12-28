@@ -78,11 +78,11 @@ const RANK = { active: 0, ready: 1, settled: 2, archived: 3 };
 let homeFilter = 'all', homeStates = [];
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeScreen() {
-	const list = [...homeStates].sort((a, b) => a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
-	const chips = '';
+	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
+	const chips = ['all', ...Object.keys(STATUS)].map(k => act('filter', k === 'all' ? 'All' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
 		${chips && homeStates.length ? `<div class="chips" role="group" aria-label="Filter">${chips}</div>` : ''}
-		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${''}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>`}</div>
+		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>`}</div>
 		<div class="duo"><a class="ghost" href="#new">New group</a><a class="ghost" href="#join">Join with code</a></div></main>`;
 }
 
@@ -390,6 +390,8 @@ const ACTIONS = {
 	delete: async id => { S = await api(`g/${gid()}/expenses/delete`, { id }); sheet(); show(); },
 
 	close: () => sheet(),
+
+	filter: k => { homeFilter = k; $('#app').innerHTML = homeScreen(); },
 
 
 	done: async () => { S = await api(`g/${gid()}/status/done`, { done: !S.done.includes(S.me.id) }); show(); },

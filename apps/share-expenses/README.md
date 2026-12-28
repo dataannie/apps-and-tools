@@ -27,6 +27,10 @@ Anyone can create a group and share its code. People join with the code and pick
 - **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency.
 - **Settling up.** Pay outside the app, then tap **Paid**. The people in a payment, or an organiser, can mark it paid, and tap **Undo** to bring it back. Paid payments stay in the list and count towards the balances.
 - **Timeline.** Expenses and payments by day.
+- **Done marks.** Tap **I'm done adding** when you've added all your expenses, and **Undo** to take it back. The group page shows who it is still waiting on.
+- **Status.** Each group is Active, Ready to settle, Settled or Archived. It is Active until it has an expense and everyone is done, then Ready to settle, then Settled once nothing is left to pay. Changing an expense clears the done marks, so the group goes back to Active.
+- **Archiving.** An organiser can archive a group and unarchive it later from the group details. An archived group is read-only and can't be joined.
+- **Filters.** The home page lists every group with its status. Tap a status to show only those groups.
 
 ## Exchange rates
 
