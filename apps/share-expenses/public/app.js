@@ -285,7 +285,8 @@ function step3() {
 	return `<main class="screen flow">${stepHead(3, 'Who shares it?', `<button type="button" class="primary sm" data-a="save">Save</button>`)}
 		<p class="sum"><b>${money(total(), cur)}</b> · ${esc(f.title || 'Expense')} · ${esc(who(f.paidBy))} paid</p>
 		<div class="card">${rows.map(r => `<div class="share${r.on ? ' on' : ''}">${act('tick', `<span class="box">${r.on ? icon('check') : ''}</span><b>${esc(who(r.id))}</b>`, 'who', r.id)}${r.on ? act('amount', `<span class="${r.fixed ? 'typed' : ''}">${money(r.amount, cur)}</span>`, 'amtbtn', r.id) : ''}</div>`).join('')}</div>
-		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : ''}</p></main>`;
+		<p class="${left ? 'neg' : 'dim'} small">${left ? `${money(Math.abs(left), cur)} ${left > 0 ? 'left to assign' : 'over'}` : ''}</p>
+		${Object.keys(f.fixed).length || f.picked.size < S.members.length ? act('reset', 'Reset', 'textbtn') : ''}</main>`;
 }
 
 
@@ -385,6 +386,7 @@ const ACTIONS = {
 		sheet();
 		$('#app').innerHTML = step3();
 	},
+	reset: () => { f.picked = new Set(S.members.map(m => m.id)); f.fixed = {}; $('#app').innerHTML = step3(); },
 	unfix: id => { delete f.fixed[id]; sheet(); $('#app').innerHTML = step3(); },
 	save: async () => {
 		const { rows } = shareRows(), typed = Object.keys(f.fixed).length;
