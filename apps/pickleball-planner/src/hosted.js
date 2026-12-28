@@ -1,6 +1,6 @@
 import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
-import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, empty, onNow, playing, saveGame } from '../public/rounds.js';
+import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, empty, playing, saveGame, spotOf } from '../public/rounds.js';
 import { MOST_GAMES, sameGame } from '../public/scores.js';
 import { sessions } from './sessions.js';
 import { now, today } from '../public/dates.js';
@@ -8,7 +8,7 @@ import { now, today } from '../public/dates.js';
 const LARGEST = 500000;
 
 /* Every hosted session, without its rounds. An ad hoc one has no session. played is whether me had a round in it,
-   as a member or as a visitor with their name. on is the court me is on now, for today's sessions. */
+   as a member or as a visitor with their name. spot is where me is in the current round, for today's sessions. */
 export async function hosted(db, me) {
 	const { results } = await db.prepare(
 		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host,
@@ -18,7 +18,7 @@ export async function hosted(db, me) {
 			CASE WHEN substr(h.starts_at, 1, 10) = ?3 THEN h.state END AS state
 		FROM hosted h JOIN members m ON m.id = h.host_id ORDER BY h.starts_at`,
 	).bind(me.id, me.name, today()).all();
-	return results.map(({ state, ...h }) => ({ ...h, on: state ? onNow(JSON.parse(state), me.id) : null }));
+	return results.map(({ state, ...h }) => ({ ...h, spot: state ? spotOf(JSON.parse(state), me.id) : null }));
 }
 
 const phone = device => {

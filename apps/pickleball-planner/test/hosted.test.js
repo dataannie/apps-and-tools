@@ -70,24 +70,26 @@ test('players see every round, without skill levels or ranks', async () => {
 	assert.equal((await jo.me()).members.find(m => m.id === s.players[0].member).level, 2);
 });
 
-test("today's card says which court someone is on in the current round", async () => {
+test("today's card says where someone is in the current round", async () => {
 	const { env, jo, members, hosted, state } = await hosting();
 	const save = s => jo.post('hosted/save', { id: hosted, device: A, state: s });
-	const on = async p => (await p.me()).hosted[0].on;
+	const spot = async p => (await p.me()).hosted[0].spot;
 	const s = newRound({ ...state, courts: [{ ...state.courts[0], singles: true, name: 'Centre' }] }, 1);
 	const isOn = (round, p) => [...round.matches[0].a, ...round.matches[0].b].includes(s.players.find(x => x.member === p.id).id);
 	await save(s);
 	// The session is days away
-	for (const p of members) assert.equal(await on(p), null);
+	for (const p of members) assert.equal(await spot(p), null);
 	await env.DB.prepare('UPDATE hosted SET starts_at = ?').bind(day(0) + 'T09:00').run();
-	for (const p of members) assert.deepEqual(await on(p), isOn(s.rounds[0], p) ? { court: 'Centre', round: 1 } : null);
-	assert.equal(await on(jo), null);
+	for (const p of members) assert.deepEqual(await spot(p), isOn(s.rounds[0], p) ? { round: 1, court: 'Centre' } : { round: 1, rest: 'Resting' });
+	assert.equal(await spot(jo), null);
 	// The next round, then back to the one before
 	const next = newRound(s, 2);
 	await save(next);
-	for (const p of members) assert.deepEqual(await on(p), isOn(next.rounds[1], p) ? { court: 'Centre', round: 2 } : null);
+	for (const p of members) assert.deepEqual(await spot(p), isOn(next.rounds[1], p) ? { round: 2, court: 'Centre' } : { round: 2, rest: 'Resting' });
 	await save(showRound(next, 0));
-	for (const p of members) assert.deepEqual(await on(p), isOn(s.rounds[0], p) ? { court: 'Centre', round: 1 } : null);
+	for (const p of members) assert.deepEqual(await spot(p), isOn(s.rounds[0], p) ? { round: 1, court: 'Centre' } : { round: 1, rest: 'Resting' });
+	await save({ ...s, players: s.players.map(x => ({ ...x, out: true })), rounds: [{ matches: [], resting: [] }] });
+	assert.deepEqual(await spot(members[0]), { round: 1, rest: 'Sitting out' });
 	assert.equal('state' in (await jo.me()).hosted[0], false);
 });
 
