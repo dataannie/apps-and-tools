@@ -3,6 +3,7 @@ import { Oops, json, readBody } from './http.js';
 import { signedIn } from './auth.js';
 import { createGroup, groupState, join, lookup, saveCurrencies } from './groups.js';
 import { deleteExpense, saveExpense } from './expenses.js';
+import { dropReceipt, getReceipt, putReceipt, removeReceipt } from './receipts.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
@@ -24,7 +25,7 @@ function prepare(db) {
 
 /* Routes that need no sign-in */
 const OPEN = {
-	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live', demo: env.APP_ENV === 'test' }),
+	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live', demo: env.APP_ENV === 'test', receipts: !!env.RECEIPTS }),
 	// Sample data. It only runs when the app says it is a test version, so the live app can't load it.
 	'POST /api/demo/start': async ({ db, env, request }) => json(await startDemo(db, env, await readBody(request))),
 	'POST /api/groups/create': async ({ db, request }) => json(await createGroup(db, await readBody(request))),
@@ -55,7 +56,14 @@ const INSIDE = {
 	'POST status/archive': change(body(setArchived)),
 	'POST currencies/save': change(body(saveCurrencies)),
 	'POST expenses/save': change(body(saveExpense)),
-	'POST expenses/delete': change(body(deleteExpense)),
+	'POST expenses/delete': change(async ctx => {
+		const b = await ctx.read();
+		await deleteExpense(ctx.db, ctx.groupId, ctx.who, b);
+		await dropReceipt(ctx.env, ctx.groupId, b.id);
+	}),
+	'GET expenses/receipt': getReceipt,
+	'PUT expenses/receipt': change(putReceipt),
+	'DELETE expenses/receipt': change(removeReceipt),
 	'POST payments/settle': change(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) })),
 	'POST payments/undo': change(body(undoSettled)),
 };
@@ -80,7 +88,7 @@ export default {
 			if (open) return await open({ db: env.DB, env, request });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
 			ctx.who = await signedIn(env.DB, request, ctx.groupId);
-			if (request.method === 'POST' && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);
+			if (request.method !== 'GET' && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);
 			return await route(ctx);
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);

@@ -22,7 +22,13 @@ export function phone(env, ip = '1.1.1.1') {
 		if (r.token) tokens[r.id] = r.token;
 		return r;
 	};
+	// A call with a photo in it, or a photo coming back. Gives the raw Response.
+	const bin = (method, path, body, headers = {}) => {
+		const group = path.match(/^g\/([\w-]+)\//)?.[1];
+		return worker.fetch(new Request(`${SITE}/api/${path}`, { method, headers: { Origin: SITE, 'CF-Connecting-IP': ip, ...(tokens[group] && { Authorization: `Bearer ${tokens[group]}` }), ...headers }, body }), env);
+	};
 	return {
+		bin,
 		get: path => send('GET', path),
 		post: (path, body = {}) => send('POST', path, body),
 		create: async (body = { name: 'Japan trip', currency: 'AUD', currencies: ['JPY', 'USD'], me: 'Jo' }) => keep(await send('POST', 'groups/create', body)),

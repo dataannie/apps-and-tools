@@ -10,7 +10,7 @@ const MAX = 1e12;
 /* Every expense in the group, newest first, with who shares it */
 export async function listExpenses(db, groupId) {
 	const rows = (await db.prepare(
-		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount, rate, created_at AS at FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
+		'SELECT id, title, category, date, paid_by AS paidBy, created_by AS createdBy, amount, currency, bucket, bucket_amount AS bucketAmount, rate, receipt, created_at AS at FROM expenses WHERE group_id = ? ORDER BY date DESC, created_at DESC, id',
 	).bind(groupId).all()).results;
 	const all = (await db.prepare(
 		'SELECT s.expense_id AS expense, s.member_id AS member, s.amount FROM shares s JOIN expenses e ON e.id = s.expense_id WHERE e.group_id = ? ORDER BY s.rowid',

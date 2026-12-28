@@ -84,6 +84,10 @@ export const MIGRATIONS = [
 		// When a sample group was made, so old ones can be removed. Real groups leave it empty.
 		`ALTER TABLE groups ADD COLUMN demo_at INTEGER`,
 	],
+	[
+		// 1 when the expense has a receipt photo in storage
+		`ALTER TABLE expenses ADD COLUMN receipt INTEGER NOT NULL DEFAULT 0`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

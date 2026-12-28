@@ -25,8 +25,8 @@ test('sample data loads only in the test version', async () => {
 
 test('the config says when sample data is available', async () => {
 	const get = async APP_ENV => (await (await worker.fetch(new Request('https://example.com/api/config'), { ...setup(), APP_ENV })).json());
-	assert.deepEqual(await get('test'), { test: true, demo: true });
-	assert.deepEqual(await get('live'), { test: false, demo: false });
+	assert.deepEqual(await get('test'), { test: true, demo: true, receipts: false });
+	assert.deepEqual(await get('live'), { test: false, demo: false, receipts: false });
 });
 
 test('the samples cover every status and the visitor is in every group', async () => {
