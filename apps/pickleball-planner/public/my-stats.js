@@ -19,7 +19,7 @@ function sessionsCard(list) {
 }
 
 const names = people => people.map(p => esc(p.name)).join(' &amp; ');
-const RESULTS = { won: ['W', 'Won', 'first'], lost: ['L', 'Lost', 'lost'], tied: ['T', 'Tied', 'top'] };
+const RESULTS = { won: ['W', 'Won', 'first'], lost: ['L', 'Lost', 'lost'], tied: ['T', 'Tied', 'tied'] };
 function gameRow(game) {
 	const against = `Against ${names(game.opponents)}`, who = `<span class="grow">${game.partners.length ? `With ${names(game.partners)}<br><span class="hint">${against}</span>` : against}</span>`;
 	if (!game.score) return `<li><span class="rank top" aria-hidden="true">–</span>${who}${result(null)}</li>`;
