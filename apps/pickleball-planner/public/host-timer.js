@@ -1,9 +1,10 @@
 import { $, btn, toast } from './ui.js';
 import { app } from './state.js';
 import { icon, label } from './icons.js';
-import { number, openForm, values } from './form.js';
+import { openForm, values } from './form.js';
 import { commit, mine, shown } from './host-store.js';
 import { pauseTimer, resetTimer, setMinutes, showLeft, startTimer, timeLeft } from './rounds.js';
+import { startWheel, wheel } from './wheel.js';
 
 /* The countdown for a round. It rings a bell at zero, on the hosting phone and on any phone in full screen.
    A phone can only ring while the app is open on its screen, so the screen stays on while the timer runs. */
@@ -98,13 +99,14 @@ export const actions = {
 	},
 	timerPause: () => commit(pauseTimer),
 	timerReset: () => commit(resetTimer),
-	timerSet: () => openForm('timer', 'Round length', number('minutes', 'Minutes', mine().timer.minutes, 'numeric')),
+	timerSet: () => {
+		openForm('timer', 'Round length', wheel('minutes', 'Minutes', mine().timer.minutes, 1, 99, 'min'));
+		startWheel();
+	},
 };
 export const forms = {
 	timer: () => {
-		const minutes = Number(values().minutes);
-		if (!Number.isInteger(minutes) || minutes < 1 || minutes > 99) return toast('Use 1 to 99');
-		commit(setMinutes, minutes);
+		commit(setMinutes, Number(values().minutes));
 		$('form').close();
 	},
 };

@@ -57,6 +57,7 @@ const FILES = [
 	'/ui.js',
 	'/venues.js',
 	'/votes.js',
+	'/wheel.js',
 	'/words.js',
 ];
 

@@ -156,7 +156,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - A court with a score can't be swapped or shuffled until the score is cleared.
 - Players can add and change scores for games they were in, in any round they can see, even while the host has no reception. They pick whether they won or lost, then the score. Anyone who played the game can change its score, including one the host entered.
 - A change only counts if the score is still the one the player opened. Otherwise the newer score stays and the player is told. A score the host enters without reception replaces a player's. Only the host can clear a score.
-- The timer counts down from 12 minutes by default, and can be started, paused, reset and changed. At zero it rings a bell for 2 seconds and vibrates if the phone can. A new round resets it and waits for Start.
+- The timer counts down from 12 minutes by default, and can be started, paused, reset and changed. The length is picked from a scrolling list of 1 to 99 minutes. At zero it rings a bell for 2 seconds and vibrates if the phone can. A new round resets it and waits for Start.
 - The bell needs the app open on the screen. The screen stays on while the timer runs and in full screen.
 
 ### Stats
