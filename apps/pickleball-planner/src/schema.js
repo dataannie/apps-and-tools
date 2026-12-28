@@ -132,6 +132,10 @@ export const MIGRATIONS = [
 		// Where an organiser last ranked a member. The lowest is the strongest, and only the order matters.
 		`ALTER TABLE members ADD COLUMN rank REAL`,
 	],
+	[
+		// 1 when rate_cents is the price for each player, not for each court hour
+		`ALTER TABLE sessions ADD COLUMN per_player INTEGER NOT NULL DEFAULT 0`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

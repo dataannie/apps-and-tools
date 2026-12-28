@@ -17,7 +17,7 @@ const MESSAGES = {
 	unvote: v => `Pickleball vote cancelled${at(v)}: ${v.times.map(t => showDay(t.start)).join(', ')}${reason(v.reason)}`,
 	on: s => `Pickleball is on: ${when(s)}\n${place(s)}\n${plural(s.players.length, 'player')} in.${spots(s) ? ` ${spots(s)}.` : ''}\nRSVP${by(s)}:`,
 	moved: s => `Pickleball has changed: ${when(s)}\n${place(s)}\nCan't make it? Update your RSVP${by(s)}:`,
-	off: s => `Pickleball is cancelled: ${when(s)}\n${s.venue.name}${reason(s.reason)}${s.finalised ? `\nThe court cost still applies: ${cents(share(s))} each.` : ''}\nPlease remove it from your calendar.`,
+	off: s => `Pickleball is cancelled: ${when(s)}\n${s.venue.name}${reason(s.reason)}${s.finalised ? `\nThe ${s.perPlayer ? '' : 'court '}cost still applies: ${cents(share(s))} each.` : ''}\nPlease remove it from your calendar.`,
 	spot: s => `${left(s) === 1 ? 'A spot has' : `${left(s)} spots have`} opened for ${showDay(s.start)}, ${showTime(s.start)}. Reply In on the app if you want to play:`,
 	pay: s => `Pickleball on ${showDay(s.start)} came to ${cents(quote(s))} each.\n${toPay(s) ? `Still to pay: ${toPay(s)}.` : 'Everyone has paid.'}`,
 	// Ends with a space, ready for the organiser's PayID

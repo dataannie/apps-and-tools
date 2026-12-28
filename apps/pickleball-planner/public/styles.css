@@ -98,6 +98,11 @@ label.tick{font-size:16px}
 form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .stack>h2:not(:first-child){margin-top:8px}
 .wide{grid-column:1/-1}
+.price{display:grid;grid-template-columns:1fr 2fr;gap:4px 8px}
+.price label{grid-column:1/-1}
+.money{position:relative}
+.money::before{content:"$";position:absolute;left:12px;top:11px;color:var(--soft)}
+.money input{padding-left:26px}
 ::placeholder{color:var(--soft);opacity:1}
 .hint button{font-size:14px;font-weight:400;padding:4px 10px;min-height:36px;margin:4px 0;color:var(--court)}
 .hint:empty{display:none}

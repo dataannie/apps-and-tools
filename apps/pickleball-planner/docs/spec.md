@@ -46,7 +46,7 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - Tapping a number opens the phone's number pad with the old value selected. This covers courts, hours, player limit and price.
 - Dates and times read "Mon 28 Dec, 6:30pm-8:30pm". Minutes and am or pm always show.
 - The organiser who creates a session is In by default and can change to Out. A session locked in from a vote uses the votes instead.
-- The price per court hour fills in from the venue and can be changed for one session. Later changes to the venue's price or notice do not affect sessions already created.
+- The cost is optional. It can be a price per court hour or per player. The price per court hour fills in from the venue and can be changed for one session. Later changes to the venue's price or notice do not affect sessions already created.
 
 ### Editing a session
 
@@ -111,11 +111,13 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 
 ### Splitting the cost
 
-- Share = total court cost ÷ number of people who owe, rounded up to the next 5 cents.
+- With a price per court hour, share = total court cost ÷ number of people who owe, rounded up to the next 5 cents.
+- With a price per player, everyone who owes pays that price, however many play. It isn't rounded.
+- Without a cost, the session shows no price, charges or payments.
 - A host pays for any guests in an older session.
 - Example: 2 courts × 2 hours × $25 an hour = $100. Split between 12 players, that is $8.35 each.
-- Waiving a charge spreads that share across everyone else. The organiser sees the new amount straight away and can undo it.
-- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". After that it shows the real split as an estimate until the organiser finalises it.
+- Waiving a share of the court cost spreads it across everyone else. The organiser sees the new amount straight away and can undo it.
+- Until RSVPs close, the app shows the price with every spot taken, labelled "each if full", and the price with the players signed up so far, labelled "each now". Without a player limit, it only shows "each now". After that it shows the real split as an estimate until the organiser finalises it.
 
 ### Hosting
 

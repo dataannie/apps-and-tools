@@ -4,7 +4,7 @@ import { box, number, openForm, redraw, saveForm, values } from './form.js';
 import { closeCalendar, dateBox, markToday, openCalendar, turnMonth } from './calendar.js';
 import { openClock } from './clock.js';
 import { callDay, isPast, nextHour, now, oldest, rsvpBy, showDay, today } from './dates.js';
-import { owes } from './costs.js';
+import { owes, priced } from './costs.js';
 import { offer } from './share.js';
 import { venueBoxes } from './venues.js';
 
@@ -24,7 +24,7 @@ const suggestedBy = () => {
 const played = () => isPast({ start: f.start, hours: +f.hours || 0 });
 /* The venue picked. A session keeps the notice it was created with. The form's own venue may be archived. */
 function venue() {
-	const own = old ? { ...old.venue, rate: old.rate } : vote?.venue, saved = app.S.venues.find(v => v.id === f.venue);
+	const own = old ? { ...old.venue, rate: old.perPlayer ? null : old.rate } : vote?.venue, saved = app.S.venues.find(v => v.id === f.venue);
 	return f.venue === own?.id ? { ...own, ...saved, ...(old && { notice: old.notice }) } : saved;
 }
 
@@ -36,10 +36,10 @@ function open(what) {
 	const first = (vote ?? old)?.venue ?? app.S.venues[0];
 	adding = !first && !voting;
 	if (old) {
-		f = { ...old, venue: old.venue.id, limit: old.limit ?? '' };
-		byHand = { limit: f.limit !== suggestedLimit(), rate: f.rate !== venue().rate, by: f.by !== rsvpBy(f.start, old.notice) };
+		f = { ...old, venue: old.venue.id, limit: old.limit ?? '', rate: old.rate ?? '' };
+		byHand = { limit: f.limit !== suggestedLimit(), rate: f.perPlayer || f.rate !== venue().rate, by: f.by !== rsvpBy(f.start, old.notice) };
 	} else {
-		f = { start: time?.start ?? (day && day !== today() ? day + 'T09:00' : nextHour()), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12 };
+		f = { start: time?.start ?? (day && day !== today() ? day + 'T09:00' : nextHour()), venue: first?.id ?? '', courts: 2, hours: 2, limit: 12, perPlayer: false };
 		suggest('rate', 'by');
 		if (voting) Object.assign(f, { venue: vote.venue?.id ?? '', times: vote.times.map(({ id, start }) => ({ id, start })) });
 	}
@@ -71,7 +71,7 @@ function hints() {
 	const call = v && callDay(f.start, v.notice);
 	return {
 		limit: limit && f.limit !== '' && +f.limit !== limit ? `Suggested: ${use('limit', limit)}` : '',
-		rate: v && (f.rate === '' || +f.rate !== v.rate) ? `Usual price: ${use('rate', '$' + v.rate)}` : '',
+		rate: v && v.rate !== null && !f.perPlayer && f.rate !== '' && +f.rate !== v.rate ? `Usual price: ${use('rate', '$' + v.rate)}` : '',
 		by: (call >= today() ? `Call venue by ${showDay(call)}` : '') + (by && f.by !== by ? use('by', showDay(by)) : '') + (f.by ? btn('byClear', 'No RSVP date') : ''),
 	};
 }
@@ -88,10 +88,13 @@ const timeBoxes = () => f.times.map((t, i) => `<div>${dateBox(String(i), `Time $
 	+ (f.times.length < MAX_TIMES ? btn('timeAdd', 'Add a time') : '');
 
 function details() {
-	const hint = hints(), hinted = (name, input) => `<div>${input}<div class="hint" id="hint-${name}">${hint[name]}</div></div>`;
+	const hint = hints(), per = (value, text) => `<option value="${value}" ${f.perPlayer === (value === 'player') ? 'selected' : ''}>${text}</option>`;
 	return `<div class="pair three">${number('courts', 'Courts', f.courts, 'numeric')}${number('hours', 'Hours', f.hours)}${number('limit', 'Player limit', f.limit, 'numeric', 'placeholder="No limit"')}
 		<div class="hint wide" id="hint-limit">${hint.limit}</div></div>
-		${hinted('rate', number('rate', '$ per court hour', f.rate))}
+		<div class="price"><label for="rate">Cost (optional)</label>
+			<span class="money"><input id="rate" name="rate" value="${esc(f.rate)}" inputmode="decimal" autocomplete="off" maxlength="7"></span>
+			<span class="arrow"><select name="per" aria-label="Cost is">${per('hour', 'per court hour')}${per('player', 'per player')}</select></span>
+			<div class="hint wide" id="hint-rate">${hint.rate}</div></div>
 		${played() && !f.by ? '' : dateBox('by', 'RSVP by (optional)', f.by, { dateOnly: true, hint: hint.by })}`;
 }
 
@@ -179,16 +182,16 @@ export const forms = {
 	release: () => saveCut({ release: [...$('form').querySelectorAll('[name=release]:checked')].map(b => b.value) }),
 	session: () => {
 		if (adding) return toast(f.venue || voting ? 'Save or cancel the new venue first' : 'Save the new venue first');
-		const { start, venue, courts, hours, limit, rate, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved), before = plan(old ?? vote);
+		const { start, venue, courts, hours, limit, rate, perPlayer, by, times } = f, id = (old ?? vote)?.id, show = () => (app.open = app.S.saved), before = plan(old ?? vote);
 		if (voting) return saveForm('votes/save', { id, venue, times }, vote ? 'Saved' : 'Vote started', show, () => {
 			const now = app.S.votes.find(v => v.id === id);
 			if (now && plan(now) !== before) offer('revote', now);
 		});
-		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show, () => {
+		const save = more => saveForm('sessions/save', { id, time: time?.id, start, venue, courts, hours, limit, rate, perPlayer, by, ...more }, old ? 'Saved' : time ? 'Session locked in' : 'Session created', show, () => {
 			const now = old && app.S.sessions.find(s => s.id === id);
 			if (now && !isPast(now) && plan(now) !== before) offer('moved', now);
 		});
-		const late = old?.late.filter(owes) ?? [];
+		const late = old && priced(old) && rate !== '' ? old.late.filter(owes) : [];
 		if (!late.length || !(courts < old.courts)) return save();
 		// Cutting a court can let late dropouts off
 		saveCut = save;
@@ -218,9 +221,17 @@ $('form').addEventListener('input', e => {
 		draw();
 		return $('form').querySelector('[name=voting]').focus();
 	}
+	if (name === 'per') {
+		// The amount for one doesn't suit the other
+		f.perPlayer = byHand.rate = value === 'player';
+		f.rate = '';
+		suggest('rate');
+		draw();
+		return $('form').querySelector(f.perPlayer ? '[name=rate]' : '[name=per]').focus();
+	}
 	f[name] = value;
 	if (name === 'limit') byHand.limit = value === '' || +value !== suggestedLimit();
-	if (name === 'rate') byHand.rate = value !== '' && +value !== venue()?.rate;
+	if (name === 'rate') byHand.rate = f.perPlayer || value === '' || +value !== venue()?.rate;
 	if (name === 'courts') {
 		suggest('limit');
 		e.target.form.elements.limit.value = f.limit;

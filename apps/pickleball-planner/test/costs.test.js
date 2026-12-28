@@ -4,7 +4,7 @@ import { session, guest } from './session.js';
 import { current, payers, quote, share, total, unpaid } from '../public/costs.js';
 
 const player = (id, more) => ({ rsvp: id + Math.random(), id, name: id.toUpperCase(), guest: false, ...more });
-const example = more => ({ courts: 2, hours: 2, rate: 25, limit: 12, by: '2020-01-01', finalised: true, paid: [], players: [], late: [], ...more });
+const example = more => ({ courts: 2, hours: 2, rate: 25, perPlayer: false, limit: 12, by: '2020-01-01', finalised: true, paid: [], players: [], late: [], ...more });
 const crowd = n => Array.from({ length: n }, (_, i) => player('p' + i));
 
 test('$100 split between 12 is $8.35 each', () => {
@@ -34,6 +34,33 @@ test('without an RSVP date, the split is final once the session is over', () => 
 	const s = { by: '', finalised: false, players: crowd(4) };
 	assert.equal(quote(example({ ...s, start: '2999-01-02T09:00' })), 835);
 	assert.equal(quote(example({ ...s, start: '2020-01-02T09:00' })), 2500);
+});
+
+test('a price per player stays the same however many play', () => {
+	const each = { rate: 7.52, perPlayer: true }, late = [player('c', { released: '' }), player('d', { released: 'filled' })];
+	for (const players of [[], crowd(1), crowd(12)]) {
+		assert.deepEqual([share, quote, current].map(f => f(example({ ...each, players, by: '2999-01-01', finalised: false }))), [752, 752, 0]);
+	}
+	const s = example({ ...each, players: [player('a'), player('a', { guest: true })], late });
+	assert.deepEqual(payers(s).map(p => [p.id, p.amount]), [['a', 1504], ['c', 752]]);
+	assert.equal(total(s), 2256);
+});
+
+test('without a player limit, the price is for the players so far', () => {
+	const s = example({ limit: null, by: '2999-01-01', finalised: false, players: crowd(4) });
+	assert.deepEqual([quote(s), current(s)], [2500, 0]);
+});
+
+test('a session without a cost has nothing to split or finalise', async () => {
+	assert.equal(share(example({ rate: null, players: crowd(4) })), 0);
+	const { id, jo, plan, members: [sam], say, now, close } = await session(4, ['Sam']);
+	await say(sam, 'in');
+	await jo.post('sessions/save', { ...plan, id, rate: '' });
+	await close();
+	assert.equal((await jo.post('sessions/finalise', { session: id, finalised: true })).error, 'This session has no cost');
+	await jo.post('sessions/cancel', { session: id, reason: '', split: true });
+	const { s } = await now();
+	assert.deepEqual([s.cancelled, s.finalised], [true, false]);
 });
 
 test('hosts pay for guests, and only late dropouts who still owe pay', () => {
