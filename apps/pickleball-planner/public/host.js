@@ -16,15 +16,15 @@ export const title = h => (!h?.start ? 'Hosted session' : h.session ? `${showDay
 const roundOf = h => (h.rounds ? `Round ${h.rounds}` : 'Not started');
 
 /* ---------- ways in ---------- */
-const card = h => `<button type="button" class="card session" data-a="hostOpen" data-i="${esc(h.id)}"><b>${title(h)}</b>
-	<span>${esc(session(h)?.venue.name ?? `Hosted by ${h.host}`)}</span><span class="last"><span class="soft">${roundOf(h)}</span><span class="pill ask">See courts</span></span></button>`;
+const card = (h, on) => `<button type="button" class="card session ${on ? 'playing' : ''}" data-a="hostOpen" data-i="${esc(h.id)}"><b>${title(h)}</b>
+	<span>${esc(session(h)?.venue.name ?? `Hosted by ${h.host}`)}</span>${on ? `<b>You're on ${esc(on.court)}</b>` : ''}<span class="last"><span class="soft">${on ? `Round ${on.round}` : roundOf(h)}</span><span class="pill ask">See courts</span></span></button>`;
 export function hostedNow() {
 	const now = app.S.hosted.filter(h => !h.start || h.start.startsWith(today()));
-	return now.length ? `<h2>On the courts today</h2>${now.map(card).join('')}` : '';
+	return now.length ? `<h2>On the courts today</h2>${now.map(h => card(h, h.on)).join('')}` : '';
 }
 export function hostedPast() {
 	const past = app.S.hosted.filter(h => !h.session && h.start && h.start < today()).reverse();
-	return past.length ? `<h2>Past ad hoc sessions</h2>${past.map(card).join('')}` : '';
+	return past.length ? `<h2>Past ad hoc sessions</h2>${past.map(h => card(h)).join('')}` : '';
 }
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);

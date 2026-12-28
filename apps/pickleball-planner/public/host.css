@@ -9,6 +9,9 @@ button:disabled{opacity:.4;cursor:default}
 .spot .big{font:400 2.2em/1.2 "Bebas Neue",Impact,sans-serif;letter-spacing:.025em}
 @media(max-width:374px){.spot{font-size:18px}}
 @media(max-width:350px){.spot{font-size:16px}}
+/* Today's session on the Sessions tab, while you're on court */
+.playing{background:var(--court);border-color:var(--court);color:#fff}
+.playing .soft{color:inherit}
 .where{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:12px}
 .where>*{min-width:0;overflow-wrap:anywhere}
 .spot.rest{padding-block:20px;background:#E7E1D2;border-color:#D6CDB8;color:var(--ink)}

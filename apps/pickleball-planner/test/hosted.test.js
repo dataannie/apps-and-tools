@@ -70,6 +70,27 @@ test('players see every round, without skill levels or ranks', async () => {
 	assert.equal((await jo.me()).members.find(m => m.id === s.players[0].member).level, 2);
 });
 
+test("today's card says which court someone is on in the current round", async () => {
+	const { env, jo, members, hosted, state } = await hosting();
+	const save = s => jo.post('hosted/save', { id: hosted, device: A, state: s });
+	const on = async p => (await p.me()).hosted[0].on;
+	const s = newRound({ ...state, courts: [{ ...state.courts[0], singles: true, name: 'Centre' }] }, 1);
+	const isOn = (round, p) => [...round.matches[0].a, ...round.matches[0].b].includes(s.players.find(x => x.member === p.id).id);
+	await save(s);
+	// The session is days away
+	for (const p of members) assert.equal(await on(p), null);
+	await env.DB.prepare('UPDATE hosted SET starts_at = ?').bind(day(0) + 'T09:00').run();
+	for (const p of members) assert.deepEqual(await on(p), isOn(s.rounds[0], p) ? { court: 'Centre', round: 1 } : null);
+	assert.equal(await on(jo), null);
+	// The next round, then back to the one before
+	const next = newRound(s, 2);
+	await save(next);
+	for (const p of members) assert.deepEqual(await on(p), isOn(next.rounds[1], p) ? { court: 'Centre', round: 2 } : null);
+	await save(showRound(next, 0));
+	for (const p of members) assert.deepEqual(await on(p), isOn(s.rounds[0], p) ? { court: 'Centre', round: 1 } : null);
+	assert.equal('state' in (await jo.me()).hosted[0], false);
+});
+
 test('members keep their rank for next time, and a save only changes the ranks the host changed', async () => {
 	const { env: { DB: db }, jo, hosted, state } = await hosting();
 	const [sam, kat, ben] = state.players, save = s => jo.post('hosted/save', { id: hosted, device: A, state: s });
