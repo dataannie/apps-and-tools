@@ -2,14 +2,15 @@
 
 24 December 2026
 
-A small web app for a group of any size to vote on times, see who is playing, manage extra players and split court costs. Players open a shared link, enter a group code and pick their name before they see any sessions. Nobody needs an account.
+A small web app for groups of any size to vote on times, see who is playing, manage extra players and split court costs. Players open a shared link, enter their group's code and pick their name before they see any sessions. Nobody needs an account.
 
 ## Scope
 
-Version 1 covers one group, with one or more organisers. The group has no minimum or maximum size, and players can be added or removed at any time.
+The app can hold several groups. Each one has one or more organisers and its own codes, players, venues, sessions, costs and stats, and can't see anything of another group's. A super admin adds the groups and can open any of them. A group has no minimum or maximum size, and players can be added or removed at any time.
 
 **In version 1**
 
+- Several groups, each with its own player and organiser codes
 - Voting on proposed times
 - RSVPs, adding other players and a pending list
 - Saved venues with name, address, usual price and cancellation notice
@@ -24,6 +25,18 @@ Version 1 covers one group, with one or more organisers. The group has no minimu
 - Taking payments, or balances carried between sessions
 - Phone notifications
 - Booking courts through a venue's system
+
+## Groups
+
+- The super admin code opens the Groups page. It isn't any group's organiser code, and only the person who runs the app has it.
+- The app makes every code, so two groups can't end up with the same one. A player code is two pickleball words and an everyday word, such as dink-paddle-maple. An organiser code has three pickleball words and an everyday word, such as lob-kitchen-volley-tiger.
+- Codes ignore capitals, and a space counts as a hyphen. A group keeps the codes it has until an organiser makes a new one.
+- A new group starts empty. The first person to use its organiser code becomes the first organiser.
+- The super admin has the organiser view in every group. They aren't on a group's player list, and can't vote or RSVP until they pick a player name there. The phone remembers that name for each group.
+- A session the super admin hosts without a player name shows "Super admin" as the host.
+- Someone who plays in two groups uses a code for each, one at a time.
+- If a second tab has switched to another group, a change made in the first tab isn't saved. The page updates and asks the person to try again.
+- Groups can be renamed. They can't be deleted in the app.
 
 ## How a session runs
 
@@ -181,7 +194,7 @@ The app is designed for phones first, with the main action on each screen reacha
 
 | Screen | Shows | Actions |
 | --- | --- | --- |
-| Join | One code box for the player or organiser code, then a searchable drop-down of names in alphabetical order. The organiser code lists organisers only. No sessions or menu until a name is picked | Enter the code, then pick a name or add one from the search |
+| Join | One code box for the player, organiser or super admin code, then the group's name with a searchable drop-down of names in alphabetical order. The organiser code lists organisers only. No sessions or menu until a name is picked | Enter the code, then pick a name or add one from the search |
 | Sessions | Upcoming sessions, soonest first, then open votes, then past sessions with the most recent first. A List / Calendar switch shows a month view instead, with the date circled in green when the viewer is signed up (In, Pending or voted Yes) and a gold dot under it when they are not. Past sessions use lighter shades and cancelled ones a grey dot. Today's hosted sessions come first, until the host ends them. One the viewer is playing in shows their court, or that they are resting, in the colours of their card on the courts page. Upcoming cards show players signed up and the player's own status. Past cards show Attended or Not attended, the number of players, and a label of Owing or Paid with the amount, guests included; organisers also see how many are unpaid. Attended means the person was In when it took place. A drop-down filters past sessions: All, Attended (default), Not attended, Not cancelled or Cancelled. Attended also shows any session the person still owes for, and Not cancelled any cancelled one. An organiser removes a no-show from the player list | Open a session; in the calendar, tap a day to see its sessions, or for organisers start a new one |
 | Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any, and whether the host has ended the session | See courts, My stats, RSVP, add other players, add to calendar |
@@ -193,8 +206,9 @@ The app is designed for phones first, with the main action on each screen reacha
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
 | My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers pick a player to view it as, or switch to Everyone |
 | Everyone's stats (organiser) | A session picker, totals, the games in one session, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
+| Groups (super admin) | Every group with its name, number of players and organisers, and both codes, hidden until tapped. The open group is marked | Add, rename or open a group, show a code, copy an organiser invite (app link and organiser code) |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
-| Group (organiser) | Current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Show, hide or change either code, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away asks for a new organiser code |
+| Group (organiser) | The group's name, with the current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Show or hide either code, make a new one, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away makes a new organiser code |
 
 ### Visual style
 
@@ -202,6 +216,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - The "Are you playing?" box is soft apricot (#FFDDC2) with a deeper apricot outline (#C9783A) until the player answers. In and Out look the same until one is chosen.
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
 - Four text sizes: page titles (36px), the round, timer, court numbers and a page's venue name (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits, the card with your own court and full screen have their own sizes.
+- The super admin sees the open group's name in small text above the page title.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
 - The location on a session or vote is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.
@@ -253,7 +268,7 @@ On an upcoming session, organisers can copy the player list. It has one name per
 
 Everyone uses the shared link and one code box. The player code opens the player view. The organiser code opens the organiser view, and works only for people marked as organisers. Only organisers can create sessions, lock in times or change costs.
 
-An organiser marks others as organisers in the Group tab. There is always at least one organiser. Someone who loses the role drops back to the player view. The two codes must differ. Both codes are set when the app goes live, before the link is shared. While there are no organisers, the organiser code asks for a name and that person becomes the first organiser. Players then join with the player code, or an organiser adds them. Each phone remembers the name chosen, and tapping the name at the top right opens a menu to switch player or use another code. Organisers can also switch between organiser and player view there in one tap, without a code, staying on the same session. The code is asked for again only on a new phone or browser, after browser data is cleared, or when the organiser changes the code.
+An organiser marks others as organisers in the Group tab. There is always at least one organiser. Someone who loses the role drops back to the player view. The app makes both codes when the group is added. The first group's are set when the app goes live. While there are no organisers, the organiser code asks for a name and that person becomes the first organiser. Players then join with the player code, or an organiser adds them. Each phone remembers the name chosen, and tapping the name at the top right opens a menu to switch player or use another code. Organisers can also switch between organiser and player view there in one tap, without a code, staying on the same session. The code is asked for again only on a new phone or browser, after browser data is cleared, or when an organiser makes a new code. Changing the super admin code signs out everyone who used the old one.
 
 Picking a name is not proof of identity, so a player could change someone else's RSVP. Each session keeps a short list of recent changes, seen only by organisers, so mistakes are easy to spot and fix.
 
@@ -274,8 +289,9 @@ Picking a name is not proof of identity, so a player could change someone else's
 
 **Safeguards**
 
-- Codes are checked on the server. They are stored in readable form so organisers can see them in the Group tab, and are never sent to players' phones. They should not be reused from anywhere else.
-- Repeated wrong codes are slowed down, counted for each home or mobile network.
+- The server checks which group the person is in on every request, and finds players, venues and sessions in that group only.
+- Codes are checked on the server. Group codes are stored in readable form so organisers can see them in the Group tab, and are never sent to players' phones. The super admin code is only kept as a hosting secret and needs at least 12 characters.
+- Repeated wrong codes are slowed down, counted for each home or mobile network. A right group code doesn't reset the count.
 - Removing an organiser, or taking the role away from one, sets a new organiser code in the same step.
 - The page asks search engines not to list it, and uses no ads or tracking.
 - Skill levels and ranks are sent to organisers' phones only.
@@ -286,7 +302,7 @@ Picking a name is not proof of identity, so a player could change someone else's
 
 The real app is a PWA: it opens from the link and can be added to the home screen. It follows PickleMix's colours, fonts, cards and bottom menu. Players have two tabs in the menu, Sessions and Stats. On a wide screen, the menu moves to the left side and shows only icons until it is opened. The clickable prototype is the reference for layout and flow, except its sample data and the sample codes and links on the code screen.
 
-The Google key and the starting value of both codes are hosting secrets, never in the repository. After first use the codes are kept in the database, so organisers can change them in the Group tab. Venue search goes through the app's server, so the Google key never reaches a phone.
+The Google key, the super admin code and the first group's starting codes are hosting secrets, never in the repository. Group codes are kept in the database, so organisers can change them in the Group tab. Venue search goes through the app's server, so the Google key never reaches a phone.
 
 Venue search uses the Google Places API. It needs a Google Cloud account with billing turned on, a usage limit, and a key restricted to the Places API.
 
@@ -296,7 +312,7 @@ Cloudflare Workers with its D1 database is the suggested home, because one free 
 - Supabase is a workable alternative, but it [pauses free projects after a quiet week](https://supabase.com/docs/guides/platform/paused-projects). That is a poor fit for occasional sessions.
 - The free web address is enough to start. A custom domain is optional and costs extra.
 
-The main tables are members, venues, sessions, time options, votes, RSVPs, changes and hosted sessions. A hosted session is one row, with its players, courts and rounds kept together as JSON. Scores that players send wait in their own table until the host's phone has them.
+The main tables are groups, group codes, members, venues, sessions, time options, votes, RSVPs, changes and hosted sessions. A hosted session is one row, with its players, courts and rounds kept together as JSON. Scores that players send wait in their own table until the host's phone has them.
 
 Free plan limits were checked on 24 December 2026.
 
@@ -321,6 +337,8 @@ Free plan limits were checked on 24 December 2026.
 - [ ] Add to calendar gives a calendar file on iPhone, Android and computers, with an address that opens in maps.
 - [ ] The organiser code does not work for someone who is not marked as an organiser.
 - [ ] Cutting a court after RSVPs close asks which late dropouts to let off.
+- [ ] A new group's organiser and players see none of another group's players, venues, sessions or stats.
+- [ ] Only the super admin code opens the Groups page.
 - [ ] A player without the organiser code cannot change a session or its cost.
 - [ ] Two people taking the last spot at once cannot both be confirmed.
 - [ ] Hosting a planner session starts with its courts and the players who are In.
