@@ -199,7 +199,8 @@ The app is designed for phones first, with the main action on each screen reacha
 - Two fonts: Bebas Neue for page titles, a player's own court and full screen headings, and Inter for everything else.
 - The "Are you playing?" box is soft apricot (#FFDDC2) with a deeper apricot outline (#C9783A) until the player answers. In and Out look the same until one is chosen.
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
-- Four text sizes: page titles (36px), the round, timer and court numbers (24px), normal text (18px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (16px). The clock picker's digits, the card with your own court and full screen have their own sizes, and nothing is smaller than 16px.
+- Four text sizes: page titles (36px), the round, timer and court numbers (24px), normal text (18px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (16px). The clock picker's digits and am/pm buttons, the card with your own court and full screen have their own sizes, and nothing is smaller than 16px.
+- Text grows with the text size set on the phone, up to double. Rows wrap to make room, and wide tables scroll sideways. Page titles, the bottom menu, the calendar and full screen buttons grow less.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
