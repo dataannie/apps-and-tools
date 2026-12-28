@@ -69,3 +69,21 @@ test('someone with expenses cannot be removed from the group', async () => {
 	await sam.do(id, 'expenses/delete', { id: (await jo.in(id, 'state')).expenses[0].id });
 	assert.equal((await jo.do(id, 'members/remove', { id: samId })).status, 200);
 });
+
+test('sending the same new expense twice records it once', async () => {
+	const { jo, id, joId, samId } = await trip();
+	const body = lunch(joId, [joId, samId], { key: 'a1b2c3d4-e5f6' });
+	await jo.do(id, 'expenses/save', body);
+	const r = await jo.do(id, 'expenses/save', body);
+	assert.equal(r.expenses.length, 1);
+	assert.equal(r.expenses[0].id, 'a1b2c3d4-e5f6');
+});
+
+test('a key already used in another group is refused', async () => {
+	const a = await trip();
+	await a.jo.do(a.id, 'expenses/save', lunch(a.joId, [a.joId, a.samId], { key: 'shared-key-0001' }));
+	const other = await a.jo.create({ name: 'Ski', currency: 'AUD', currencies: [], me: 'Jo' });
+	const { me } = await a.jo.in(other.id, 'state');
+	const r = await a.jo.do(other.id, 'expenses/save', lunch(me.id, [me.id], { key: 'shared-key-0001' }));
+	assert.equal(r.status, 409);
+});

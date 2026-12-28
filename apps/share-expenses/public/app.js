@@ -192,7 +192,7 @@ const avail = () => [...new Set([...S.group.currencies, f.currency])];
 const amt = () => toMinor(Number(f.amount || 0), f.currency);
 const bcur = () => (converting() ? home() : f.currency);
 const total = () => (converting() ? toMinor(Number(f.home || 0), home()) : amt());
-const fresh = () => ({ amount: '', currency: S.group.currency, convert: false, home: '', homeEdited: false, active: 'orig', rate: null, title: '', category: 'Food', date: today(), paidBy: S.me.id, picked: new Set(S.members.map(m => m.id)), fixed: {} });
+const fresh = () => ({ key: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, amount: '', currency: S.group.currency, convert: false, home: '', homeEdited: false, active: 'orig', rate: null, title: '', category: 'Food', date: today(), paidBy: S.me.id, picked: new Set(S.members.map(m => m.id)), fixed: {} });
 function fromExpense(e) {
 	const ids = e.shares.map(s => s.member), ev = splitEven(e.bucketAmount, ids);
 	const even = ev.every(x => e.shares.find(y => y.member === x.member)?.amount === x.amount), conv = e.currency !== e.bucket;
@@ -389,7 +389,7 @@ const ACTIONS = {
 	save: async () => {
 		const { rows } = shareRows(), typed = Object.keys(f.fixed).length;
 		const split = typed ? { type: 'exact', shares: Object.fromEntries(rows.filter(r => r.on).map(r => [r.id, r.amount])) } : { type: 'even', members: rows.filter(r => r.on).map(r => r.id) };
-		S = await api(`g/${gid()}/expenses/save`, { id: f.id, title: f.title.trim(), category: f.category, date: f.date, paidBy: f.paidBy, amount: amt(), currency: f.currency, convert: converting(), homeAmount: converting() ? total() : undefined, split });
+		S = await api(`g/${gid()}/expenses/save`, { id: f.id, key: f.key, title: f.title.trim(), category: f.category, date: f.date, paidBy: f.paidBy, amount: amt(), currency: f.currency, convert: converting(), homeAmount: converting() ? total() : undefined, split });
 		f = null; entry = '';
 		go(`g/${gid()}/timeline`);
 	},
@@ -529,10 +529,14 @@ const INPUTS = {
 	convert: el => { f.convert = el.checked; f.home = ''; f.homeEdited = false; f.active = 'orig'; entryHome = ''; paint1(); if (f.convert) getRate(); },
 };
 
+const ONCE = new Set(['save', 'paid', 'undo', 'delete', 'remove', 'done', 'toggle-org', 'joinas']);
 document.addEventListener('click', async e => {
 	const el = e.target.closest('[data-a]');
 	if (!el) return;
-	try { await ACTIONS[el.dataset.a]?.(el.dataset.i, el); } catch (err) { toast(err.message); }
+	// One tap at a time for actions that change data, so a double tap does it once
+	const once = ONCE.has(el.dataset.a);
+	if (once) { if (el.dataset.busy) return; el.dataset.busy = '1'; el.setAttribute('aria-disabled', 'true'); }
+	try { await ACTIONS[el.dataset.a]?.(el.dataset.i, el); } catch (err) { toast(err.message); } finally { if (once) { delete el.dataset.busy; el.removeAttribute('aria-disabled'); } }
 });
 const fields = form => {
 	const out = {};

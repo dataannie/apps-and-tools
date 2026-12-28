@@ -47,6 +47,12 @@ export async function saveExpense(db, groupId, who, body) {
 	if (!currenciesOf(group).includes(currency) && before?.currency !== currency) throw new Oops(400, 'Pick a currency');
 	const split = shares(bucketAmount, body.split, members);
 	let id = body.id;
+	// A new expense carries a key from the phone. Sending the same key again, from a double tap or a retry, changes nothing.
+	const key = !id && typeof body.key === 'string' && /^[\w-]{8,64}$/.test(body.key) ? body.key : null;
+	if (key) {
+		const seen = await db.prepare('SELECT group_id FROM expenses WHERE id = ?').bind(key).first();
+		if (seen) { if (seen.group_id !== groupId) throw new Oops(409, 'Try again'); return key; }
+	}
 	if (id) {
 		const old = await db.prepare('SELECT created_by FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
 		if (!old) throw new Oops(404, 'That expense is no longer listed');
@@ -58,7 +64,7 @@ export async function saveExpense(db, groupId, who, body) {
 		db.prepare('DELETE FROM shares WHERE expense_id = ?').bind(id),
 	] : [
 		db.prepare('INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, rate, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind((id = crypto.randomUUID()), groupId, title, body.category, body.date, body.paidBy, who.id, body.amount, currency, bucket, bucketAmount, rate, Date.now()),
+			.bind((id = key ?? crypto.randomUUID()), groupId, title, body.category, body.date, body.paidBy, who.id, body.amount, currency, bucket, bucketAmount, rate, Date.now()),
 	];
 	await db.batch([...make, ...split.map(s => db.prepare('INSERT INTO shares (expense_id, member_id, amount) VALUES (?, ?, ?)').bind(id, s.member, s.amount))]);
 	await clearDone(db, groupId);
