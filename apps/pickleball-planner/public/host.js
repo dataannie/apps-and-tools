@@ -3,7 +3,7 @@ import { app, organiser, send } from './state.js';
 import { openForm } from './form.js';
 import { showDay, showTime, today } from './dates.js';
 import { device, forget, mine, offline, show, shown, take } from './host-store.js';
-import { endedNote, hostRounds, watchRounds } from './host-rounds.js';
+import { hostRounds, watchRounds } from './host-rounds.js';
 import { courtsTab, playersTab } from './host-setup.js';
 
 /* Host mode: one organiser's phone runs the session, and everyone else follows along */
@@ -33,7 +33,7 @@ export function hostedPast() {
 }
 export function hostButton(s) {
 	const h = app.S.hosted.find(x => x.session === s.id);
-	if (h) return (h.ended ? endedNote : '') + btn('hostOpen', h.ended ? 'See rounds' : `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
+	if (h) return btn('hostOpen', h.ended ? 'Session ended: see rounds' : `See courts${h.rounds ? `: round ${h.rounds}` : ''}`, 'go', h.id) + (h.played ? btn('myStats', 'My stats', '', h.id) : '');
 	return organiser() && !s.cancelled ? btn('hostSession', 'Host this session', 'go', s.id) : '';
 }
 
