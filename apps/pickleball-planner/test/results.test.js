@@ -20,3 +20,9 @@ test('results are kept for each partner and each opponent', () => {
 	assert.deepEqual(list('partners'), [['Kat', 1, 1, 0, 3], ['Ben', 0, 0, 1, 0]]);
 	assert.deepEqual(list('opponents'), [['Ben', 2, 1, 0, 5], ['Lee', 1, 1, 1, 3], ['Kat', 0, 0, 1, 0]]);
 });
+
+test("a game without a score is counted, but isn't in the results", () => {
+	const list = side => perPerson([...games, { partners: [lee], opponents: [kat, ben], score: null }], side).map(p => [p.name, p.games, p.won, p.lost, p.tied, p.points]);
+	assert.deepEqual(list('partners'), [['Kat', 2, 1, 1, 0, 3], ['Ben', 1, 0, 0, 1, 0], ['Lee', 1, 0, 0, 0, 0]]);
+	assert.deepEqual(list('opponents')[0], ['Ben', 4, 2, 1, 0, 5]);
+});

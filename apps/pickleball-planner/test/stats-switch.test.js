@@ -134,3 +134,9 @@ test('only the first section starts open, and the phone remembers what was tappe
 	await actions.statsOf('everyone');
 	assert.deepEqual(open(), ['Games (by order of play)']);
 });
+
+test('someone with only unscored games is in Partners and opponents, with dashes for results', async () => {
+	const lee = { id: 'lee', name: 'Lee' }, games = [{ partners: [lee], opponents: [{ id: 'kat', name: 'Kat' }], score: null }];
+	Object.assign(app, { S: { ...base, stats: { mine: [{ id: 'a', rests: 0, games }], players: [] } }, statsFor: 'a' });
+	assert.match(statsScreen(), /Lee<\/th><td>1<\/td><td>–<\/td><td>–<\/td>/);
+});

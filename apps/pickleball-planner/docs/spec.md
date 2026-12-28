@@ -166,7 +166,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - In organiser view, My stats has a player drop-down above the session one. It starts on the organiser, then lists everyone named who has had a round, from A-Z. The session stays picked when the player changes. Opening the Stats tab again goes back to the organiser's own stats.
 - Each section opens and closes by its heading, and the phone remembers which are open. The first one starts open.
 - One session lists its games in the order they were played, with or without a score. In the group's stats, the winners come first.
-- Results only count games with a score. Win rate is wins divided by games, and a tie counts as half a win.
+- Results only count games with a score. Games without one still count in the number of games, including with each partner and against each opponent. Win rate is wins divided by games, and a tie counts as half a win.
 - A session has a My stats button under See courts for anyone who had a round in it.
 - Adjusted points treat each score as the difference between the two sides' ratings, and find the ratings that fit every score best. Ratings are pulled towards 0, so a player needs several good games to rank high.
 - Players who are level share a place. Anyone without a score is left out of the rankings.

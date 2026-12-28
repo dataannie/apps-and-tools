@@ -29,7 +29,8 @@ function gameRow(game) {
 
 function peopleCard(games, one) {
 	const rows = perPerson(games, side).filter(p => one || !p.unnamed), ties = rows.some(p => p.tied);
-	const columns = { name: 'Player', games: 'Games', won: heading(ties), points: '+/−' }, cells = { won: p => record(p, ties), points: p => signed(p.points) };
+	const columns = { name: 'Player', games: 'Games', won: heading(ties), points: '+/−' }, any = p => p.won + p.lost + p.tied;
+	const cells = { won: p => (any(p) ? record(p, ties) : '–'), points: p => (any(p) ? signed(p.points) : '–') };
 	return section('my-people', 'Partners and opponents', `<div class="switch" role="group" aria-label="Show">${Object.entries(SIDES).map(([id, name]) => `<button type="button" data-a="statsSide" data-i="${id}" class="${side === id ? 'on' : ''}" aria-pressed="${side === id}">${name}</button>`).join('')}</div>
 		${rows.length ? table('people', columns, rows, cells) : `<p class="soft">No ${side} yet</p>`}`, { look: 'roomy' });
 }
@@ -49,7 +50,7 @@ export function myStatsScreen() {
 	return `${viewAs()}<span class="arrow"><select id="my-session" aria-label="Stats for">${option('', 'All sessions', one?.id ?? '')}${mine.map(s => option(s.id, name(s), one?.id)).join('')}</select></span>
 		<dl class="tiles fit">${one ? '' : tile(mine.length, 'Sessions')}${tile(all.length, 'Games')}${tile(record(t), t.tied ? 'Won–lost–tied' : 'Won–lost')}${tile(t.games ? `${Math.round(100 * rate(t))}%` : '–', 'Win rate')}${tile(points(t.points), 'Points')}${one ? tile(one.rests, 'Rests') : ''}</dl>
 		${one ? section('my-games', GAMES, all.length ? `<ul class="played">${all.map(gameRow).join('')}</ul>` : '<p class="soft">No games yet</p>', { open: true }) : sessionsCard(mine.map(s => ({ id: s.id, name: name(s), ...totals(scored(s.games)) })))}
-		${games.length ? peopleCard(games, one) : ''}`;
+		${all.length ? peopleCard(all, one) : ''}`;
 }
 
 export const actions = {
