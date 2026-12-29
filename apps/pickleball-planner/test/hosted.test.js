@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join, phone } from './phone.js';
 import { day, guest, session } from './session.js';
-import { addPlayers, addScores, endSession, linkPlayers, newRound, renamePlayer, resumeSession, saveGame, setLevel, setPlace, showRound } from '../public/rounds.js';
+import { addCourts, addPlayers, addScores, endSession, linkPlayers, newRound, renameCourt, renamePlayer, resumeSession, saveGame, setCourt, setLevel, setMode, setPlace, setTarget, showRound, sitOut } from '../public/rounds.js';
 import { tidy } from '../src/tidy.js';
 
 const A = 'device-aaaaaaaaaaaa', B = 'device-bbbbbbbbbbbb';
@@ -50,6 +50,33 @@ test('an ad hoc session starts empty, and only organisers can host', async () =>
 	for (const path of ['start', 'save', 'take', 'delete']) assert.equal((await sam.post(`hosted/${path}`, { id: saved, device: B })).status, 403);
 	assert.equal((await jo.post('hosted/start', { session: 'x', device: A })).status, 404);
 	assert.equal((await jo.post('hosted/start', {})).status, 400);
+});
+
+test('a clone is a new ad hoc session with the same players, courts and settings', async () => {
+	const { env, jo, members: [sam, kat], hosted, state } = await hosting();
+	let s = addPlayers(state, [{ name: 'P1' }]);
+	s = setCourt(renameCourt(setTarget(setMode(s, 'teams'), 15), s.courts[0].id, 'Centre'), s.courts[0].id, { singles: true });
+	s = newRound(newRound(s, 1), 2);
+	const gone = s.players.find(p => p.member === kat.id).id;
+	s = endSession(setCourt(sitOut(s, s.players[0].id, true), s.courts[1].id, { off: true }));
+	await jo.post('hosted/save', { id: hosted, device: A, state: s });
+	await env.DB.prepare("UPDATE members SET name = 'Sammy', level = 3 WHERE id = ?").bind(sam.id).run();
+	await jo.post('members/remove', { id: kat.id });
+	const { saved, hosted: all } = await jo.post('hosted/start', { from: hosted, device: B });
+	assert.notEqual(saved, hosted);
+	const h = all.find(x => x.id === saved), { state: copy, mine } = await look(jo, saved, B);
+	assert.deepEqual([h.session, h.start.slice(0, 10), h.rounds, h.ended, mine], [null, day(0), 0, false, true]);
+	assert.deepEqual(copy.players.map(p => [p.name, p.member, p.out]).sort(), [['Sammy', sam.id], ['Kat'], ...s.players.filter(p => p.member !== sam.id && p.id !== gone).map(p => [p.name, p.member])].map(([n, m]) => [n, m, undefined]).sort());
+	assert.equal(copy.players.find(p => p.member === sam.id).level, 3);
+	assert.deepEqual(copy.courts.map(c => [c.number, c.name, c.singles, c.off]), [[1, 'Centre', true, undefined], [2, undefined, undefined, undefined]]);
+	assert.deepEqual([copy.mode, copy.target, copy.rounds, copy.ended], ['teams', 15, [], undefined]);
+	const ids = addCourts(addPlayers(copy, [{ name: 'New' }]), 1);
+	assert.equal(new Set([...ids.players, ...ids.courts].map(x => x.id)).size, ids.players.length + ids.courts.length);
+	assert.equal((await jo.post('hosted/save', { id: saved, device: B, state: newRound(copy, 1) })).saved, true);
+	// The original stays as it was
+	assert.deepEqual((await look(jo, hosted, A)).state, s);
+	assert.equal((await sam.post('hosted/start', { from: hosted, device: B })).status, 403);
+	assert.equal((await jo.post('hosted/start', { from: 'x', device: B })).status, 404);
 });
 
 test('players see every round, without skill levels or ranks', async () => {

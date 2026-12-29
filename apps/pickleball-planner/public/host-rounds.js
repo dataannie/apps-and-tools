@@ -74,7 +74,7 @@ export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
 
 export function hostRounds(s, info) {
-	const end = `${s.ended ? btn('hostResume', 'Resume session') : s.rounds.length ? btn('hostEnd', 'End session') : ''}${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
+	const end = `${s.ended ? btn('hostResume', 'Resume session') : s.rounds.length ? btn('hostEnd', 'End session') : ''}${btn('hostClone', 'Clone session')}${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
 	if (s.ended) return `${endedNote}${history(s)}${end}`;
 	if (!s.rounds.length) {
 		const why = blocked(s);
