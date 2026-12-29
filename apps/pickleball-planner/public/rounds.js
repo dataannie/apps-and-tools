@@ -118,6 +118,8 @@ export const removePlayer = change((s, id) => {
 	if (s.rounds.some(r => took(r, id))) player(s, id).gone = true;
 	else s.players = s.players.filter(p => p.id !== id);
 });
+/* Players on a court stay */
+export const removePlayers = s => listed(s).reduce((left, p) => removePlayer(left, p.id), s);
 /* Everyone listed, A-Z */
 export const sorted = s => listed(s).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
@@ -189,6 +191,8 @@ export const removeCourt = change((s, id) => {
 	if (s.rounds.some(r => r.matches.some(m => m.court === id))) s.courts.find(c => c.id === id).gone = true;
 	else s.courts = s.courts.filter(c => c.id !== id);
 });
+
+export const removeCourts = s => s.courts.filter(c => !c.gone).reduce((left, c) => removeCourt(left, c.id), s);
 
 /* ---------- rounds ---------- */
 /* The line-ups played on a court. Without a score, that's the pairs as drawn. */

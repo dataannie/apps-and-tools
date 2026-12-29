@@ -262,6 +262,20 @@ test('a player removed after playing keeps their place in earlier rounds, and ca
 	assert.equal(r.addPlayers(s, [{ name: name.toLowerCase() }]).players.length, 5);
 });
 
+test('removing everyone keeps players on a court, and removing every court keeps finished games', () => {
+	let s = rounds(start(10, 2), 1);
+	const [m, cut] = last(s).matches;
+	const on = last(s).matches.flatMap(r.playing).sort();
+	assert.deepEqual(r.listed(r.removePlayers(s)).map(p => p.id).sort(), on);
+	assert.deepEqual(r.removePlayers(start(6, 1)).players, []);
+	s = r.removeCourts(r.saveGame(s, 0, m.court, 0, { a: m.a, b: m.b, score: [11, 4] }));
+	assert.equal(r.openCourts(s).length, 0);
+	assert.deepEqual(last(s).matches.map(x => x.court), [m.court]);
+	assert.ok(r.playing(cut).every(p => last(s).resting.includes(p)));
+	// The next court is number 1 again
+	assert.equal(r.openCourts(r.addCourts(s, 1))[0].number, 1);
+});
+
 test('swapping keeps everyone in one place, and a court with a score is locked', () => {
 	let s = rounds(start(5, 1), 1);
 	const m = last(s).matches[0], [on] = m.a, [off] = last(s).resting;

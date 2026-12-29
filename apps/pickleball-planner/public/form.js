@@ -46,6 +46,8 @@ export async function saveForm(path, body, done, then, next) {
 let armed = '', timer;
 export const removeButton = (action, id, name) => armed === id
 	? btn(action, 'Remove?', 'x armed', id, `Tap again to remove ${name}`) : btn(action, '&#10005;', 'x', id, `Remove ${name}`);
+export const removeAll = (action, what) => armed === action
+	? btn(action, 'Remove all?', 'clear armed', '', `Tap again to remove all ${what}`) : btn(action, 'Remove all', 'link clear', '', `Remove all ${what}`);
 export function secondTap(id) {
 	const second = armed === id;
 	clearTimeout(timer);
