@@ -15,6 +15,7 @@ import * as sessionForm from './session-form.js';
 import * as places from './places.js';
 import * as venues from './venues.js';
 import * as group from './group.js';
+import * as groups from './groups.js';
 import * as host from './host.js';
 import * as hostRounds from './host-rounds.js';
 import * as hostSetup from './host-setup.js';
@@ -45,7 +46,7 @@ const SCREENS = {
 
 function title(at) {
 	if (!at) return TABS.find(t => t[0] === app.tab)[1];
-	return !app.S.me ? 'Join' : at === 'code' ? 'Use another code' : 'Switch player';
+	return at === 'groups' ? 'Groups' : !app.S.me ? 'Join' : at === 'code' ? 'Use another code' : app.S.me.outside ? 'Pick a name' : 'Switch player';
 }
 
 /* On a wide screen the tabs are down the side, as icons only until the pane is opened */
@@ -64,21 +65,24 @@ app.render = () => {
 	// The other tabs need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
 	if (at || app.tab !== 'group') group.hideCodes();
+	if (at !== 'groups') groups.hideCodes();
 	const courts = !at && app.hosting, fromSession = !at && app.tab === 'stats' && app.open, page = courts || fromSession || (!at && app.tab === 'sessions' && [...S.sessions, ...S.votes].some(s => s.id === app.open));
 	$('back').hidden = !page;
 	$('back').innerHTML = `&lsaquo; ${(courts || fromSession) && app.open ? 'Session' : 'Sessions'}`;
 	$('title').hidden = page;
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
-	$('who').hidden = !!at;
-	$('who').textContent = S.me ? S.me.name + (organiser() ? ' (organiser)' : '') : '';
+	$('in').hidden = !S.admin || !S.in?.name || !['', 'name'].includes(at);
+	$('in').textContent = S.in?.name ?? '';
+	$('who').hidden = !!at && !(at === 'groups' && S.me);
+	$('who').textContent = S.me ? S.me.name + (S.admin ? ' (super admin)' : organiser() ? ' (organiser)' : '') : '';
 	$('nav').hidden = !menu;
 	document.body.classList.toggle('menu', menu);
 	$('nav').innerHTML = `<button data-a="pane" id="pane" aria-label="Side menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` + TABS.slice(0, organiser() ? TABS.length : 2).map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg><span>${name}</span></button>`).join('');
 	showPane();
 	document.body.classList.toggle('full', full);
-	$('app').innerHTML = at ? join.joinScreen() : full ? hostFull.fullScreen() : courts ? host.hostScreen() : SCREENS[app.tab]();
+	$('app').innerHTML = at === 'groups' ? groups.groupsScreen() : at ? join.joinScreen() : full ? hostFull.fullScreen() : courts ? host.hostScreen() : SCREENS[app.tab]();
 	if (full) hostFull.fit();
 	timer.tick();
 };
@@ -96,6 +100,7 @@ const ACTIONS = {
 	...places.actions,
 	...venues.actions,
 	...group.actions,
+	...groups.actions,
 	...host.actions,
 	...hostRounds.actions,
 	...hostSetup.actions,
@@ -111,7 +116,7 @@ const ACTIONS = {
 	tab: openTab,
 	pane: togglePane,
 };
-const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
+const FORMS = { ...join.forms, ...sessions.forms, ...sessionForm.forms, ...votes.forms, ...addPlayer.forms, ...cancel.forms, ...share.forms, ...venues.forms, ...group.forms, ...groups.forms, ...host.forms, ...hostSetup.forms, ...hostRounds.forms, ...hostScore.forms, ...myScore.forms, ...timer.forms };
 
 document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');

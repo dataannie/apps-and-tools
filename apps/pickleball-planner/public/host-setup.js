@@ -1,15 +1,16 @@
 import { $, btn, esc, search, toast } from './ui.js';
 import { app } from './state.js';
 import { closeList, combo, draw, lists } from './combo.js';
-import { box, number, openForm, removeButton, secondTap, values } from './form.js';
+import { box, number, openForm, removeAll, removeButton, secondTap, values } from './form.js';
 import { called, ordered } from './players.js';
 import { grip, placeBox, unranked } from './host-rank.js';
 import { commit, mine, shown } from './host-store.js';
-import { BY, LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, ranking, removeCourt, removePlayer, renameCourt, renamePlayer, setBy, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName } from './rounds.js';
+import { BY, LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, ranking, removeCourt, removeCourts, removePlayer, removePlayers, renameCourt, renamePlayer, setBy, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName, UNNAMED } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const refocus = action => document.querySelector(`[data-a="${action}"]`)?.focus({ preventScroll: true });
 const choice = (action, i, text, on, label = text) => `<button type="button" data-a="${action}" data-i="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${label}">${text}</button>`;
 
 /* ---------- players ---------- */
@@ -37,7 +38,7 @@ export function playersTab(s) {
 		return `<li class="${p.out ? 'away' : ''}" data-rank="${esc(p.id)}"><div class="who-row">${dragging ? grip : ''}${btn('hostRename', name, 'rename', p.id, `Rename ${p.name}`)}${skill}
 			<label class="tick only"><input type="checkbox" data-host-in="${esc(p.id)}" ${p.out ? '' : 'checked'} aria-label="${name} is playing"></label>${removeButton('hostRemove', p.id, p.name)}</div></li>`;
 	};
-	return `<div class="card"><h2>${here} of ${plural(people.length, 'player')} in</h2>
+	return `<div class="card"><div class="heading"><h2>${here} of ${plural(people.length, 'player')} in</h2>${people.length ? removeAll('hostClearPlayers', 'players') : ''}</div>
 		${btn('hostAdd', 'Add players', 'go')}${more ? btn('hostSignedUp', `Add ${more} more from the session`) : ''}
 		${people.length ? `${sorting ? `<div class="choices two" role="group" aria-label="Sort players">${choice('hostSort', 'name', 'Sort by name', !byRank())}${choice('hostSort', 'rank', 'Sort by rank', byRank())}</div>` : ''}<ul class="people ${dragging ? 'order' : ''}">${dragging ? ranking(s).map(row).join('') + (rest.length ? unranked : '') + rest.map(row).join('') : people.map(row).join('')}</ul>
 		<div class="tools">${btn('hostAllIn', 'All in')}${btn('hostAllOut', 'All out')}</div>` : '<p class="soft">Nobody yet</p>'}</div>
@@ -54,7 +55,7 @@ lists.host = typed => {
 	const taken = typed.trim() && (nameTaken(s, tidyName(typed)) || isPicked(tidyName(typed)));
 	return [
 		...list.filter(m => !has(m) && !isPicked(m.name)).map(m => ({ text: m.name, a: 'hostPick', i: 'member:' + m.id })),
-		...(add && !taken ? [{ text: `Add "${add}" as a visitor`, a: 'hostPick', i: 'name:' + add, fresh: true }] : []),
+		...(add && !taken ? [{ text: `Add "${add}"`, a: 'hostPick', i: 'name:' + add, fresh: true }] : []),
 		...(taken ? [{ text: `${tidyName(typed)} is already listed`, note: true }] : []),
 	];
 };
@@ -62,10 +63,10 @@ function drawPicks() {
 	$('picked').innerHTML = picks.map((p, i) => btn('hostUnpick', `${esc(p.name)} &#10005;`, '', i, `Remove ${p.name}`)).join('');
 }
 const pasted = text => text.split(/[\n,]+/).map(tidyName).filter(Boolean);
-/* A typed name that matches a member is that member */
+/* The person with a typed name. A new one joins the group. */
 const known = name => {
 	const m = app.S.members.find(x => same(x.name, name));
-	return m ? fromGroup(m.id) : { name };
+	return m ? fromGroup(m.id) : { name, ...(!UNNAMED.test(name) && { join: true }) };
 };
 
 /* ---------- courts ---------- */
@@ -77,22 +78,22 @@ export function courtsTab(s) {
 			${btn('hostSingles', c.singles ? 'Singles' : 'Doubles', 'small-btn', c.id, `${courtName(c)} is ${c.singles ? 'singles' : 'doubles'}. Change it`)}
 			<label class="tick only"><input type="checkbox" data-host-court="${esc(c.id)}" ${c.off ? '' : 'checked'} aria-label="${called} is in use"></label>${removeButton('hostCut', c.id, courtName(c))}</div></li>`;
 	};
-	return `<div class="card"><h2>Scoring</h2><div class="choices scoring"><span>Game to</span><i></i><span>Win by</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div></div>
-		<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
-		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
-		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul>${courts.length > 1 ? `<div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : ''}` : '<p class="soft">No courts yet</p>'}</div>`;
+	return `<div class="card"><h2>Scoring</h2><div class="scoring"><div class="choices"><span>Game to</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}</div><div class="choices"><span>Win by</span>${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div></div></div>
+		<div class="card"><div class="heading"><h2>${plural(openCourts(s).length, 'court')} in use</h2>${courts.length ? removeAll('hostClearCourts', 'courts') : ''}</div>
+		${btn('hostAddCourt', 'Add court', 'go')}
+		${courts.length ? `<ul class="people boxed">${courts.map(row).join('')}</ul>${courts.length > 1 ? `<div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : ''}` : '<p class="soft">No courts yet</p>'}</div>`;
 }
 
 let editing = '';
 export const actions = {
 	hostAdd: () => {
 		picks = [];
-		openForm('hostAdd', 'Add players', `${combo('host', 'Player or visitor', true)}<div class="picks" id="picked"></div>
+		openForm('hostAdd', 'Add players', `${combo('host', 'Player', true)}<div class="picks" id="picked"></div>
 			<label>Paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'How many unnamed players', '', 'numeric')}`, 'Add');
 	},
 	hostPick: i => {
 		const at = i.indexOf(':'), value = i.slice(at + 1);
-		picks.push(i.startsWith('member:') ? fromGroup(value) : { name: tidyName(value) });
+		picks.push(i.startsWith('member:') ? fromGroup(value) : known(tidyName(value)));
 		$('name').value = '';
 		drawPicks();
 		draw();
@@ -113,6 +114,15 @@ export const actions = {
 		if (isBusy(s, id)) return toast(`${name} is on a court. Swap them off first.`);
 		if (secondTap(id)) commit(removePlayer, id);
 	},
+	hostClearPlayers: () => {
+		const s = mine();
+		if (listed(s).every(p => isBusy(s, p.id))) return toast('Everyone is on a court');
+		if (!secondTap('hostClearPlayers')) return refocus('hostClearPlayers');
+		commit(removePlayers);
+		const left = listed(mine()).length;
+		if (left) toast(`${plural(left, 'player')} still on court`);
+		refocus('hostAdd');
+	},
 	hostLevel: id => {
 		// No level, 1, 2, 3, then no level again
 		commit(setLevel, id, [undefined, ...LEVELS][((player(mine(), id).level ?? 0) + 1) % (LEVELS.length + 1)]);
@@ -126,7 +136,10 @@ export const actions = {
 	hostBy: by => commit(setBy, by),
 	hostAllIn: () => commit(sitAllOut, false),
 	hostAllOut: () => commit(sitAllOut, true),
-	hostCourts: n => commit(addCourts, +n),
+	hostAddCourt: () => {
+		commit(addCourts, 1);
+		refocus('hostAddCourt');
+	},
 	hostCourtName: id => {
 		editing = id;
 		const c = mine().courts.find(x => x.id === id);
@@ -134,6 +147,11 @@ export const actions = {
 	},
 	hostSingles: id => commit(setCourt, id, { singles: !mine().courts.find(c => c.id === id).singles }),
 	hostCut: id => { if (secondTap(id)) commit(removeCourt, id); },
+	hostClearCourts: () => {
+		if (!secondTap('hostClearCourts')) return refocus('hostClearCourts');
+		commit(removeCourts);
+		refocus('hostAddCourt');
+	},
 	hostAllDoubles: () => commit(setSingles, false),
 	hostAllSingles: () => commit(setSingles, true),
 	hostTarget: t => commit(setTarget, +t),
@@ -162,7 +180,7 @@ export const forms = {
 		const name = tidyName(values().name), s = mine();
 		if (!name) return toast('Add a name');
 		if (nameTaken(s, name, editing)) return toast('That name is already listed');
-		commit(renamePlayer, editing, name);
+		commit(renamePlayer, editing, name, known(name));
 		saved();
 	},
 	hostCourtName: () => {

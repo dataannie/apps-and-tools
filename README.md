@@ -20,6 +20,7 @@ apps-and-tools/
 │   ├── upgrades/          # Guides for major framework upgrades
 │   ├── roles.md           # Roles a project can have
 │   ├── team-template.md   # Blank team charter
+│   ├── ui-guidelines.md   # UI rules and checklist for every app screen
 │   └── team.md            # Team charter for this repo
 ├── tools/
 │   └── framework.py       # Commands the framework's skills and workflows use
@@ -39,7 +40,7 @@ apps-and-tools/
 | App | Description | Status | Tags | Stack |
 |-----|-------------|--------|------|-------|
 | [baking-calculator](apps/baking-calculator/) | Offline phone PWA for scaling bread recipes, blending flour protein and logging bakes | 🚧 in progress | `web` `cooking` | HTML, JS modules, IndexedDB, service worker |
-| [pickleball-planner](apps/pickleball-planner/) | Phone app for a pickleball group to vote on times, RSVP, split court costs and run the rounds | ✅ working | `web` `sports` | HTML, JS modules, Cloudflare Workers, D1 |
+| [pickleball-planner](apps/pickleball-planner/) | Phone app for pickleball groups to vote on times, RSVP, split court costs and run the rounds | ✅ working | `web` `sports` | HTML, JS modules, Cloudflare Workers, D1 |
 | [shared-costs](apps/shared-costs/) | Phone app for a group to track and split shared costs, in any currency | 🚧 in progress | `web` `finance` | HTML, JS modules, Cloudflare Workers, D1 |
 
 **Status key:** 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived

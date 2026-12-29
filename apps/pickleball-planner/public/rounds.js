@@ -2,12 +2,14 @@ import { arrange, choosePlayers, courtsToFill, pairKey, seats, seeded } from './
 import { TARGETS, isGame, isTarget, lineUps, sameGame } from './scores.js';
 
 /* A hosted session, as one plain object:
-   players  { id, name, member, level, rank, out, gone, credit }. A lower rank is stronger, and only the order matters. out means sitting out, and gone means removed after playing.
+   players  { id, name, member, join, level, rank, out, gone, credit }. A lower rank is stronger, and only the order matters. out means sitting out, and gone means removed after playing.
+            join is true for a new name until the server adds it to the group and gives it a member.
    courts   { id, number, name, singles, off, gone }
    rounds   { matches: [{ court, a, b, games }], resting }, oldest first
    mode     'off', 'teams' or 'similar', for even matching
    by       'levels' or 'ranking', which even matching goes by. Older sessions don't have it, and use levels.
    on       the index of the earlier round everyone is looking at. Without it, that's the latest.
+   ended    true once the host has ended the session. Its rounds stay, and scores can still change.
    held     { round, timer } the last round's timer as it was when the latest was drawn, or the latest's while back on the last
    Games, rests and pairings are always counted from the rounds, so an edit to any round counts.
    The functions below that change a session return a new one, or the same one if the change isn't allowed. */
@@ -51,9 +53,11 @@ export const tidyName = name => String(name).trim().replace(/\s+/g, ' ').slice(0
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 export const nameTaken = (s, name, except) => listed(s).some(p => p.id !== except && same(p.name, name));
 
-/* Add people, as { name, member, level, rank }. Names already listed are skipped. Someone who was removed gets their games back. */
+/* Numbered players and guests, who don't join the group */
+export const UNNAMED = /^P\d+$|'s guest( \d+)?$/i;
+/* Add people, as { name, member, join, level, rank }. Names already listed are skipped. Someone who was removed gets their games back. */
 export const addPlayers = change((s, people) => {
-	for (const { name: raw, member, level, rank } of people) {
+	for (const { name: raw, member, join, level, rank } of people) {
 		const name = tidyName(raw);
 		if (!name || nameTaken(s, name) || (member && listed(s).some(p => p.member === member))) continue;
 		let p = s.players.find(q => q.gone && (member ? q.member === member : !q.member && same(q.name, name)));
@@ -63,6 +67,7 @@ export const addPlayers = change((s, people) => {
 			if (member) p.member = member;
 			s.players.push(p);
 		}
+		if (join && !p.member) p.join = true;
 		if (LEVELS.includes(level)) p.level = level;
 		if (rank != null) p.rank ??= rank;
 		arrive(s, p);
@@ -73,10 +78,28 @@ export function numbered(s, count) {
 	const from = Math.max(0, ...listed(s).map(p => +(/^P(\d+)$/i.exec(p.name)?.[1] ?? 0)));
 	return Array.from({ length: count }, (_, i) => ({ name: `P${from + i + 1}` }));
 }
-export const renamePlayer = change((s, id, raw) => {
-	const name = tidyName(raw);
+/* Rename a player. who is the person with that name, as addPlayers takes them, for a player who isn't in the group yet. */
+export const renamePlayer = change((s, id, raw, who = {}) => {
+	const name = tidyName(raw), p = player(s, id);
 	if (!name || nameTaken(s, name, id)) return false;
-	player(s, id).name = name;
+	p.name = name;
+	if (p.member) return;
+	delete p.join;
+	if (who.join) p.join = true;
+	else if (who.member && !s.players.some(q => q.member === who.member)) {
+		p.member = who.member;
+		p.level ??= who.level ?? undefined;
+		p.rank ??= who.rank ?? undefined;
+	}
+});
+/* Link new names to the members the server made for them, as { id, name, member }. One that was renamed since still has to join. */
+export const linkPlayers = change((s, joined) => {
+	for (const { id, name, member } of joined) {
+		const p = player(s, id);
+		if (!p?.join || p.name !== name) continue;
+		delete p.join;
+		if (member) p.member = member;
+	}
 });
 export const setLevel = change((s, id, level) => { player(s, id).level = level; });
 export const setMode = change((s, mode) => { s.mode = mode; });
@@ -95,6 +118,8 @@ export const removePlayer = change((s, id) => {
 	if (s.rounds.some(r => took(r, id))) player(s, id).gone = true;
 	else s.players = s.players.filter(p => p.id !== id);
 });
+/* Players on a court stay */
+export const removePlayers = s => listed(s).reduce((left, p) => removePlayer(left, p.id), s);
 /* Everyone listed, A-Z */
 export const sorted = s => listed(s).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
@@ -167,6 +192,8 @@ export const removeCourt = change((s, id) => {
 	else s.courts = s.courts.filter(c => c.id !== id);
 });
 
+export const removeCourts = s => s.courts.filter(c => !c.gone).reduce((left, c) => removeCourt(left, c.id), s);
+
 /* ---------- rounds ---------- */
 /* The line-ups played on a court. Without a score, that's the pairs as drawn. */
 const lineUpsPlayed = m => (m.games.length ? m.games : [m]);
@@ -236,6 +263,8 @@ export const redrawRound = change((s, seed) => {
 });
 /* The index of the round everyone is looking at */
 export const current = s => Math.min(s.on ?? Infinity, s.rounds.length - 1);
+/* Whether someone had a round, as a member or under their name. The server works it out the same way in src/hosted.js. */
+export const wasThere = (s, me) => s.players.some(p => (p.member ? p.member === me.id : same(p.name, me.name)) && s.rounds.some(r => took(r, p.id)));
 /* Where a member is in the current round, as { round, court }, or { round, rest } if they're off court. Null if they aren't playing. */
 export function spotOf(s, member) {
 	const p = s.players.find(x => !x.gone && x.member === member), round = s.rounds[current(s)];
@@ -270,10 +299,30 @@ export const clearRounds = change(s => {
 	s.rounds = [];
 	delete s.on;
 	delete s.held;
+	delete s.ended;
 	s.players = listed(s);
 	s.courts = s.courts.filter(c => !c.gone);
 	for (const p of s.players) delete p.credit;
 	s.timer = timer(s.timer.minutes);
+});
+
+/* A new session with the same players, courts and settings, and everyone and every court in. members has who is in the group now,
+   as { name, level, rank } by id. Someone who has left it stays by name. */
+export function cloneSession(s, members) {
+	const { players, courts, ...rest } = clearRounds(s);
+	const people = players.map(({ name, member, join, level, rank }) => (members.has(member) ? { ...members.get(member), member } : { name, join, level, rank }));
+	return addPlayers({ ...rest, players: [], courts: courts.map(({ off, ...c }) => c) }, people);
+}
+
+/* Ending a session stops its timer, so it can't ring later */
+export const endSession = change((s, now = Date.now()) => {
+	if (s.ended) return false;
+	s.ended = true;
+	Object.assign(s.timer, { left: timeLeft(s.timer, now), ends: 0 });
+});
+export const resumeSession = change(s => {
+	if (!s.ended) return false;
+	delete s.ended;
 });
 
 /* Who is off court in a round. In the last round that includes anyone who has come since. */
@@ -315,10 +364,12 @@ export const saveGame = change((s, n, court, i, game) => {
 });
 /* Add scores that players sent, oldest first, as { round, court, game, a, b, score, was }. game is its place in the round, from 0.
    was is the game as the player saw it, for a changed score. It only counts if the game is still like that.
+   A cleared score has was and an empty score, and the games after it move up, so the order they were sent in matters.
    A new score is left out if the game already has one, and so is any score for a court whose players have changed. */
-export const addScores = (s, scores) => [...scores].sort((x, y) => x.game - y.game).reduce((now, { round, court, game, a, b, score, was }) => {
+export const addScores = (s, scores) => scores.reduce((now, { round, court, game, a, b, score, was }) => {
 	const m = now.rounds[round]?.matches.find(q => q.court === court);
 	if (!m || (was ? !sameGame(m.games[game], was) : game < m.games.length)) return now;
+	if (was && !score.length) return clearGame(now, round, court, game);
 	return saveGame(now, round, court, was ? game : m.games.length, { a, b, score });
 }, s);
 export const clearGame = change((s, n, court, i) => { s.rounds[n].matches.find(q => q.court === court).games.splice(i, 1); });

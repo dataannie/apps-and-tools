@@ -15,14 +15,48 @@ async function vote(names = ['Sam', 'Kat', 'Lee']) {
 	return { env, jo, venue, id, times: v.times, people, plan: { id, venue, start: at(10).start, hours: 2, courts: 1, limit: 6, rate: 25, by: day(7) } };
 }
 const say = (p, time, answer) => p.post('votes/answer', { time: time.id, answer });
+/* A time as the form sends it */
+const sent = t => ({ id: t.id, start: t.start, venue: t.venue?.id ?? '' });
 const names = list => list.map(p => p.name);
 
-test('a vote can start without a venue, and add one later', async () => {
-	const { jo, id, venue, times } = await vote();
-	assert.equal((await jo.me()).votes[0].venue, null);
-	const { votes: [v] } = await jo.post('votes/save', { id, venue, times });
-	assert.deepEqual(v.venue, { id: venue, name: 'Example Hall', address: '1 Sample St, Brisbane QLD', rate: 25, notice: 36 });
-	assert.deepEqual(v.times.map(t => t.start), [at(10).start, at(11).start]);
+test('a vote can start without venues, and add them later', async () => {
+	const { jo, people: [sam], venue, times: [a, b], id } = await vote();
+	assert.deepEqual((await jo.me()).votes[0].times.map(t => t.venue), [null, null]);
+	await say(sam, a, 'yes');
+	const { votes: [v] } = await jo.post('votes/save', { id, times: [{ ...sent(a), venue }, sent(b)] });
+	assert.deepEqual(v.times.map(t => t.venue), [{ id: venue, name: 'Example Hall', address: '1 Sample St, Brisbane QLD', rate: 25, notice: 36 }, null]);
+	// A change of venue keeps the votes
+	assert.deepEqual(v.times.map(t => [t.start, t.yes]), [[at(10).start, ['Sam']], [at(11).start, []]]);
+});
+
+test('each time has its own venue, and one time can be at two', async () => {
+	const { jo, venue, id } = await vote();
+	const { saved: other } = await jo.post('venues/save', { name: 'Riverside', address: '2 Sample St', rate: 30, notice: '' });
+	const both = [{ ...at(10), venue }, { ...at(10), venue: other }];
+	const { votes: [v] } = await jo.post('votes/save', { id, times: both });
+	assert.deepEqual(v.times.map(t => [t.start, t.venue.name]), [[at(10).start, 'Example Hall'], [at(10).start, 'Riverside']]);
+	assert.equal((await jo.post('votes/save', { times: [both[0], both[0]] })).error, 'Two times are the same');
+	assert.equal((await jo.post('votes/save', { times: [both[0], { ...at(11), venue: 'x' }] })).error, 'Choose a venue');
+});
+
+test('a time keeps a venue that was removed, through to locking in', async () => {
+	const { jo, venue, id, plan } = await vote();
+	const { saved: other } = await jo.post('venues/save', { name: 'Riverside', address: '2 Sample St', rate: 30, notice: '' });
+	const { votes: [v] } = await jo.post('votes/save', { id, times: [{ ...at(10), venue }, { ...at(11), venue: other }] });
+	await jo.post('venues/archive', { id: venue });
+	const kept = v.times.map(sent);
+	assert.equal((await jo.post('votes/save', { id, times: kept })).status, 200);
+	assert.equal((await jo.post('votes/save', { id, times: [kept[0], { ...kept[1], venue }] })).error, 'Choose a venue');
+	assert.equal((await jo.post('sessions/save', { ...plan, time: kept[1].id })).error, 'Choose a venue');
+	assert.equal((await jo.post('sessions/save', { ...plan, time: kept[0].id })).sessions[0].venue.id, venue);
+});
+
+test('a page from before each time had a venue can still save', async () => {
+	const { jo, venue } = await vote();
+	const { saved: id, votes } = await jo.post('votes/save', { venue, times: [at(3), at(4)] });
+	const { times } = votes.find(v => v.id === id), name = r => r.votes.find(v => v.id === id).times.map(t => t.venue?.name);
+	assert.deepEqual(times.map(t => t.venue.name), ['Example Hall', 'Example Hall']);
+	assert.deepEqual(name(await jo.post('votes/save', { id, venue: '', times: times.map(({ id, start }) => ({ id, start })) })), ['Example Hall', 'Example Hall']);
 });
 
 test('members answer yes or no, change it, clear it, and see who said yes', async () => {
@@ -45,10 +79,17 @@ test('changing a time clears that time only', async () => {
 	const { env, jo, id, people: [sam], times: [a, b] } = await vote();
 	await say(sam, a, 'yes');
 	await say(sam, b, 'yes');
-	const { votes: [v] } = await jo.post('votes/save', { id, times: [a, { ...b, ...at(12) }, at(13)] });
+	const { votes: [v] } = await jo.post('votes/save', { id, times: [sent(a), { ...sent(b), ...at(12) }, at(13)] });
 	assert.deepEqual(v.times.map(t => [t.start, t.yes]), [[at(10).start, ['Sam']], [at(12).start, []], [at(13).start, []]]);
 	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM votes').first()).n, 1);
 	assert.equal((await say(sam, b, 'yes')).error, 'That time is no longer open for votes');
+});
+
+test('locking in without a limit puts every yes voter In', async () => {
+	const { jo, times: [a], people: [sam, kat], plan } = await vote();
+	for (const p of [sam, kat]) await say(p, a, 'yes');
+	const [s] = (await jo.post('sessions/save', { ...plan, time: a.id, limit: '' })).sessions;
+	assert.deepEqual([s.players.length, s.pending.length, s.limit], [2, 0, null]);
 });
 
 test('locking in puts yes voters In by voting order, up to the limit', async () => {
@@ -104,7 +145,7 @@ test('the times have to make sense', async () => {
 	const { jo, id, times, plan } = await vote();
 	for (const bad of [undefined, [], [at(5)], [at(5), {}], [at(5), at(5)], [at(5), at(-1)], [at(5), { start: 'soon' }], [1, 2, 3, 4, 5, 6, 7].map(at)])
 		assert.equal((await jo.post('votes/save', { times: bad })).status, 400, JSON.stringify(bad));
-	assert.equal((await jo.post('votes/save', { times, venue: 'x' })).status, 400);
+	assert.equal((await jo.post('votes/save', { times: times.map(t => ({ ...t, venue: 'x' })) })).status, 400);
 	assert.equal((await jo.post('votes/save', { id: 'x', times })).status, 404);
 	assert.equal((await say(jo, times[0], 'maybe')).status, 400);
 	assert.equal((await jo.post('sessions/save', { ...plan, time: 'x' })).status, 404);
