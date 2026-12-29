@@ -108,16 +108,36 @@ const codeScreen = () => `<main class="screen"><header class="hd home"><h1>Share
 		<input class="sr" type="text" name="username" id="username" value="app" autocomplete="username" tabindex="-1" aria-hidden="true">
 		<div class="field"><label class="lbl" for="code">App code</label><div class="codebox"><input type="password" name="code" id="code" autocomplete="current-password" autocapitalize="off" spellcheck="false" required enterkeyhint="go"><button type="button" class="show" data-a="showcode" aria-label="Show code"><span>Show</span></button></div></div>
 		<button class="primary wide" type="submit">Continue</button></form></main>`;
-const CHEVRON = '<svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const CHEVRON = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 /* Names that start with what is typed, then Add if no name matches exactly. Capitals and extra spaces don't count. */
 const nameList = typed => {
 	const raw = typed.trim().replace(/\s+/g, ' '), q = raw.toLowerCase();
 	const add = raw && !ME.people.some(x => x.name.toLowerCase() === q) ? raw : '';
-	return ME.people.filter(x => x.name.toLowerCase().startsWith(q)).map(x => act('pick', esc(x.name), '', x.id)).join('') + (add ? act('addname', `Add “${esc(add)}”`, '', add) : '');
+	const row = (a, html, i) => act(a, html, '', i).replace('<button ', '<button role="option" ');
+	return ME.people.filter(x => x.name.toLowerCase().startsWith(q)).map(x => row('pick', esc(x.name), x.id)).join('') + (add ? row('addname', `Add “${esc(add)}”`, add) : '');
 };
 const whoScreen = () => `<main class="screen"><header class="hd home"><h1>Who are you?</h1></header>
-	<form data-form="newname" class="stack"><div class="field"><label class="lbl" for="name">Name</label><div class="combo"><input id="name" name="name" data-on="who" maxlength="24" placeholder="Search" autocomplete="off" aria-controls="names" enterkeyhint="go">${CHEVRON}</div><div class="names" id="names">${nameList('')}</div></div></form>
+	<form data-form="newname" class="stack"><div class="field"><label class="lbl" for="name">Name</label><div class="combo"><input id="name" name="name" data-on="who" role="combobox" aria-expanded="false" aria-controls="names" aria-autocomplete="list" maxlength="24" placeholder="Search" autocomplete="off" enterkeyhint="go"><button type="button" class="chevbtn" data-a="togglenames" aria-label="Show names" tabindex="-1">${CHEVRON}</button><div class="names" id="names" role="listbox" aria-label="Names" hidden></div></div></div></form>
 	${act('othercode', 'Use another code', 'linkbtn')}</main>`;
+/* The list is closed until the box is tapped. It closes on a pick, a tap outside or Escape. */
+const namesOpen = () => !$('#names').hidden;
+const openNames = () => { const box = $('#name'); $('#names').innerHTML = nameList(box.value); $('#names').hidden = false; box.setAttribute('aria-expanded', 'true'); };
+const closeNames = () => { const list = $('#names'); if (!list) return; list.hidden = true; $('#name').setAttribute('aria-expanded', 'false'); };
+document.addEventListener('focusin', e => { if (e.target.id === 'name') openNames(); });
+document.addEventListener('click', e => {
+	if (e.target.id === 'name' && !namesOpen()) openNames();
+	else if ($('#names') && e.target.isConnected && !e.target.closest('.combo')) closeNames();
+});
+document.addEventListener('keydown', e => {
+	if (!e.target.closest?.('.combo')) return;
+	if (e.key === 'ArrowDown' && !namesOpen()) openNames();
+	const rows = [...$('#names').querySelectorAll('button')], at = rows.indexOf(e.target);
+	if (e.key === 'ArrowDown') rows[Math.min(at + 1, rows.length - 1)]?.focus();
+	else if (e.key === 'ArrowUp' && at >= 0) (rows[at - 1] ?? $('#name')).focus();
+	else if (e.key === 'Escape' && namesOpen()) { closeNames(); $('#name').focus(); }
+	else return;
+	e.preventDefault();
+});
 
 /* The group: Balances and Timeline, with the bottom bar */
 function bar(tab) {
@@ -619,6 +639,7 @@ const ACTIONS = {
 		setTimeout(() => { btn.textContent = 'Copy invite'; }, 2500);
 	},
 	othercode: () => ACTIONS.signout(),
+	togglenames: () => { if (namesOpen()) closeNames(); else { openNames(); $('#name').focus(); } },
 	addname: async name => { const r = await api('app/name', { name }); forgetAll(); ME = r; show(); },
 	pick: async id => { const r = await api('app/name', { id }); forgetAll(); ME = r; show(); },
 	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); forgetAll(); sheet(); go(''); show(); },
@@ -679,6 +700,7 @@ const FORMS = {
 		const typed = (b.name ?? '').trim().replace(/\s+/g, ' ');
 		if (!typed) throw new Error('Pick or type a name');
 		const same = ME.people.find(x => x.name.toLowerCase() === typed.toLowerCase());
+		if (!same && ME.people.some(x => x.name.toLowerCase().startsWith(typed.toLowerCase()))) { openNames(); $('#names').querySelector('button')?.focus(); return; }
 		const r = await api('app/name', same ? { id: same.id } : { name: typed });
 		forgetAll(); ME = r; show();
 	},
@@ -705,7 +727,7 @@ const FORMS = {
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },
 };
 const INPUTS = {
-	who: el => { $('#names').innerHTML = nameList(el.value); },
+	who: openNames,
 	paidby: el => {
 		payerFilter = { group: gid(), id: el.value };
 		$('#timeline').outerHTML = timelineTab();
