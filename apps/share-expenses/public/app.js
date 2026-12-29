@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { groups, remember, forget } from './store.js';
+import { token, setToken } from './store.js';
 import { money, symbol, digits, toMinor, toMajor, CURRENCIES } from './money.js';
 import { press, evaluate } from './calc.js';
 import { splitEven } from './even.js';
@@ -50,13 +50,6 @@ const sheet = html => {
 	if (!dlg.open) dlg.showModal();
 };
 
-/* ---------- one name for this device ---------- */
-const NAMEKEY = 'share-expenses-name';
-const myName = () => { try { return localStorage.getItem(NAMEKEY) || ''; } catch { return ''; } };
-const saveName = n => { try { localStorage.setItem(NAMEKEY, n); } catch {} };
-
-
-
 /* ---------- theme: follows the phone unless set ---------- */
 const THEMEKEY = 'share-expenses-theme';
 const themeNow = () => { try { return localStorage.getItem(THEMEKEY) || 'system'; } catch { return 'system'; } };
@@ -68,7 +61,7 @@ const themePicker = () => `<div class="stack"><h3>Theme</h3><div class="seg" rol
 
 
 /* ---------- state ---------- */
-let S = null, f = null, entry = '', entryHome = '', pad = null, fresh1 = false;
+let ME = null, S = null, f = null, entry = '', entryHome = '', pad = null, fresh1 = false;
 const gid = () => location.hash.split('/')[1];
 const go = path => { if (location.hash.slice(1) === path) show(); else location.hash = path; };
 const nameOf = id => S.members.find(m => m.id === id)?.name ?? 'Someone';
@@ -93,6 +86,7 @@ function homeScreen() {
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
 		${chips && homeStates.length ? `<div class="chips filters" role="group" aria-label="Filter">${chips}</div>` : ''}
 		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>${!homeStates.length && DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`}</div>
+		<p class="dim small">${ME.admin ? 'Every group, as admin' : 'Only groups you made or joined'}</p>
 		<div class="duo"><a class="ghost" href="#new">New group</a><a class="ghost" href="#join">Join with code</a></div></main>`;
 }
 
@@ -106,10 +100,14 @@ const createScreen = () => (lastEmoji = DEFAULT_EMOJI, `<main class="screen">${h
 		<button class="primary wide" type="submit">Create group</button></form></main>`);
 
 const joinScreen = () => `<main class="screen">${head(backTo('#'), 'Join a group')}
-	<form data-form="lookup" class="stack"><label>Group code<input name="code" autocomplete="off" autocapitalize="characters" required placeholder="JAPAN7"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
-const namesScreen = r => `<main class="screen">${head(backTo(pending?.ref?.group ? '#' : '#join'), r.group.name)}
-	<div class="stack"><p class="dim">Who are you?</p>${r.members.map(m => act('joinas', `<b>${esc(m.name)}</b>`, 'row-card', m.id)).join('')}
-	<form data-form="joinnew" class="inline-form"><input name="name" maxlength="24" placeholder="Not listed? Type your name" value="${esc(r.members.some(m => m.name.toLowerCase() === myName().toLowerCase()) ? '' : myName())}" required><button class="primary" type="submit">Join</button></form></div></main>`;
+	<form data-form="join" class="stack"><label>Group code<input name="code" autocomplete="off" autocapitalize="characters" required placeholder="JAPAN7"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
+/* Before anyone is signed in: the app code, then who they are */
+const codeScreen = () => `<main class="screen"><header class="hd home"><h1>Share expenses</h1></header>
+	<form data-form="code" class="stack"><label>App code<input name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required enterkeyhint="go"></label><button class="primary wide" type="submit">Continue</button></form>
+	<p class="dim small mid">Ask Annie for the code</p></main>`;
+const whoScreen = () => `<main class="screen"><header class="hd home"><h1>Who are you?</h1></header>
+	<div class="stack">${ME.people.map(x => act('pick', `<b>${esc(x.name)}</b>`, 'row-card', x.id)).join('')}</div>
+	<form data-form="newname" class="stack">${ME.people.length ? '<h3>Not listed?</h3>' : ''}<label>Your name<input name="name" maxlength="24" required autocomplete="given-name" enterkeyhint="done"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
 
 /* The group: Balances and Timeline, with the bottom bar */
 function bar(tab) {
@@ -290,17 +288,25 @@ function step3() {
 
 
 /* ---------- routing ---------- */
+/* Who this phone is, from the server. A refused token means the phone has to enter the code again. */
+async function loadMe() {
+	ME = null;
+	if (!token()) return;
+	try { ME = await api('me'); } catch (err) { if (err.status !== 401) throw err; setToken(''); }
+}
+
 async function show() {
 	const p = location.hash.slice(1).split('/');
 	try {
 		let html = '', after;
+		if (!ME) await loadMe();
+		if (!ME) { $('#app').innerHTML = codeScreen(); return; }
+		if (!ME.person) { $('#app').innerHTML = whoScreen(); return; }
 		if (p[0] === 'new') html = createScreen();
-		else if (p[0] === 'j') { const r = await api('groups/lookup', { group: p[1] }); pending = { ...r, ref: { group: p[1] } }; html = namesScreen(r); }
+		else if (p[0] === 'j') { await api('groups/join', { group: p[1] }); return location.replace(`#g/${p[1]}`); }
 		else if (p[0] === 'join') html = joinScreen();
 		else if (p[0] === 'g') {
 			if (!S || S.group.id !== p[1] || p[2] !== 'add') S = await api(`g/${p[1]}/state`);
-			remember(p[1], undefined, S.group.name, S.group.emoji);
-			if (!myName()) saveName(S.me.name);
 			if (p[2] === 'add') {
 				const n = Number(p[3]) || 1;
 				if (S.status === 'archived') return go(`g/${p[1]}`);
@@ -316,13 +322,13 @@ async function show() {
 					html = `<main class="screen grp">${groupHead(tab)}${tab === 'timeline' ? timelineTab() : balancesTab()}</main>${bar(tab)}`;
 				}
 			}
-		} else { homeStates = (await Promise.all(groups().map(g => api(`g/${g.id}/state`).catch(() => null)))).filter(Boolean); html = homeScreen(); }
+		} else { await loadMe(); homeStates = (await Promise.all(ME.groups.map(g => api(`g/${g.id}/state`).catch(() => null)))).filter(Boolean); html = homeScreen(); }
 		$('#app').innerHTML = html;
 		after?.();
 		scrollTo(0, 0);
 	} catch (err) {
-		if (err.status === 401 && p[0] === 'g' && !groups().some(g => g.id === p[1])) return go(`j/${p[1]}`);
-		if (err.status === 401) return go('');
+		if (err.status === 401) { ME = null; return show(); }
+		if (err.status === 403 && p[0] === 'g') return go(`j/${p[1]}`);
 		if (p[0] === 'j') { toast(err.message); return go(''); }
 		toast(err.message);
 	}
@@ -420,9 +426,7 @@ const ACTIONS = {
 	info: () => go(`g/${gid()}/info`),
 
 	profile: async () => {
-		let n = myName() || S?.me.name || '';
-		if (!n && groups()[0]) n = await api(`g/${groups()[0].id}/state`).then(st => st.me.name, () => '');
-		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(n)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}${DEMO ? `<div class="stack"><h3>Sample groups</h3>${act('demo-reset', 'Start again', 'ghost wide')}<p class="dim small">Replaces the groups on this phone.</p></div>` : ''}`);
+		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(ME.person.name)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}${DEMO ? `<div class="stack"><h3>Sample groups</h3>${act('demo-reset', 'Start again', 'ghost wide')}<p class="dim small">Replaces your sample groups.</p></div>` : ''}${act('signout', 'Sign out', 'ghost wide')}`);
 	},
 
 
@@ -435,8 +439,8 @@ const ACTIONS = {
 	},
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
-	demo: () => loadDemo(false),
-	'demo-reset': () => loadDemo(true),
+	demo: () => loadDemo(),
+	'demo-reset': () => loadDemo(),
 	copy: async () => { try { await navigator.clipboard.writeText(`${S.group.code}`); toast('Code copied'); } catch { toast(`Code: ${S.group.code}`); } },
 	member: id => {
 		const m = S.members.find(x => x.id === id), org = S.me.organiser;
@@ -447,28 +451,20 @@ const ACTIONS = {
 	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><p class="dim">You can add them again later.</p><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
 	currencies: () => sheet(`<form data-form="currencies" class="stack"><h3>Currencies</h3><div class="chips">${CURRENCIES.filter(c => c !== S.group.currency).map(c => `<label class="chip"><input type="checkbox" name="cur" value="${c}"${S.group.currencies.includes(c) ? ' checked' : ''}><span>${c}</span></label>`).join('')}</div><button class="primary wide" type="submit">Save</button></form>`),
-	leave: () => { forget(gid()); S = null; go(''); },
-	joinas: async id => { const r = pending; const t = await api('groups/join', { ...r.ref, id }); remember(t.id, t.token, r.group.name, r.group.emoji); go(`g/${t.id}`); },
+	leave: async () => { await api(`g/${gid()}/members/leave`, {}); S = null; go(''); },
+	pick: async id => { ME = await api('app/name', { id }); S = null; show(); },
+	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); ME = null; S = null; sheet(); go(''); show(); },
 };
 
 const padPaint = () => { $('#padv').textContent = symText(pad.cur, pad.entry); $('#pgo').disabled = !(settleOf(pad.entry) > 0); };
-let pending = null, asked = null;
 /* Test version only: each visitor gets their own copy of the sample groups */
-async function loadDemo(again) {
-	const r = await api('demo/start', { me: myName() });
-	if (again) for (const g of groups()) forget(g.id);
-	for (const g of r.groups) remember(g.id, g.token, g.name, g.emoji);
-	if (!myName()) saveName(r.me);
+async function loadDemo() {
+	await api('demo/start', {});
 	S = null;
 	sheet();
 	go('');
 	show();
 }
-/* The name is asked once, the first time it is needed */
-const askName = next => {
-	asked = next;
-	sheet(`<form data-form="firstname" class="stack"><h3>Your name</h3><input name="name" maxlength="24" required autofocus autocomplete="given-name" enterkeyhint="done" aria-label="Your name"><button class="primary wide" type="submit">Continue</button></form>`);
-};
 /* The icon is one emoji, from the phone's emoji keyboard or typed. The newest one replaces the old. */
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|^[0-9#*]\uFE0F?\u20E3/u;
 let lastEmoji = DEFAULT_EMOJI;
@@ -486,30 +482,16 @@ document.addEventListener('focusin', e => { if (e.target.classList?.contains('em
 const FORMS = {
 	next2: () => ACTIONS.next2(),
 	create: async b => {
-		if (!myName()) return askName(() => FORMS.create(b));
-		const t = await api('groups/create', { name: b.name, me: myName(), emoji: b.emoji, currency: b.currency, currencies: [b.currency, ...[].concat(b.others ?? [])] });
-		remember(t.id, t.token, b.name.trim(), b.emoji);
+		const t = await api('groups/create', { name: b.name, emoji: b.emoji, currency: b.currency, currencies: [b.currency, ...[].concat(b.others ?? [])] });
 		S = null;
 		go(`g/${t.id}`);
 	},
-	firstname: async b => {
-		const name = b.name.trim();
-		if (!name) throw new Error('Add a name');
-		saveName(name);
-		sheet();
-		await asked?.();
-	},
-	lookup: async b => { const r = await api('groups/lookup', { code: b.code }); pending = { ...r, ref: { code: b.code } }; $('#app').innerHTML = namesScreen(r); },
-	joinnew: async b => { const t = await api('groups/join', { ...pending.ref, name: b.name }); if (!myName()) saveName(b.name.trim()); remember(t.id, t.token, pending.group.name, pending.group.emoji); go(`g/${t.id}`); },
+	code: async b => { setToken((await api('app/code', { code: b.code })).token); await loadMe(); show(); },
+	newname: async b => { ME = await api('app/name', { name: b.name }); S = null; show(); },
+	join: async b => { const t = await api('groups/join', { code: b.code }); S = null; go(`g/${t.id}`); },
 
 	myname: async b => {
-		const name = b.name.trim();
-		if (!name) throw new Error('Add a name');
-		const states = (await Promise.all(groups().map(g => api(`g/${g.id}/state`).catch(() => null)))).filter(Boolean);
-		const clash = states.find(st => st.members.some(m => m.id !== st.me.id && m.name.toLowerCase() === name.toLowerCase()));
-		if (clash) throw new Error(`${name} is already used in ${clash.group.name}`);
-		for (const st of states) await api(`g/${st.group.id}/members/rename`, { id: st.me.id, name });
-		saveName(name);
+		ME = await api('app/rename', { name: b.name });
 		sheet();
 		S = null;
 		show();
