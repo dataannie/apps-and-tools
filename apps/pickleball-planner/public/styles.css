@@ -212,6 +212,12 @@ summary .pill{margin-right:12px}
 :is(#no-group,#no-venue):empty,li[hidden]{display:none}
 [open]>summary::after{transform:translateY(4px) rotate(225deg)}
 details[open]>summary{margin-bottom:-4px}
+/* A group's details on the Groups admin page */
+div[data-group] .stack{gap:8px}
+div[data-group] .ends{margin:-4px 0 -8px}
+div[data-group] ul{margin:0}
+div[data-group] li{min-height:40px;padding:0;border:0}
+div[data-group] li button{margin:-2px 0}
 #clock{width:min(330px,calc(100vw - 24px))}
 #clock.typing{margin-top:calc(var(--view-top,0px) + 12px)}
 .time{display:grid;grid-template-columns:1fr auto 1fr calc(30px + 2*var(--unit));gap:8px;align-items:center}
