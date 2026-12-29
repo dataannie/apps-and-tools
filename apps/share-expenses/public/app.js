@@ -150,7 +150,7 @@ function balancesTab() {
 	const done = activities();
 	if (!S.expenses.length) return `<section class="stack-lg">${ro() ? statusCard() : ''}<p class="empty">No expenses yet.</p></section>`;
 	if (!all.length) return `<section class="stack-lg">${statusCard()}${done}</section>`;
-	return `<section class="stack-lg">${statusCard()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${convertBtn()}${done}</section>`;
+	return `<section class="stack-lg">${statusCard()}${convertBtn()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${done}</section>`;
 }
 
 /* What has happened since the group started settling: payments marked paid and conversions, newest first */
