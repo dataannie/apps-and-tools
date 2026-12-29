@@ -1,0 +1,19 @@
+import { token } from './store.js';
+
+/* Call the server. Throws an error whose message can be shown to the person. */
+export async function api(path, body) {
+	const t = token();
+	let res, data;
+	try {
+		res = await fetch('/api/' + path, {
+			method: body ? 'POST' : 'GET',
+			headers: { ...(body && { 'Content-Type': 'application/json' }), ...(t && { Authorization: `Bearer ${t}` }) },
+			body: body && JSON.stringify(body),
+		});
+		data = await res.json();
+	} catch {
+		throw new Error("Can't connect. Check your connection and try again.");
+	}
+	if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status });
+	return data;
+}

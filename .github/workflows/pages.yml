@@ -9,6 +9,7 @@ on:
       - "apps/**"
       # Apps hosted on Cloudflare. Add each new one here.
       - "!apps/pickleball-planner/**"
+      - "!apps/share-expenses/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

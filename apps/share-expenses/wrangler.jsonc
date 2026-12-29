@@ -1,0 +1,38 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "share-expenses",
+	"main": "src/worker.js",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": true,
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"run_worker_first": ["/api/*"]
+	},
+	// Run the server near the database, which the page talks to on every screen. Both databases are in Oceania, so the hint is Sydney.
+	// Smart Placement was left out: it needs steady traffic from several places before it moves anything.
+	"placement": { "region": "aws:ap-southeast-2" },
+	// The real app, deployed from main
+	"vars": { "APP_ENV": "live" },
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "share-expenses",
+			"database_id": "ff4ac97a-a7fd-4186-8262-24dc9ff06ef5"
+		}
+	],
+	// Test links, built from pull request branches. They don't inherit the variables or database above.
+	"previews": {
+		// Sample codes. The real ones are secrets, set in the Cloudflare dashboard.
+		"placement": { "region": "aws:ap-southeast-2" },
+		"vars": { "APP_ENV": "test", "APP_CODE": "dink", "ADMIN_CODE": "smash" },
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "share-expenses-test",
+				"database_id": "53be4e85-5b8b-41f3-99e8-bf3c5feae5e0"
+			}
+		]
+	}
+}
