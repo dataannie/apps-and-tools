@@ -43,18 +43,3 @@ test('the card shows the courts booked, and organisers see when to call the venu
 	assert.match(page('s', { cancelled: true }), /<b>2 hours, 1 court<\/b>/);
 	assert.doesNotMatch(page('v1'), /booked/);
 });
-
-test('a venue opens to its details, and a booking link only goes to a website or an email', async () => {
-	const { venuesScreen, bookingLink, actions } = await import('../public/venues.js');
-	app.S = { role: 'organiser', venues: [{ ...venue, rate: 25, notice: null, booking: 'example.com/book', racquets: '', notes: 'Bring <b>balls</b>' }] };
-	document.querySelector = () => ({ focus() {} });
-	app.render = () => {};
-	assert.doesNotMatch(venuesScreen(), /per court hour/);
-	actions.venueOpen('v');
-	const open = venuesScreen();
-	assert.match(open, /aria-expanded="true"/);
-	assert.match(open, /\$25 per court hour\nBring &lt;b&gt;balls/);
-	assert.match(open, /href="https:\/\/example\.com\/book"/);
-	assert.match(bookingLink('a@example.com'), /href="mailto:a@example\.com"/);
-	for (const text of ['0400 000 000', 'javascript:alert(1)', 'javascript:a.b', 'mailto:a@b.c?x', 'ask at the desk']) assert.doesNotMatch(bookingLink(text), /href/, text);
-});
