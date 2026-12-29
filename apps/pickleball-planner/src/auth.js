@@ -73,11 +73,13 @@ export async function state(db, env, who) {
 	if (!who) return base;
 	if (who.admin) base.admin = true;
 	if (!who.group) return base;
-	base.in = await db.prepare('SELECT id, name FROM play_groups WHERE id = ?').bind(who.group).first();
-	const { results } = await db.prepare(
-		`SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ${who.role === 'organiser' && !who.admin ? 'AND organiser = 1' : ''}`,
-	).bind(who.group).all();
-	return { ...base, names: results, first: who.role === 'organiser' && !who.admin && !results.length };
+	const [open, { results }] = await Promise.all([
+		db.prepare('SELECT id, name FROM play_groups WHERE id = ?').bind(who.group).first(),
+		db.prepare(
+			`SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ${who.role === 'organiser' && !who.admin ? 'AND organiser = 1' : ''}`,
+		).bind(who.group).all(),
+	]);
+	return { ...base, in: open, names: results, first: who.role === 'organiser' && !who.admin && !results.length };
 }
 
 const keepName = (db, token, group, member) => db.prepare('INSERT OR REPLACE INTO admin_names (token, group_id, member_id) VALUES (?, ?, ?)').bind(token, group, member);

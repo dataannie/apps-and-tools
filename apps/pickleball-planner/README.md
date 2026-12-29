@@ -197,5 +197,6 @@ The app sends Google up to 300 requests a day, which stays under the 10,000 free
 ## Notes
 
 - **Database tables.** The server creates and updates the tables itself, on the first request after a deploy. To change them, add an entry to `MIGRATIONS` in [`src/schema.js`](src/schema.js). Don't edit an entry that has been deployed.
+- **Database trips.** Each trip to the database can be slow, so opening a tab takes two: one to check who is asking, and one for everything on the screen. Reads in the same `Promise.all` share a trip through [`src/together.js`](src/together.js). A test counts the trips.
 - **App files on the phone.** [`public/sw.js`](public/sw.js) keeps a copy of the app's files so it opens without reception. Add any new file in `public/` to its list. A test checks this.
 - **Fonts.** Bebas Neue and Inter are in `public/fonts/` with their licences, so phones don't contact Google to load them.

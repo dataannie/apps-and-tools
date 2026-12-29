@@ -20,9 +20,13 @@ export const joining = () => (!app.S.role ? 'code' : app.S.me ? app.step : app.S
 /* Ask the server for something and keep its reply. Returns false, with a message, if it refuses.
    Changes are sent one at a time, so a double tap counts once. */
 let busy = false;
+/* How many times the server has been asked, so an older reply never replaces a newer one */
+let asks = 0;
+export const sending = () => busy;
 export async function send(path, body) {
 	if (busy) return false;
 	busy = true;
+	asks++;
 	try {
 		app.S = await api(path, body);
 		return true;
@@ -36,19 +40,28 @@ export async function send(path, body) {
 	}
 }
 
-/* Someone coming back to the page sees what changed while they were away. Open forms are left alone. */
-document.addEventListener('visibilitychange', async () => {
-	if (document.hidden || busy || !app.S?.me || joining() || document.querySelector('dialog[open]')) return;
-	busy = true;
+/* Get the latest for the tab that is open, without holding up a tap. The reply is dropped if anything has been sent since,
+   or a form or the join steps are open. Returns the error if the server can't be reached or refuses. */
+export async function update() {
+	if (busy) return;
+	const ask = ++asks, tab = app.tab, was = JSON.stringify(app.S), late = () => ask !== asks || tab !== app.tab || away();
 	try {
-		app.S = await api(dataFor(app.tab));
+		const next = await api(dataFor(tab));
+		if (late() || JSON.stringify(next) === was) return;
+		app.S = next;
 		app.render();
 	} catch (err) {
-		// Otherwise, the next tap says what is wrong
+		if (late()) return;
 		if (err.status === 412) await refresh();
-	} finally {
-		busy = false;
+		return err;
 	}
+}
+const away = () => !app.S?.me || !!joining() || !!document.querySelector('dialog[open]');
+
+/* Someone coming back to the page sees what changed while they were away. Open forms are left alone.
+   If it fails, the next tap says what is wrong. */
+document.addEventListener('visibilitychange', () => {
+	if (!document.hidden && !away()) update();
 });
 
 async function refresh() {

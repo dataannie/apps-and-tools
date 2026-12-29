@@ -12,8 +12,11 @@ export const members = async (db, who) => (await db.prepare(`SELECT id, name${wh
 
 /* What the Group tab shows. Only ever sent to organisers. */
 export async function group(db, who) {
-	const { results } = await db.prepare('SELECT id, name, organiser FROM members WHERE group_id = ? AND removed = 0').bind(who.group).all();
-	return { codes: await codesOf(db, who.group), members: results.map(m => ({ ...m, organiser: !!m.organiser })) };
+	const [{ results }, codes] = await Promise.all([
+		db.prepare('SELECT id, name, organiser FROM members WHERE group_id = ? AND removed = 0').bind(who.group).all(),
+		codesOf(db, who.group),
+	]);
+	return { codes, members: results.map(m => ({ ...m, organiser: !!m.organiser })) };
 }
 
 /* Returns the new member's id */

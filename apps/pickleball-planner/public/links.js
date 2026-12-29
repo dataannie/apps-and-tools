@@ -1,5 +1,5 @@
 import { toast } from './ui.js';
-import { app, dataFor, organiser, send } from './state.js';
+import { app, dataFor, organiser, send, sending, update } from './state.js';
 import { mine, show } from './host-store.js';
 import { hostTab, setTab } from './host.js';
 import { read, write } from './routes.js';
@@ -9,10 +9,15 @@ export const linkTo = id => `${location.origin}/${write({ open: id })}`;
 /* The address of the page that is open. Only the hosting phone has tabs. */
 export const address = () => write({ ...app, view: app.tab === 'stats' ? (organiser() && app.statsOf === 'everyone' ? 'everyone' : '') : app.full ? 'full' : mine() && hostTab() !== 'rounds' ? hostTab() : '' });
 
+/* Every reply has what Sessions and Venues show, so those open at once and then get the latest. An organiser without
+   reception only has the session they're hosting. */
+const ready = id => !sending() && !app.S.offline && (id === 'sessions' || (id === 'venues' && !!app.S.venues));
+
 export async function openTab(id) {
 	const { statsFor, statsAs } = app;
 	Object.assign(app, { statsFor: '', statsAs: '' });
-	if (!(await send(dataFor(id)))) {
+	const now = ready(id);
+	if (!now && !(await send(dataFor(id)))) {
 		Object.assign(app, { statsFor, statsAs });
 		return;
 	}
@@ -21,6 +26,9 @@ export async function openTab(id) {
 	app.hosting = '';
 	app.render();
 	scrollTo(0, 0);
+	if (!now) return;
+	const err = await update();
+	if (err) toast(err.message);
 }
 
 /* Open the page in the address, once this person has picked a name. Until then the address keeps it. */

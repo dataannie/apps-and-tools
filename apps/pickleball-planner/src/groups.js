@@ -1,5 +1,6 @@
 import { Oops } from './http.js';
 import { codesOf, firstCodes, withNewCode } from './codes.js';
+import { together } from './together.js';
 
 export function needAdmin(who) {
 	if (!who) throw new Oops(401, 'Enter the code again');
@@ -14,7 +15,8 @@ export async function groups(db, env) {
 		`SELECT g.id, g.name, COUNT(m.id) AS players, COALESCE(SUM(m.organiser), 0) AS organisers
 		FROM play_groups g LEFT JOIN members m ON m.group_id = g.id AND m.removed = 0 GROUP BY g.id ORDER BY g.rowid`,
 	).all();
-	return Promise.all(results.map(async g => ({ ...g, codes: await codesOf(db, g.id) })));
+	const read = together(db);
+	return Promise.all(results.map(async g => ({ ...g, codes: await codesOf(read, g.id) })));
 }
 
 async function groupName(db, typed, id = '') {

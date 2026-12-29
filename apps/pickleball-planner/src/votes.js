@@ -7,17 +7,18 @@ const MAX_TIMES = 6;
 
 /* Every open vote, earliest first. yes is in the order people voted, and mine is this person's answer. */
 export async function votes(db, { me, group }) {
-	const { results: open } = await db.prepare(
-		`SELECT s.id, v.id AS venue_id, v.name, v.address, v.rate_cents, v.notice_hours
-		FROM sessions s LEFT JOIN venues v ON v.id = s.venue_id WHERE s.group_id = ? AND s.status = 'vote'`,
-	).bind(group).all();
-	if (!open.length) return [];
-	const { results: times } = await db.prepare(
-		"SELECT o.id, o.session_id, o.starts_at FROM time_options o JOIN sessions s ON s.id = o.session_id WHERE s.group_id = ? AND s.status = 'vote' ORDER BY o.starts_at",
-	).bind(group).all();
-	const { results: answers } = await db.prepare(
-		`SELECT a.option_id, a.answer, m.id, m.name FROM votes a JOIN members m ON m.id = a.member_id AND m.removed = 0 WHERE m.group_id = ? ORDER BY a.seq`,
-	).bind(group).all();
+	const [{ results: open }, { results: times }, { results: answers }] = await Promise.all([
+		db.prepare(
+			`SELECT s.id, v.id AS venue_id, v.name, v.address, v.rate_cents, v.notice_hours
+			FROM sessions s LEFT JOIN venues v ON v.id = s.venue_id WHERE s.group_id = ? AND s.status = 'vote'`,
+		).bind(group).all(),
+		db.prepare(
+			"SELECT o.id, o.session_id, o.starts_at FROM time_options o JOIN sessions s ON s.id = o.session_id WHERE s.group_id = ? AND s.status = 'vote' ORDER BY o.starts_at",
+		).bind(group).all(),
+		db.prepare(
+			`SELECT a.option_id, a.answer, m.id, m.name FROM votes a JOIN members m ON m.id = a.member_id AND m.removed = 0 WHERE m.group_id = ? ORDER BY a.seq`,
+		).bind(group).all(),
+	]);
 	const time = o => {
 		const given = answers.filter(a => a.option_id === o.id);
 		return { id: o.id, start: o.starts_at, yes: given.filter(a => a.answer === 'yes').map(a => a.name), mine: given.find(a => a.id === me.id)?.answer ?? '' };
