@@ -10,9 +10,9 @@
 		"binding": "ASSETS",
 		"run_worker_first": ["/api/*"]
 	},
-	// Run the server near the database, which the page talks to several times a screen. Cloudflare works out where from real traffic,
-	// so this needs no database location. If the database's location is known, "placement": { "region": "aws:ap-southeast-2" } (for example) pins it.
-	"placement": { "mode": "smart" },
+	// Run the server near the database, which the page talks to on every screen. Both databases are in Oceania, so the hint is Sydney.
+	// Smart Placement was left out: it needs steady traffic from several places before it moves anything.
+	"placement": { "region": "aws:ap-southeast-2" },
 	// The real app, deployed from main
 	"vars": { "APP_ENV": "live" },
 	"d1_databases": [
@@ -25,7 +25,7 @@
 	// Test links, built from pull request branches. They don't inherit the variables or database above.
 	"previews": {
 		// Sample codes. The real ones are secrets, set in the Cloudflare dashboard.
-		"placement": { "mode": "smart" },
+		"placement": { "region": "aws:ap-southeast-2" },
 		"vars": { "APP_ENV": "test", "APP_CODE": "dink", "ADMIN_CODE": "smash" },
 		"d1_databases": [
 			{

@@ -84,7 +84,7 @@ The phone keeps the last group and home list in memory, so switching between Bal
 
 A group takes 2 trips to the database, and so does the home page, however many groups there are. Saving an expense takes 5. A starting server checks the tables in 1 trip.
 
-`wrangler.jsonc` sets Smart Placement, which moves the server close to the database once Cloudflare has seen enough traffic. If you know where the database is, `"placement": { "region": "aws:<region>" }` pins the server there instead. The database's location is set when it is created.
+`wrangler.jsonc` places the server in Sydney (`aws:ap-southeast-2`), next to both databases, which are in Oceania. The real app and test links each have their own `placement` setting, so a database in another region needs its own value. Smart Placement isn't used, because it needs steady traffic from several places before it moves anything. The database's location is set when it is created.
 
 ### Changing the database
 
