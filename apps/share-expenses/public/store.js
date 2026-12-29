@@ -1,23 +1,8 @@
-/* The groups this phone has joined, and the token for each */
-const KEY = 'share-expenses';
+/* What this phone keeps: the token it got from the app code. Everything else comes from the server. */
+const KEY = 'share-expenses-token';
 
-const read = () => {
-	try {
-		return JSON.parse(localStorage.getItem(KEY)) ?? {};
-	} catch {
-		return {};
-	}
-};
+// Earlier versions kept a token for each group
+try { localStorage.removeItem('share-expenses'); localStorage.removeItem('share-expenses-name'); } catch {}
 
-export const groups = () => Object.entries(read()).map(([id, g]) => ({ id, ...g }));
-export const tokenFor = id => read()[id]?.token ?? '';
-export const remember = (id, token, name, emoji) => {
-	const all = read();
-	all[id] = { token: token ?? all[id]?.token ?? '', name: name ?? all[id]?.name ?? '', emoji: emoji ?? all[id]?.emoji ?? '' };
-	localStorage.setItem(KEY, JSON.stringify(all));
-};
-export const forget = id => {
-	const all = read();
-	delete all[id];
-	localStorage.setItem(KEY, JSON.stringify(all));
-};
+export const token = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+export const setToken = t => { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch {} };
