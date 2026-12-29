@@ -16,10 +16,21 @@ export const venueLink = v => mapTo(v, 'map play-at', `${icon('pin')}<u>${esc(v.
 export const locationCard = (v, booked = '', note = '') => `<div class="location">${mapTo(v, 'at', `<span class="pin">${icon('pin')}</span><span><b>${esc(v.name)}</b> <u>${esc(v.address)}</u></span>`)}
 	${booked && `<div class="booked"><span class="pin">${icon('court')}</span><p><b>${booked}</b>${note && `<br>${note}`}</p></div>`}</div>`;
 
+/* Where to book: a website or an email address. Anything else shows as it was typed. */
+function bookingLink(text) {
+	const email = /^[^\s@/:?]+@[^\s@/:?]+\.[^\s@/:?]+$/.test(text), site = /^(https?:\/\/)?[^\s@/:]+\.[^\s@/:]+([/?#:]\S*)?$/i.test(text);
+	if (!email && !site) return esc(text);
+	const to = email ? 'mailto:' + text : /^https?:/i.test(text) ? text : 'https://' + text;
+	return `<a class="map" href="${esc(to)}" ${email ? '' : 'target="_blank" rel="noopener"'}>${email ? esc(text) : 'Book online'}</a>`;
+}
+/* What is known about a venue, under its address */
+const details = v => [v.booking && bookingLink(v.booking), `${money(v.rate)} per court hour`, v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`,
+	v.racquets && `Racquet hire: ${esc(v.racquets)}`, v.notes && `<span class="lines">${esc(v.notes)}</span>`].filter(Boolean).join('<br>');
+
 export function venuesScreen() {
-	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}<br>
-		<span class="soft">${money(v.rate)} per court hour${v.notice === null ? '' : `<br>${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`}</span></span>
-		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</li>`).join('');
+	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}</span>
+		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}
+		<p class="venue-info soft">${details(v)}</p></li>`).join('');
 	return `<div class="card"><h2>Saved venues</h2>${btn('venue', 'Add a venue', 'go')}${list ? `<ul class="tall">${list}</ul>` : '<p class="soft">No venues yet</p>'}</div>`;
 }
 
@@ -36,7 +47,10 @@ export const actions = {
 		const v = id ? venue(id) : {};
 		openForm('venue', id ? 'Edit venue' : 'Add a venue', `${placeBox('name', v.name)}
 			${box('address', 'Address', v.address, 'autocomplete="off" maxlength="120"')}
-			<div class="pair">${number('rate', '$ per court hour', v.rate)}${noticeBox('notice', v.notice)}</div>`);
+			<div class="pair">${number('rate', '$ per court hour', v.rate)}${noticeBox('notice', v.notice)}</div>
+			${box('booking', 'Booking website or email', v.booking, 'type="email" autocomplete="off" maxlength="300"')}
+			${box('racquets', 'Racquet hire', v.racquets, 'autocomplete="off" maxlength="120"')}
+			<label>Notes<textarea name="notes" rows="3" autocomplete="off" maxlength="1000">${esc(v.notes)}</textarea></label>`);
 	},
 	archive: async id => {
 		if (!secondTap(id)) return;

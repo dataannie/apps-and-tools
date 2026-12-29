@@ -87,6 +87,10 @@ main>.stack{gap:16px}
 /* Two in a row, or one when the text is too big for that. The other grids below work the same way. */
 .pair{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(calc(7.5*var(--unit)),50% - 4px)),1fr));gap:12px 8px;align-items:end}
 .map{color:var(--court);display:inline-block;padding:10px 0;margin:-10px 0}
+/* A venue's details, below its buttons */
+.venue-info{flex:1 0 100%;overflow-wrap:anywhere}
+/* Text typed with line breaks */
+.lines{white-space:pre-line}
 /* The venue of one time in a vote. A long name wraps beside its icon. */
 .play-at{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 .play-at .icon{flex:none}

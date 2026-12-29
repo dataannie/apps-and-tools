@@ -71,7 +71,7 @@ function fit() {
 }
 view?.addEventListener('resize', () => {
 	fit();
-	if (document.activeElement?.matches('dialog input')) document.activeElement.scrollIntoView({ block: 'center' });
+	if (document.activeElement?.matches('dialog :is(input,textarea)')) document.activeElement.scrollIntoView({ block: 'center' });
 });
 view?.addEventListener('scroll', fit);
 
