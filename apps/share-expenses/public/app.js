@@ -87,7 +87,6 @@ function homeScreen() {
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
 		${chips && homeStates.length ? `<div class="chips filters" role="group" aria-label="Filter">${chips}</div>` : ''}
 		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>${!homeStates.length && DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`}</div>
-		<p class="dim small">${ME.admin ? 'Every group, as admin' : 'Only groups you made or joined'}</p>
 		<div class="duo"><a class="ghost" href="#new">New group</a><a class="ghost" href="#join">Join with code</a></div></main>`;
 }
 
@@ -104,8 +103,7 @@ const joinScreen = () => `<main class="screen">${head(backTo('#'), 'Join a group
 	<form data-form="join" class="stack"><label>Group code<input name="code" autocomplete="off" autocapitalize="characters" required placeholder="JAPAN7"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
 /* Before anyone is signed in: the app code, then who they are */
 const codeScreen = () => `<main class="screen"><header class="hd home"><h1>Share expenses</h1></header>
-	<form data-form="code" class="stack"><label>App code<input name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required enterkeyhint="go"></label><button class="primary wide" type="submit">Continue</button></form>
-	<p class="dim small mid">Ask Annie for the code</p></main>`;
+	<form data-form="code" class="stack"><label>App code<input name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required enterkeyhint="go"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
 const whoScreen = () => `<main class="screen"><header class="hd home"><h1>Who are you?</h1></header>
 	<div class="stack">${ME.people.map(x => act('pick', `<b>${esc(x.name)}</b>`, 'row-card', x.id)).join('')}</div>
 	<form data-form="newname" class="stack">${ME.people.length ? '<h3>Not listed?</h3>' : ''}<label>Your name<input name="name" maxlength="24" required autocomplete="given-name" enterkeyhint="done"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
@@ -123,11 +121,11 @@ const first = list => list.map(m => (m.id === S.me.id ? 'you' : m.name)).join(',
 function statusCard() {
 	const waiting = S.members.filter(m => !S.done.includes(m.id)), iDone = S.done.includes(S.me.id);
 	let detail = '', button = '';
-	if (S.status === 'archived') { detail = 'Read-only.'; button = S.me.organiser ? act('archive', 'Unarchive', 'ghost sm') : ''; }
-	else if (!S.expenses.length) detail = 'No expenses yet.';
+	if (S.status === 'archived') { button = S.me.organiser ? act('archive', 'Unarchive', 'ghost sm') : ''; }
+	else if (!S.expenses.length) detail = '';
 	else if (S.status === 'active') { detail = `Waiting on ${first(waiting)}.`; button = iDone ? act('done', 'Undo', 'ghost sm') : act('done', 'I&rsquo;m done adding', 'primary sm'); }
-	else { detail = S.status === 'ready' ? 'Everyone has added their expenses.' : 'Nothing left to pay.'; button = act('done', 'Undo', 'ghost sm'); }
-	return `<div class="card status-card"><div class="srow"><div class="sinfo"><b class="sword st-${S.status}">${STATUS[S.status]}</b><span class="dim small">${detail}</span></div>${button}</div></div>`;
+	else { button = act('done', 'Undo', 'ghost sm'); }
+	return `<div class="card status-card"><div class="srow"><div class="sinfo"><b class="sword st-${S.status}">${STATUS[S.status]}</b>${detail ? `<span class="dim small">${detail}</span>` : ''}</div>${button}</div></div>`;
 }
 
 const mineLine = () => {
@@ -149,8 +147,9 @@ function balancesTab() {
 	const mine = all.filter(x => x.mine), others = all.filter(x => !x.mine);
 	const list = (items, title) => (items.length ? `<details class="sec" open><summary><span>${title}<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div></details>` : '');
 	const done = S.settled.length ? `<details class="more" open><summary>Paid (${S.settled.length})</summary>${S.settled.map(p => `<div class="pay done"><div class="route"><span><b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b></span><strong class="due">${money(p.amount, p.currency)}</strong></div>${(S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : ''}</div>`).join('')}</details>` : '';
-	const body = all.length ? list(mine, 'Your payments') + list(others, mine.length ? 'Others' : 'Payments') : !S.expenses.length ? '' : `<div class="settled"><span class="tick">${icon('check')}</span><b>All settled</b><span class="dim">Nobody owes anything.</span></div>`;
-	return `<section class="stack-lg">${statusCard()}${summary()}${body}${done}</section>`;
+	if (!S.expenses.length) return `<section class="stack-lg">${ro() ? statusCard() : ''}<p class="empty">No expenses yet.</p></section>`;
+	if (!all.length) return `<section class="stack-lg">${statusCard()}${done}</section>`;
+	return `<section class="stack-lg">${statusCard()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${done}</section>`;
 }
 
 let payerFilter = { group: '', id: '' };
@@ -184,7 +183,7 @@ function infoScreen() {
 	return `<main class="screen">${head(backTo(`#g/${g.id}`), 'Group', cog())}
 		<h3>Members</h3><div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
 		${org ? `<form data-form="addmember" class="inline-form"><input name="name" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
-		<h3>Invite</h3>${`<div class="card invite"><p class="link">${esc(linkOf(g))}</p><div class="duo">${act('share', 'Share link', 'primary')}${act('copylink', 'Copy link', 'ghost')}</div><p class="dim small">Or the code <b>${esc(g.code)}</b> ${act('copy', 'Copy', 'ghost sm')}</p></div>`}
+		<h3>Invite</h3>${`<div class="card invite"><div class="duo">${act('share', 'Share link', 'primary')}${act('copylink', 'Copy link', 'ghost')}</div><p class="dim small">Code <b>${esc(g.code)}</b> ${act('copy', 'Copy', 'ghost sm')}</p></div>`}
 		<h3>Currencies</h3><div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>${org ? act('currencies', 'Change currencies', 'ghost sm mt') : ''}
 		${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${act('leave', 'Leave group', 'danger wide')}</main>`;
 }
@@ -455,7 +454,7 @@ const ACTIONS = {
 			${org ? act('toggle-org', m.organiser ? 'Remove as organiser' : 'Make organiser', 'ghost wide', id) + act('ask-remove', 'Remove from group', 'danger wide', id) : ''}</div>`);
 	},
 	'toggle-org': async id => { const m = S.members.find(x => x.id === id); S = await api(`g/${gid()}/members/organiser`, { id, organiser: !m.organiser }); sheet(); show(); },
-	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><p class="dim">You can add them again later.</p><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
+	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
 	currencies: () => sheet(`<form data-form="currencies" class="stack"><h3>Currencies</h3><div class="chips">${CURRENCIES.filter(c => c !== S.group.currency).map(c => `<label class="chip"><input type="checkbox" name="cur" value="${c}"${S.group.currencies.includes(c) ? ' checked' : ''}><span>${c}</span></label>`).join('')}</div><button class="primary wide" type="submit">Save</button></form>`),
 	leave: async () => { await api(`g/${gid()}/members/leave`, {}); payerFilter = { group: '', id: '' }; S = null; go(''); },
