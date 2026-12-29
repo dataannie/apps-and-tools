@@ -164,6 +164,7 @@ export const MIGRATIONS = [
 			PRIMARY KEY (token, group_id)
 		)`,
 	],
+	['CREATE INDEX hosted_scores_hosted ON hosted_scores (hosted_id)'],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
