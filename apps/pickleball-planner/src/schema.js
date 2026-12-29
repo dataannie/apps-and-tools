@@ -171,6 +171,9 @@ const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM sch
 /* Bring a database up to date. Safe to run from two requests at once: the version row goes in
    first, so the slower batch fails as a whole and the other one's result stands. */
 export async function migrate(db, migrations = MIGRATIONS) {
+	// Nearly always the database is up to date, and this is the only trip to it. A new one has no versions table yet.
+	const at = await version(db).catch(() => 0);
+	if (at >= migrations.length) return at;
 	await db.prepare('CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)').run();
 	for (let v = (await version(db)) + 1; v <= migrations.length; v++) {
 		try {

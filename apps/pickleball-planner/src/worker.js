@@ -28,7 +28,7 @@ function prepare(db) {
 	return ready.get(db);
 }
 
-/* Tidy each database once a day, on the day's first request. If it fails, the day's requests still work. */
+/* Tidy each database once a day, after the reply to the day's first request. If it fails, the day's requests still work. */
 const tidied = new WeakMap();
 async function tidyDaily(db) {
 	if (tidied.get(db) === today()) return;
@@ -169,7 +169,7 @@ const ROUTES = {
 };
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const { pathname, origin } = new URL(request.url);
 		if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 		try {
@@ -178,11 +178,13 @@ export default {
 			// Only this app's own pages can make changes
 			if (request.method !== 'GET' && request.headers.get('Origin') !== origin) throw new Oops(403, 'Not allowed');
 			await prepare(env.DB);
-			await tidyDaily(env.DB);
 			const who = await signedIn(env.DB, env, request), page = request.headers.get('X-Group');
 			// A page from before another group was opened would change the wrong one
 			if (page && who?.group && page !== who.group && !/^\/api\/(code|me|groups(\/.*)?)$/.test(pathname)) throw new Oops(412, 'Another group is open now. Try again.');
-			return await route({ db: env.DB, env, request, who });
+			const reply = await route({ db: env.DB, env, request, who }), tidying = tidyDaily(env.DB);
+			// The tests have no ctx
+			ctx?.waitUntil(tidying);
+			return reply;
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);
 			console.error(err);

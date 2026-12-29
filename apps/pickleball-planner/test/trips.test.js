@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { at, session } from './session.js';
 import { together } from '../src/together.js';
+import worker from '../src/worker.js';
 
 /* Count the trips to a database. A batch is one trip, however many reads are in it. */
 function count(db) {
@@ -40,4 +41,19 @@ test('reads asked for together each get their own rows, or all fail', async () =
 	const failed = await Promise.allSettled([name('Sam').first(), read.prepare('SELECT nothing FROM members').all()]);
 	assert.deepEqual(failed.map(f => f.status), ['rejected', 'rejected']);
 	assert.equal((await name('Kat').first()).name, 'Kat');
+});
+
+test('a fresh server checks the tables in one trip, and tidies up after the reply', async () => {
+	const { env, jo } = await session(4, ['Sam']), { DB } = env, waits = [];
+	// The server remembers which databases it has checked, so a copy of one is new to it
+	env.DB = { ...DB };
+	const trips = count(env.DB), url = 'https://example.com/api/me';
+	assert.equal(await trips(async () => {
+		const res = await worker.fetch(new Request(url, { headers: { Cookie: jo.cookie() } }), env, { waitUntil: p => waits.push(p) });
+		assert.equal((await res.json()).me.name, 'Jo');
+		return res;
+	}), 4);
+	assert.equal(waits.length, 1);
+	await waits[0];
+	assert.equal(await trips(() => jo.get('me')), 2);
 });
