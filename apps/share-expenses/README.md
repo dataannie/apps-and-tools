@@ -11,17 +11,19 @@
 
 ## What it does
 
-Anyone can create a group and share its code. People join with the code and pick their name from the list. There are no accounts. The app follows the phone's light or dark setting.
+Everyone opens the app with one shared app code and picks their name from the list, or adds it. There are no accounts and no PINs, so anyone with the app code can pick any name. Signed-in people can create groups and join them, and see only their own groups. A separate admin code sees every group and can do what an organiser can in each. The app follows the phone's light or dark setting.
 
-- **Your name.** The app asks for your name once, the first time you create a group. It is kept on the phone. Change it from the cog at the top right. That renames you in every group you've joined, unless a group already has someone with that name.
+- **App code.** The first screen asks for the app code. The phone keeps the sign-in until someone taps **Sign out** in the cog menu.
+- **Your name.** After the code, tap your name or add it. The same name in two groups is the same person. Change it from the cog at the top right. That renames you in every group you're in, unless a group already has someone with that name.
+- **Admin.** The admin code works like the app code and also lists every group. The admin can do what an organiser can in any group. To add expenses or mark payments, the admin adds their own name to the group first.
 - **Theme.** The cog also sets System, Light or Dark. It is remembered on the phone.
 - **Groups.** Creating a group takes a name, an icon and a main currency. The icon is any emoji, typed or picked from the phone's emoji keyboard. You become the group's organiser.
 - **Currencies.** Pick the other currencies members can use. An organiser can change them later, except one that an expense already uses.
 - **Group link.** Every group has its own link that can't be guessed. **Share link** and **Copy link** are in the group details. Opening it takes a member to the group, and anyone else to the join step. The code still works too.
-- **Joining.** Enter the code or open the link, then pick your name. If you aren't listed, add it.
-- **Code tries.** After 5 wrong codes, each further try has to wait longer. A right code clears the count.
+- **Joining.** Enter the group's code or open its link. You join under your own name, and if an organiser already added that name you become that member.
+- **Code tries.** After 5 wrong app, admin or group codes, each further try has to wait longer. A right code clears the count.
 - **Members.** Organisers can add, rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
-- **Your groups.** The home page lists the groups you've joined on this phone. Leaving a group only removes it from the phone.
+- **Your groups.** The home page lists the groups you made or joined, on any phone you sign in on. **Leave group** takes you out of the group, unless you're its last organiser or have expenses in it.
 - **Adding an expense.** Tap **+** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
 - **Splitting.** The split is even by default. Untick people to leave them out, or tap an amount to type an exact share. The shares must add up to the total. Odd cents go to the first people in the list.
 - **Reset.** Once the split has been changed, Reset puts everyone back in with an equal share.
@@ -46,11 +48,12 @@ You need Node 22.13 or later.
 ```bash
 cd apps/share-expenses
 npm install
+cp .dev.vars.example .dev.vars
 npm start
 # open http://localhost:8787
 ```
 
-This uses a database on your computer, not the ones on Cloudflare.
+This uses a database on your computer, not the ones on Cloudflare. The `.dev.vars` file holds the two [codes](#codes).
 
 ### Tests
 
@@ -73,7 +76,7 @@ The page shows "Test version" at the top on a test link. The database tables are
 
 ### Sample data
 
-A test link can load sample groups, so someone can click around without making their own. On a phone with no groups, the home page has **Try with sample groups**. Settings has **Start again**, which replaces the groups on that phone with a fresh copy.
+A test link can load sample groups, so someone can click around without making their own. On a phone with no groups, the home page has **Try with sample groups**. Settings has **Start again**, which replaces your sample groups with a fresh copy.
 
 - Each visitor gets their own copy, so changes don't show to anyone else.
 - The groups cover every status, several currencies kept and converted, uneven splits, people left out, every category, payments made and payments still owing, and someone still adding expenses.
@@ -82,6 +85,17 @@ A test link can load sample groups, so someone can click around without making t
 - The live app can't load sample data. The server only allows it when `APP_ENV` is `test`, which is the value test links get from `wrangler.jsonc`.
 
 To try it locally, run `npx wrangler dev --var APP_ENV:test`.
+
+### Codes
+
+The app code and admin code are hosting secrets, never in the repository. They must differ and have at least 4 characters. The app refuses to sign anyone in until both are set. Test links use the sample codes `dink` and `smash` from `wrangler.jsonc`, so don't put real data there.
+
+To set them for the real app, open the Worker's **Settings > Variables and Secrets** in [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and add `APP_CODE` and `ADMIN_CODE` as secrets. To run locally, put them in `.dev.vars`, which is gitignored:
+
+```
+APP_CODE=dink-paddle
+ADMIN_CODE=smash-kitchen
+```
 
 ### Set up Cloudflare
 
