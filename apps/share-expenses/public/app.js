@@ -63,7 +63,7 @@ const themePicker = () => `<div class="stack"><h3>Theme</h3><div class="seg" rol
 
 
 /* ---------- state ---------- */
-let ME = null, S = null, f = null, entry = '', entryHome = '', pad = null, fresh1 = false;
+let invite = '', ME = null, S = null, f = null, entry = '', entryHome = '', pad = null, fresh1 = false;
 const gid = () => location.hash.split('/')[1];
 const go = path => { if (location.hash.slice(1) === path) show(); else location.hash = path; };
 const nameOf = id => S.members.find(m => m.id === id)?.name ?? 'Someone';
@@ -108,9 +108,16 @@ const codeScreen = () => `<main class="screen"><header class="hd home"><h1>Share
 		<input class="sr" type="text" name="username" id="username" value="app" autocomplete="username" tabindex="-1" aria-hidden="true">
 		<div class="field"><label class="lbl" for="code">App code</label><div class="codebox"><input type="password" name="code" id="code" autocomplete="current-password" autocapitalize="off" spellcheck="false" required enterkeyhint="go"><button type="button" class="show" data-a="showcode" aria-label="Show code"><span>Show</span></button></div></div>
 		<button class="primary wide" type="submit">Continue</button></form></main>`;
+const CHEVRON = '<svg class="ic chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+/* Names that start with what is typed, then Add if no name matches exactly. Capitals and extra spaces don't count. */
+const nameList = typed => {
+	const raw = typed.trim().replace(/\s+/g, ' '), q = raw.toLowerCase();
+	const add = raw && !ME.people.some(x => x.name.toLowerCase() === q) ? raw : '';
+	return ME.people.filter(x => x.name.toLowerCase().startsWith(q)).map(x => act('pick', esc(x.name), '', x.id)).join('') + (add ? act('addname', `Add “${esc(add)}”`, '', add) : '');
+};
 const whoScreen = () => `<main class="screen"><header class="hd home"><h1>Who are you?</h1></header>
-	<div class="stack">${ME.people.map(x => act('pick', `<b>${esc(x.name)}</b>`, 'row-card', x.id)).join('')}</div>
-	<form data-form="newname" class="stack">${ME.people.length ? '<h3>Not listed?</h3>' : ''}<label>Your name<input name="name" maxlength="24" required autocomplete="given-name" enterkeyhint="done"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
+	<form data-form="newname" class="stack"><div class="field"><label class="lbl" for="name">Name</label><div class="combo"><input id="name" name="name" data-on="who" maxlength="24" placeholder="Search" autocomplete="off" aria-controls="names" enterkeyhint="go">${CHEVRON}</div><div class="names" id="names">${nameList('')}</div></div></form>
+	${act('othercode', 'Use another code', 'linkbtn')}</main>`;
 
 /* The group: Balances and Timeline, with the bottom bar */
 function bar(tab) {
@@ -353,7 +360,7 @@ const age = x => {
 };
 const fetchState = async g => stamp(await api(`g/${g}/state`));
 const forgetHome = () => { homeStates = []; homeLoaded = false; homeAt = 0; };
-const forgetAll = () => { epoch++; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
+const forgetAll = () => { epoch++; invite = ''; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
 const route = () => location.hash.slice(1).split('/');
 const onGroup = g => { const p = route(); return p[0] === 'g' && p[1] === g && p[2] !== 'add'; };
 const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && $('#app').contains(document.activeElement);
@@ -428,6 +435,8 @@ async function show() {
 		if (!ME) await loadMe(isHome);
 		if (!ME) { $('#app').innerHTML = codeScreen(); return; }
 		if (!ME.person) { $('#app').innerHTML = whoScreen(); return; }
+		// The invite needs the app code, which the phone only asks for once it knows who this is
+		if (!invite) api('invite').then(r => { invite = r.code; }, () => {});
 		if (p[0] === 'new') html = createScreen();
 		else if (p[0] === 'j') { await api('groups/join', { group: p[1] }); forgetHome(); return location.replace(`#g/${p[1]}`); }
 		else if (p[0] === 'join') html = joinScreen();
@@ -565,7 +574,7 @@ const ACTIONS = {
 	info: () => go(`g/${gid()}/info`),
 
 	profile: async () => {
-		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(ME.person.name)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}${DEMO ? `<div class="stack"><h3>Sample groups</h3>${act('demo-reset', 'Start again', 'ghost wide')}<p class="dim small">Replaces your sample groups.</p></div>` : ''}${act('signout', 'Sign out', 'ghost wide')}`);
+		sheet(`<h3>Settings</h3><form data-form="myname" class="stack"><label>Your name<input name="name" value="${esc(ME.person.name)}" maxlength="24" required autocomplete="given-name"></label><button class="primary wide" type="submit">Save</button></form>${themePicker()}${DEMO ? `<div class="stack"><h3>Sample groups</h3>${act('demo-reset', 'Start again', 'ghost wide')}<p class="dim small">Replaces your sample groups.</p></div>` : ''}${invite ? act('invite', 'Copy invite', 'ghost wide') : ''}${act('signout', 'Sign out', 'ghost wide')}`);
 	},
 
 
@@ -604,6 +613,13 @@ const ACTIONS = {
 		btn.firstChild.textContent = on ? 'Hide' : 'Show';
 		btn.setAttribute('aria-label', on ? 'Hide code' : 'Show code');
 	},
+	invite: async (_, btn) => {
+		try { await navigator.clipboard.writeText(`Join Share expenses: ${location.origin}\nCode: ${invite}`); } catch { return toast("Couldn't copy"); }
+		btn.textContent = 'Invite copied';
+		setTimeout(() => { btn.textContent = 'Copy invite'; }, 2500);
+	},
+	othercode: () => ACTIONS.signout(),
+	addname: async name => { const r = await api('app/name', { name }); forgetAll(); ME = r; show(); },
 	pick: async id => { const r = await api('app/name', { id }); forgetAll(); ME = r; show(); },
 	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); forgetAll(); sheet(); go(''); show(); },
 };
@@ -634,7 +650,7 @@ document.addEventListener('focusin', e => { if (e.target.classList?.contains('em
 /* Sign-in errors sit under the field they belong to */
 const INLINE = new Set(['code', 'newname']);
 function fieldError(form, text) {
-	const input = form.querySelector('input:not([tabindex="-1"])'), label = input.closest('label') ?? input.closest('.field');
+	const input = form.querySelector('input:not([tabindex="-1"])'), label = input.closest('label') ?? input.closest('.combo') ?? input.closest('.field');
 	let e = form.querySelector('.err');
 	if (!e) { e = document.createElement('p'); e.className = 'err'; e.id = `${form.dataset.form}-err`; e.setAttribute('role', 'alert'); label.after(e); }
 	e.textContent = text;
@@ -659,7 +675,13 @@ const FORMS = {
 		history.replaceState(null, '', location.href);
 		show();
 	},
-	newname: async b => { const r = await api('app/name', { name: b.name }); forgetAll(); ME = r; show(); },
+	newname: async b => {
+		const typed = (b.name ?? '').trim().replace(/\s+/g, ' ');
+		if (!typed) throw new Error('Pick or type a name');
+		const same = ME.people.find(x => x.name.toLowerCase() === typed.toLowerCase());
+		const r = await api('app/name', same ? { id: same.id } : { name: typed });
+		forgetAll(); ME = r; show();
+	},
 	join: async b => { const t = await api('groups/join', { code: b.code }); S = null; forgetHome(); go(`g/${t.id}`); },
 
 	myname: async b => {
@@ -683,6 +705,7 @@ const FORMS = {
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },
 };
 const INPUTS = {
+	who: el => { $('#names').innerHTML = nameList(el.value); },
 	paidby: el => {
 		payerFilter = { group: gid(), id: el.value };
 		$('#timeline').outerHTML = timelineTab();
