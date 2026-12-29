@@ -208,3 +208,11 @@ input[aria-invalid=true]{border-color:var(--err)}
 .codebox{position:relative}.codebox input{padding-right:88px}
 .show{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;padding:0 5px 0 4px;background:none;border:0}
 .show span{display:block;background:var(--panel2);border-radius:10px;height:40px;line-height:40px;padding:0 14px;font-weight:700}
+.combo{position:relative}.combo input{padding-right:48px}
+.chevbtn{position:absolute;right:0;top:0;width:48px;height:100%;display:grid;place-items:center;background:none;border:0}
+.combo input[aria-expanded=true]~.chevbtn .ic{transform:rotate(180deg)}
+.names{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--bg);border:1.5px solid var(--edge);border-radius:14px;box-shadow:0 8px 24px var(--shadow);overflow-y:auto;max-height:min(40dvh,260px)}
+.names[hidden]{display:none}
+.names button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:14px 16px;min-height:48px;font-weight:700}
+.names button:first-child{border-top:0}.names button:active,.names button:focus-visible{background:var(--panel2)}
+.linkbtn{background:none;border:0;text-decoration:underline;color:var(--dim);min-height:48px;padding:0 4px;text-align:left;align-self:flex-start}

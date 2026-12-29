@@ -1,6 +1,6 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
-import { enterCode, needMember, session, signedIn } from './auth.js';
+import { enterCode, inviteCode, needMember, session, signedIn } from './auth.js';
 import { createGroup, groupState, join, saveCurrencies } from './groups.js';
 import { home } from './home.js';
 import { me, pickName, renamePerson, signOut } from './people.js';
@@ -33,6 +33,7 @@ const OPEN = {
 
 /* Routes for someone who has entered the app code, outside any one group */
 const APP = {
+	'GET /api/invite': ({ env, who }) => json(inviteCode(env, who)),
 	'GET /api/me': async ({ db, who }) => json(await me(db, who)),
 	// The same, with each group's status, for the home page
 	'GET /api/home': async ({ db, who }) => json(await home(db, who)),
