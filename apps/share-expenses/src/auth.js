@@ -95,3 +95,11 @@ export const needOrganiser = who => {
 export const needMember = who => {
 	if (!who.id) throw new Oops(409, 'Add yourself to this group first');
 };
+
+/* The app code, for someone signed in who wants to invite others. They know it already. The admin code is never sent. */
+export function inviteCode(env, who) {
+	needPerson(who);
+	const code = typeof env.APP_CODE === 'string' ? env.APP_CODE.trim() : '';
+	if (code.length < 4) throw new Oops(503, "The codes aren't set up yet");
+	return { code };
+}

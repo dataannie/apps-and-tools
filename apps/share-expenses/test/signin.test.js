@@ -179,3 +179,19 @@ test('older groups keep their members, and each name becomes a person', async ()
 	assert.deepEqual(rows.map(r => r.name), ['Jo', 'Jo', 'Sam', null]);
 	assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM people').first()).n, 2);
 });
+
+test('the invite gives the app code to people who are signed in, and never the admin code', async () => {
+	const { env, jo, id } = await group();
+	assert.equal((await phone(env, '2.2.2.2').get('invite')).status, 401, 'nothing before the code');
+	const half = phone(env, '3.3.3.3');
+	await half.post('app/code', { code: APP_CODE });
+	assert.equal((await half.get('invite')).status, 401, 'nor before a name is picked');
+	assert.deepEqual((await jo.get('invite')).body, { code: APP_CODE });
+	const boss = phone(env, '4.4.4.4');
+	await boss.signIn('Annie', ADMIN_CODE);
+	assert.deepEqual((await boss.get('invite')).body, { code: APP_CODE }, 'an admin gets the app code too');
+	const replies = [await jo.get('invite'), await boss.get('invite'), await boss.get('me'), await boss.get('home'), await boss.in(id, 'state'), await jo.post('app/rename', { name: 'Joanna' })];
+	assert.doesNotMatch(JSON.stringify(replies), new RegExp(ADMIN_CODE));
+});
+	assert.equal((await phone({ ...env, APP_CODE: ' ab ' }, '5.5.5.5').signIn('Kim').then(() => 0)), 0);
+});
