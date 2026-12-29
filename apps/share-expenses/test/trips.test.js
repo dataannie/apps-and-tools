@@ -64,3 +64,12 @@ test('the config needs no database, and an up-to-date database is checked in one
 	assert.equal(box.trips - before, 2);
 	assert.ok(first > 1);
 });
+
+test('the home page takes two trips, however many groups there are', async () => {
+	const box = counted(), env = { DB: box.db, APP_ENV: 'test', APP_CODE, ADMIN_CODE };
+	const jo = phone(env);
+	await jo.signIn('Jo');
+	await jo.post('demo/start');
+	assert.ok((await jo.get('home')).groups.length >= 4);
+	assert.equal(await trips(box, () => jo.get('home')), 2);
+});

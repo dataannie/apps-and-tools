@@ -80,7 +80,7 @@ const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label
 
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived' };
 const RANK = { active: 0, ready: 1, settled: 2, archived: 3 };
-let homeFilter = 'all', homeStates = [], DEMO = false;
+let homeFilter = 'all', homeStates = [], homeLoaded = false, DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeScreen() {
 	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
@@ -338,17 +338,23 @@ function step3() {
 
 /* ---------- routing ---------- */
 /* Who this phone is, from the server. A refused token means the phone has to enter the code again. */
-async function loadMe() {
+async function loadMe(forHome) {
 	ME = null;
 	if (!token()) return;
-	try { ME = await api('me'); } catch (err) { if (err.status !== 401) throw err; setToken(''); }
+	try {
+		// The home page needs each group's status too, and gets it with who this is in one call
+		ME = await api(forHome ? 'home' : 'me');
+		if (forHome && ME.person) homeStates = ME.groups.map(g => ({ group: g, status: g.status }));
+		homeLoaded = !!(forHome && ME.person);
+	} catch (err) { if (err.status !== 401) throw err; setToken(''); }
 }
 
 async function show() {
 	const p = location.hash.slice(1).split('/');
 	try {
 		let html = '', after;
-		if (!ME) await loadMe();
+		const isHome = !['new', 'j', 'join', 'g'].includes(p[0]);
+		if (!ME) await loadMe(isHome);
 		if (!ME) { $('#app').innerHTML = codeScreen(); return; }
 		if (!ME.person) { $('#app').innerHTML = whoScreen(); return; }
 		if (p[0] === 'new') html = createScreen();
@@ -371,7 +377,12 @@ async function show() {
 					html = `<main class="screen grp">${groupHead(tab)}${tab === 'timeline' ? timelineTab() : balancesTab()}</main>${bar(tab)}`;
 				}
 			}
-		} else { await loadMe(); homeStates = (await Promise.all(ME.groups.map(g => api(`g/${g.id}/state`).catch(() => null)))).filter(Boolean); html = homeScreen(); }
+		} else {
+			if (!homeLoaded) await loadMe(true);
+			if (!ME) return show();
+			html = homeScreen();
+			homeLoaded = false;
+		}
 		$('#app').innerHTML = html;
 		after?.();
 		scrollTo(0, 0);
