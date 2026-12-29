@@ -28,6 +28,7 @@ import * as myStats from './my-stats.js';
 import * as statsTable from './stats-table.js';
 import * as timer from './host-timer.js';
 import { openSaved } from './host-store.js';
+import { watchHolds } from './hold.js';
 
 const ICONS = {
 	sessions: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
@@ -122,6 +123,7 @@ document.addEventListener('click', e => {
 	const b = e.target.closest('[data-a]');
 	if (b) ACTIONS[b.dataset.a](b.dataset.i);
 });
+watchHolds({ ...group.holds, ...groups.holds });
 document.addEventListener('submit', e => {
 	e.preventDefault();
 	FORMS[e.target.dataset.f]();

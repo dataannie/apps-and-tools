@@ -21,6 +21,7 @@ const FILES = [
 	'/form.js',
 	'/group.js',
 	'/groups.js',
+	'/hold.js',
 	'/host-full.js',
 	'/host-rank.js',
 	'/host-rounds.js',

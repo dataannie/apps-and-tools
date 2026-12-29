@@ -74,6 +74,8 @@ li:last-child{border:0}
 .tall li{padding:8px 0}
 li>span:first-child{overflow-wrap:anywhere}
 .rename{flex:1 1 calc(5*var(--unit));border:0;background:transparent;padding:0;font-weight:400;text-align:left;text-decoration:underline dotted;text-underline-offset:4px;overflow-wrap:anywhere}
+/* Holding one copies it, so the phone's own text selection stays off */
+.hold{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tick{display:flex;gap:8px;align-items:center;min-height:44px}
 input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--court);flex:none}
 .x{border:0;background:transparent;color:var(--soft);min-width:44px;padding:0 4px;margin:-2px -8px -2px 0;touch-action:manipulation}

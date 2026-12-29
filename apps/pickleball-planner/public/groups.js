@@ -29,7 +29,7 @@ document.addEventListener('input', e => {
 function card(g) {
 	const code = (which, label) => {
 		const key = `${g.id}:${which}`, open = shown.has(key);
-		return `<li>${btn('groupCode', `${label}: <b>${open ? esc(g.codes[which]) : '••••••'}</b>`, 'rename', key, open ? '' : `Show ${label.toLowerCase()} code for ${called(g)}`)}</li>`;
+		return `<li>${btn('groupCode', `${label}: <b>${open ? esc(g.codes[which]) : '••••••'}</b>`, 'rename hold', key, open ? '' : `Show ${label.toLowerCase()} code for ${called(g)}`)}</li>`;
 	};
 	return `<div data-group="${esc(called(g))}" ${found(called(g)) ? '' : 'hidden'}>${section('group-' + g.id, `${esc(called(g))}${g.id === fresh ? ' is ready' : ''}`, `<div class="ends"><span class="soft">${plural(g.players, 'player')}, ${plural(g.organisers, 'organiser')}</span>${btn('groupName', 'Rename', 'link', g.id, `Rename ${called(g)}`)}</div>
 		<ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>
@@ -75,6 +75,13 @@ export const actions = {
 		app.render();
 		scrollTo(0, 0);
 		if (first) follow();
+	},
+};
+/* Holding a code copies it, even while it's hidden */
+export const holds = {
+	groupCode: key => {
+		const [id, which] = key.split(':');
+		return [find(id).codes[which], `${which === 'member' ? 'Player' : 'Organiser'} code copied`];
 	},
 };
 export const forms = {

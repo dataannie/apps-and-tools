@@ -20,7 +20,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Side menu.** On a wide screen, such as a phone turned sideways, the tabs are icons down the left side. Tap the button at the top to show their names, and again to hide them. The app remembers which you chose on that device.
 - **Text size.** Text grows with the size set on the phone. On Android, it starts growing from the second step above the default, and this needs Chrome 146 or later.
 - **Group tab.** Organisers can add, rename and remove players, choose who else is an organiser, and copy an invite with the app link and player code. There is always at least one organiser.
-- **Changing a code.** Tap a code in the Group tab to show or hide it. Tap **New code** next to it and the app makes a new one. Everyone who used the old one has to enter the new one, except the organiser who changed it.
+- **Changing a code.** Tap a code in the Group tab to show or hide it, or hold it to copy it. Tap **New code** next to it and the app makes a new one. Everyone who used the old one has to enter the new one, except the organiser who changed it.
 - **Removing an organiser.** Removing another organiser, or unticking **Organiser** for them, makes a new organiser code. Share it with the other organisers. They also know the player code, so change that too if they are leaving the group.
 - **Stats tab.** Players can see their own results from hosted sessions. Organisers can also view another player's results, rankings, games and rests, and who has played with whom. See [Stats](#stats).
 - **Venues tab.** Organisers can save venues with an address, price per court hour and cancellation notice. The notice can be left blank if it isn't known. The address opens in Google Maps. With a [Google key](#google-maps-suggestions), typing a name suggests places and fills in the address.
@@ -48,7 +48,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 The super admin code opens the **Groups** page, which lists every group with its codes and number of players. Only the super admin sees it.
 
 - **Adding a group.** Tap **New group** and give it a name. The app makes a player code and an organiser code. Tap **Copy organiser invite** and send it to whoever will run the group. The first person to use the organiser code becomes its first organiser.
-- **Codes.** A player code is two pickleball words and an everyday word, such as `dink-paddle-maple`. An organiser code has three pickleball words, such as `lob-kitchen-volley-tiger`. Capitals don't matter, and a space works the same as a hyphen.
+- **Codes.** A player code is two pickleball words and an everyday word, such as `dink-paddle-maple`. An organiser code has three pickleball words, such as `lob-kitchen-volley-tiger`. Capitals don't matter, and a space works the same as a hyphen. Tap a code to show it, or hold it to copy it.
 - **Finding a group.** Tap a group's name to open or close its details. The search box at the top finds a group by any word in its name.
 - **Switching group.** Tap **Open group** to see a group as an organiser. The group's name shows at the top right of every page. To change groups, tap your name and then **Switch group**.
 - **Playing in a group.** The super admin shows as Annie in every group, but isn't on its player list. To vote, RSVP or see your own stats, tap your name and then **Pick a player name**. The app remembers the name for each group on that phone.
