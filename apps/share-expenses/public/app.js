@@ -104,7 +104,10 @@ const joinScreen = () => `<main class="screen">${head(backTo('#'), 'Join a group
 	<form data-form="join" class="stack"><label>Group code<input name="code" autocomplete="off" autocapitalize="characters" required placeholder="JAPAN7"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
 /* Before anyone is signed in: the app code, then who they are */
 const codeScreen = () => `<main class="screen"><header class="hd home"><h1>Share expenses</h1></header>
-	<form data-form="code" class="stack"><label>App code<input name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required enterkeyhint="go"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
+	<form data-form="code" class="stack">
+		<input class="sr" type="text" name="username" id="username" value="app" autocomplete="username" tabindex="-1" aria-hidden="true">
+		<div class="field"><label class="lbl" for="code">App code</label><div class="codebox"><input type="password" name="code" id="code" autocomplete="current-password" autocapitalize="off" spellcheck="false" required enterkeyhint="go"><button type="button" class="show" data-a="showcode" aria-label="Show code"><span>Show</span></button></div></div>
+		<button class="primary wide" type="submit">Continue</button></form></main>`;
 const whoScreen = () => `<main class="screen"><header class="hd home"><h1>Who are you?</h1></header>
 	<div class="stack">${ME.people.map(x => act('pick', `<b>${esc(x.name)}</b>`, 'row-card', x.id)).join('')}</div>
 	<form data-form="newname" class="stack">${ME.people.length ? '<h3>Not listed?</h3>' : ''}<label>Your name<input name="name" maxlength="24" required autocomplete="given-name" enterkeyhint="done"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
@@ -595,6 +598,12 @@ const ACTIONS = {
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
 	currencies: () => sheet(`<form data-form="currencies" class="stack"><h3>Currencies</h3><div class="chips">${CURRENCIES.filter(c => c !== S.group.currency).map(c => `<label class="chip"><input type="checkbox" name="cur" value="${c}"${S.group.currencies.includes(c) ? ' checked' : ''}><span>${c}</span></label>`).join('')}</div><button class="primary wide" type="submit">Save</button></form>`),
 	leave: async () => { await api(`g/${gid()}/members/leave`, {}); payerFilter = { group: '', id: '' }; S = null; forgetHome(); go(''); },
+	showcode: (_, btn) => {
+		const input = $('#code'), on = input.type === 'password';
+		input.type = on ? 'text' : 'password';
+		btn.firstChild.textContent = on ? 'Hide' : 'Show';
+		btn.setAttribute('aria-label', on ? 'Hide code' : 'Show code');
+	},
 	pick: async id => { const r = await api('app/name', { id }); forgetAll(); ME = r; show(); },
 	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); forgetAll(); sheet(); go(''); show(); },
 };
@@ -625,7 +634,7 @@ document.addEventListener('focusin', e => { if (e.target.classList?.contains('em
 /* Sign-in errors sit under the field they belong to */
 const INLINE = new Set(['code', 'newname']);
 function fieldError(form, text) {
-	const input = form.querySelector('input'), label = input.closest('label');
+	const input = form.querySelector('input:not([tabindex="-1"])'), label = input.closest('label') ?? input.closest('.field');
 	let e = form.querySelector('.err');
 	if (!e) { e = document.createElement('p'); e.className = 'err'; e.id = `${form.dataset.form}-err`; e.setAttribute('role', 'alert'); label.after(e); }
 	e.textContent = text;
@@ -642,7 +651,14 @@ const FORMS = {
 		forgetHome();
 		go(`g/${t.id}`);
 	},
-	code: async b => { const t = (await api('app/code', { code: b.code })).token; forgetAll(); setToken(t); await loadMe(); show(); },
+	code: async (b, form) => {
+		const r = await api('app/code', { code: b.code });
+		// Password managers save the code under this name, so the app code and the admin code are two entries
+		form.elements.username.value = r.admin ? 'admin' : 'app';
+		forgetAll(); setToken(r.token); await loadMe();
+		history.replaceState(null, '', location.href);
+		show();
+	},
 	newname: async b => { const r = await api('app/name', { name: b.name }); forgetAll(); ME = r; show(); },
 	join: async b => { const t = await api('groups/join', { code: b.code }); S = null; forgetHome(); go(`g/${t.id}`); },
 

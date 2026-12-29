@@ -13,7 +13,7 @@
 
 Everyone opens the app with one shared app code and picks their name from the list, or adds it. There are no accounts and no PINs, so anyone with the app code can pick any name. Signed-in people can create groups and join them, and see only their own groups. A separate admin code sees every group and can do what an organiser can in each. The app follows the phone's light or dark setting.
 
-- **App code.** The first screen asks for the app code. The phone keeps the sign-in until someone taps **Sign out** in the cog menu.
+- **App code.** The first screen asks for the app code. It is a password field with a **Show** button, so a password manager can fill and save it. The app code and the admin code save as two entries, named `app` and `admin`. The phone keeps the sign-in until someone taps **Sign out** in the cog menu.
 - **Your name.** After the code, tap your name or add it. The same name in two groups is the same person. Change it from the cog at the top right. That renames you in every group you're in, unless a group already has someone with that name.
 - **Admin.** The admin code works like the app code and also lists every group. The admin can do what an organiser can in any group. To add expenses or mark payments, the admin adds their own name to the group first.
 - **Theme.** The cog also sets System, Light or Dark. It is remembered on the phone.

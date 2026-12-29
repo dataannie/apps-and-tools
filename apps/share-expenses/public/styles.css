@@ -203,3 +203,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;text-overflow:
 .mid{text-align:center}
 
 input[aria-invalid=true]{border-color:var(--err)}
+/* Hidden from view and from taps, but present for password managers */
+.sr{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.codebox{position:relative}.codebox input{padding-right:88px}
+.show{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;padding:0 5px 0 4px;background:none;border:0}
+.show span{display:block;background:var(--panel2);border-radius:10px;height:40px;line-height:40px;padding:0 14px;font-weight:700}
