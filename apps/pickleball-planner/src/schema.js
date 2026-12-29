@@ -1,3 +1,6 @@
+/* A check that stops a change to a table when bad is true for the new row */
+const refuse = (name, change, bad, why) => `CREATE TRIGGER ${name} BEFORE ${change} WHEN ${bad} BEGIN SELECT RAISE(ABORT, '${why}'); END`;
+
 /* Database tables. Each entry in MIGRATIONS runs once per database, in order.
    Add a new entry to change the tables. Never edit one that has been deployed. */
 export const MIGRATIONS = [
@@ -163,6 +166,24 @@ export const MIGRATIONS = [
 			member_id TEXT NOT NULL REFERENCES members (id),
 			PRIMARY KEY (token, group_id)
 		)`,
+	],
+	['CREATE INDEX hosted_scores_hosted ON hosted_scores (hosted_id)'],
+	[
+		// Checks on new and changed rows. Rebuilding a table to add them would delete the rows linked to it.
+		...['members', 'venues', 'sessions', 'hosted'].map(table => refuse(`${table}_group`, `INSERT ON ${table}`,
+			'NOT EXISTS (SELECT 1 FROM play_groups WHERE id = NEW.group_id)', 'no such group')),
+		...['INSERT', 'UPDATE OF venue_id'].map((when, i) => refuse(`sessions_venue_${i}`, `${when} ON sessions`,
+			'(SELECT group_id FROM venues WHERE id = NEW.venue_id) <> NEW.group_id', 'venue is in another group')),
+		...['INSERT', 'UPDATE OF status, venue_id, starts_at, hours, courts'].map((when, i) => refuse(`sessions_details_${i}`, `${when} ON sessions`,
+			"NEW.status <> 'vote' AND (NEW.venue_id IS NULL OR NEW.starts_at IS NULL OR NEW.hours IS NULL OR NEW.courts IS NULL)", 'session needs a venue, time, hours and courts')),
+		refuse('rsvps_group', 'INSERT ON rsvps',
+			'(SELECT group_id FROM members WHERE id = NEW.member_id) <> (SELECT group_id FROM sessions WHERE id = NEW.session_id)', 'player is in another group'),
+		refuse('votes_group', 'INSERT ON votes',
+			'(SELECT group_id FROM members WHERE id = NEW.member_id) <> (SELECT s.group_id FROM time_options o JOIN sessions s ON s.id = o.session_id WHERE o.id = NEW.option_id)', 'player is in another group'),
+		refuse('hosted_session', 'INSERT ON hosted',
+			'(SELECT group_id FROM sessions WHERE id = NEW.session_id) <> NEW.group_id', 'session is in another group'),
+		...['INSERT', 'UPDATE OF host_id'].map((when, i) => refuse(`hosted_host_${i}`, `${when} ON hosted`,
+			'(SELECT group_id FROM members WHERE id = NEW.host_id) <> NEW.group_id', 'host is in another group')),
 	],
 ];
 

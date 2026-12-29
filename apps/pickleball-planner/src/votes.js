@@ -16,7 +16,8 @@ export async function votes(db, { me, group }) {
 			"SELECT o.id, o.session_id, o.starts_at FROM time_options o JOIN sessions s ON s.id = o.session_id WHERE s.group_id = ? AND s.status = 'vote' ORDER BY o.starts_at",
 		).bind(group).all(),
 		db.prepare(
-			`SELECT a.option_id, a.answer, m.id, m.name FROM votes a JOIN members m ON m.id = a.member_id AND m.removed = 0 WHERE m.group_id = ? ORDER BY a.seq`,
+			`SELECT a.option_id, a.answer, m.id, m.name FROM sessions s JOIN time_options o ON o.session_id = s.id JOIN votes a ON a.option_id = o.id
+			JOIN members m ON m.id = a.member_id AND m.removed = 0 WHERE s.group_id = ? AND s.status = 'vote' ORDER BY a.seq`,
 		).bind(group).all(),
 	]);
 	const time = o => {

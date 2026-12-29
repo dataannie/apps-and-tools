@@ -15,7 +15,8 @@ export async function sessions(db, who) {
 			'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id JOIN sessions s ON s.id = r.session_id WHERE s.group_id = ? ORDER BY r.seq',
 		).bind(who.group).all(),
 		organiser ? db.prepare(
-			`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes WHERE session_id IN (SELECT id FROM sessions WHERE group_id = ?)) WHERE age <= 5 ORDER BY age`,
+			`SELECT c.session_id, c.description FROM sessions s CROSS JOIN changes c ON c.seq IN (SELECT seq FROM changes WHERE session_id = s.id ORDER BY seq DESC LIMIT 5)
+			WHERE s.group_id = ? AND s.status <> 'vote' ORDER BY c.seq DESC`,
 		).bind(who.group).all() : {},
 	]);
 	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
