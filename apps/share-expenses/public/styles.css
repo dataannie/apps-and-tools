@@ -201,3 +201,5 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;text-overflow:
 .sumrow{display:flex;align-items:center;gap:8px}.sumrow .sum{flex:1 1 0;min-width:0;overflow-wrap:break-word}
 .sumrow .textbtn{align-self:center;flex:none;margin-right:20px}.textbtn.off{visibility:hidden;display:inline-flex;align-items:center;font-weight:700;padding:0 4px}
 .mid{text-align:center}
+
+input[aria-invalid=true]{border-color:var(--err)}

@@ -622,6 +622,18 @@ const syncAllDays = () => {
 };
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('day-sec')) syncAllDays(); }, true);
 document.addEventListener('focusin', e => { if (e.target.classList?.contains('emoji')) e.target.select(); });
+/* Sign-in errors sit under the field they belong to */
+const INLINE = new Set(['code', 'newname']);
+function fieldError(form, text) {
+	const input = form.querySelector('input'), label = input.closest('label');
+	let e = form.querySelector('.err');
+	if (!e) { e = document.createElement('p'); e.className = 'err'; e.id = `${form.dataset.form}-err`; e.setAttribute('role', 'alert'); label.after(e); }
+	e.textContent = text;
+	input.setAttribute('aria-invalid', 'true');
+	input.setAttribute('aria-describedby', e.id);
+	input.addEventListener('input', () => { e.remove(); input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }, { once: true });
+	input.focus();
+}
 const FORMS = {
 	next2: () => ACTIONS.next2(),
 	create: async b => {
@@ -698,7 +710,7 @@ document.addEventListener('submit', async e => {
 	e.preventDefault();
 	const b = form.querySelector('[type=submit]');
 	if (b) b.disabled = true;
-	try { await FORMS[form.dataset.form]?.(fields(form), form); } catch (err) { toast(err.message); } finally { if (b) b.disabled = false; }
+	try { await FORMS[form.dataset.form]?.(fields(form), form); } catch (err) { INLINE.has(form.dataset.form) ? fieldError(form, err.message) : toast(err.message); } finally { if (b) b.disabled = false; }
 });
 for (const type of ['input', 'change']) {
 	document.addEventListener(type, e => {
