@@ -164,6 +164,9 @@ dialog>*+*{margin-top:14px}
 .sec:not([open])>summary .ic{transform:rotate(-90deg)}
 .sum-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.sum-row:last-child{border-bottom:0}
 .sum-row b{font-size:1.125rem}
+label.sum-row{flex-direction:row;align-items:center;color:var(--text);font-size:1.125rem}
+.rate{display:flex;align-items:center;gap:8px}.rate input{width:8em;text-align:right}
+.pay .route small.dim{max-width:none}
 .chips.filters{flex-wrap:nowrap;gap:0;overflow-x:auto;scrollbar-width:none}
 .chips.filters::-webkit-scrollbar{display:none}
 .chips.filters .chip,.chips.filters button.chip{font-size:1rem;min-height:48px;padding:0 12px;white-space:nowrap;background:none;color:var(--dim)}

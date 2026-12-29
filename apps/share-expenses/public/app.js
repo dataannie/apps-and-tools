@@ -14,6 +14,7 @@ const ICONS = {
 	cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
 	people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 010 5.6M18 14c1.8.6 3 2.2 3 5"/>',
 	pie: '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 119 3.5"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+	swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
 	check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', back2: '<path d="M21 12H3M9 6l-6 6 6 6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', del: '<path d="M21 6H9l-6 6 6 6h12z"/><path d="M13 10l4 4M17 10l-4 4"/>',
 };
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -146,10 +147,52 @@ function balancesTab() {
 	const all = S.payments.map((p, i) => ({ p, i, mine: p.from === S.me.id || p.to === S.me.id }));
 	const mine = all.filter(x => x.mine), others = all.filter(x => !x.mine);
 	const list = (items, title) => (items.length ? `<details class="sec" open><summary><span>${title}<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div></details>` : '');
-	const done = S.settled.length ? `<details class="more" open><summary>Paid (${S.settled.length})</summary>${S.settled.map(p => `<div class="pay done"><div class="route"><span><b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b></span><strong class="due">${money(p.amount, p.currency)}</strong></div>${(S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : ''}</div>`).join('')}</details>` : '';
+	const done = activities();
 	if (!S.expenses.length) return `<section class="stack-lg">${ro() ? statusCard() : ''}<p class="empty">No expenses yet.</p></section>`;
 	if (!all.length) return `<section class="stack-lg">${statusCard()}${done}</section>`;
-	return `<section class="stack-lg">${statusCard()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${done}</section>`;
+	return `<section class="stack-lg">${statusCard()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${convertBtn()}${done}</section>`;
+}
+
+/* What has happened since the group started settling: payments marked paid and conversions, newest first */
+function activities() {
+	const org = S.me.organiser && !ro(), last = S.conversions.at(-1);
+	const row = (tile, text, sub, end) => `<div class="pay"><span class="tile ok">${tile}</span><div class="route"><span>${text}</span>${sub ? `<small>${sub}</small>` : ''}</div>${end}</div>`;
+	const items = [
+		...S.settled.map(p => ({ at: p.at, html: row(icon('check'), `<b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b>`, money(p.amount, p.currency),
+			p.locked ? '<small class="dim">Undo the conversion first</small>' : (S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : '') })),
+		...S.conversions.map(c => ({ at: c.at, html: row(icon('swap'), `<b>Converted to ${esc(c.currency)}</b>`, `${esc(Object.keys(c.rates).join(', '))} · ${esc(who(c.createdBy))}`,
+			org && c.undo ? act('undoconv', 'Undo', 'ghost sm', c.id) : org && c === last ? '<small class="dim">Undo later payments first</small>' : '') })),
+	].sort((x, y) => y.at - x.at);
+	return items.length ? `<details class="sec" open><summary><span>Activities<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => x.html).join('')}</div></details>` : '';
+}
+
+/* ---------- convert all ---------- */
+const owingIn = () => Object.entries(S.balances).filter(([, by]) => Object.values(by).some(n => n)).map(([c]) => c);
+const convertible = () => { const c = owingIn(); return c.length > 1 || (c.length === 1 && c[0] !== home()); };
+const convertBtn = () => (S.me.organiser && !ro() && convertible() ? act('convert', `Convert all to ${esc(home())}`, 'ghost wide mt') : '');
+let cv = null;
+const cvSources = () => owingIn().filter(c => c !== cv.to);
+const cvReady = () => cvSources().length > 0 && cvSources().every(c => cv.rates[c]?.value > 0);
+async function cvLoad() {
+	const mine = cv, to = cv.to;
+	await Promise.all(cvSources().map(async c => {
+		if (mine.rates[c]) return;
+		try { const r = await api(`g/${gid()}/rate?from=${c}&to=${to}`); mine.rates[c] = { value: r.rate, date: r.date }; } catch { mine.rates[c] = { value: null }; }
+	}));
+	if (cv === mine && mine.to === to) cvPaint();
+}
+function cvPaint() {
+	const list = cvSources();
+	const rows = list.map(c => {
+		const r = cv.rates[c];
+		if (!r) return `<div class="sum-row"><span>${esc(c)}</span><span class="dim">Getting rate</span></div>`;
+		if (r.edit || !(r.value > 0)) return `<label class="sum-row">1 ${esc(c)} =<span class="rate"><input data-on="rate" data-c="${esc(c)}" inputmode="decimal" autocomplete="off" aria-label="${esc(c)} to ${esc(cv.to)} rate" value="${r.value > 0 ? Number(r.value.toPrecision(6)) : ''}"> ${esc(cv.to)}</span></label>`;
+		return `<div class="sum-row"><span>1 ${esc(c)} = ${Number(r.value.toPrecision(4))} ${esc(cv.to)}${r.date && !r.typed ? `<br><small class="dim">Rate from ${dayLabel(r.date)}</small>` : ''}</span>${act('editrate', 'Edit', 'ghost sm', c, `Edit ${c} rate`)}</div>`;
+	}).join('');
+	sheet(`<form data-form="convertall" class="stack"><h3>Convert all to</h3>
+		<select name="to" data-on="convto" aria-label="Currency">${S.group.currencies.map(c => `<option value="${c}"${c === cv.to ? ' selected' : ''}>${c}${c === home() ? ' (main)' : ''}</option>`).join('')}</select>
+		${list.length ? `<div class="card">${rows}</div><p class="dim small">Later expenses keep their own currency.</p>` : '<p class="dim">Nothing to convert.</p>'}
+		<div class="duo"><button class="primary" type="submit" id="cvgo"${cvReady() ? '' : ' disabled'}>Convert</button>${act('close', 'Cancel', 'ghost')}</div></form>`);
 }
 
 let payerFilter = { group: '', id: '' };
@@ -407,11 +450,11 @@ const ACTIONS = {
 		go(`g/${gid()}/timeline`);
 	},
 	open: id => {
-		const e = S.expenses.find(x => x.id === id), mayChange = (e.createdBy === S.me.id || S.me.organiser) && !ro();
+		const e = S.expenses.find(x => x.id === id), mayChange = (e.createdBy === S.me.id || S.me.organiser) && !ro() && !e.locked;
 		sheet(`<h3>${esc(e.title)}</h3><p class="amount sm">${money(e.amount, e.currency)}</p>${e.currency !== e.bucket ? `<p class="dim">${money(e.bucketAmount, e.bucket)} at ${Number(e.rate.toPrecision(4))}</p>` : ''}
 			<p class="dim">${esc(e.category)} · ${dayLabel(e.date)} · ${esc(who(e.paidBy))} paid</p>
 			<div class="card">${e.shares.map(x => `<div class="person slim"><b class="grow">${esc(who(x.member))}</b><span>${money(x.amount, e.bucket)}</span></div>`).join('')}</div>
-			${mayChange ? `<div class="duo">${act('edit', 'Edit', 'primary', id)}${act('ask-delete', 'Delete', 'danger', id)}</div>` : `${ro() ? '' : `<p class="dim small">Only ${esc(nameOf(e.createdBy))} or an organiser can change this.</p>`}`}`);
+			${mayChange ? `<div class="duo">${act('edit', 'Edit', 'primary', id)}${act('ask-delete', 'Delete', 'danger', id)}</div>` : `${ro() ? '' : e.locked ? '<p class="dim small">Undo the conversion first.</p>' : `<p class="dim small">Only ${esc(nameOf(e.createdBy))} or an organiser can change this.</p>`}`}`);
 	},
 	edit: id => { f = fromExpense(S.expenses.find(x => x.id === id)); entry = f.amount; sheet(); go(`g/${gid()}/add/1`); },
 	'ask-delete': id => sheet(`<h3>Delete this expense?</h3><div class="duo">${act('delete', 'Delete', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
@@ -445,6 +488,9 @@ const ACTIONS = {
 	},
 	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
+	undoconv: async id => { S = await api(`g/${gid()}/conversions/undo`, { id }); show(); },
+	convert: () => { cv = { to: home(), rates: {} }; cvPaint(); cvLoad(); },
+	editrate: c => { cv.rates[c].edit = true; cvPaint(); document.querySelector(`[data-c="${c}"]`)?.focus(); },
 	demo: () => loadDemo(),
 	'demo-reset': () => loadDemo(),
 	copy: async () => { try { await navigator.clipboard.writeText(`${S.group.code}`); toast('Code copied'); } catch { toast(`Code: ${S.group.code}`); } },
@@ -505,6 +551,12 @@ const FORMS = {
 
 	addmember: async b => { S = await api(`g/${gid()}/members/add`, { name: b.name }); show(); },
 	rename: async (b, form) => { S = await api(`g/${gid()}/members/rename`, { id: form.dataset.id, name: b.name }); sheet(); show(); },
+	convertall: async () => {
+		if (!cvReady()) throw new Error('Enter every rate');
+		const rates = Object.fromEntries(cvSources().map(c => [c, cv.rates[c].value]));
+		S = await api(`g/${gid()}/conversions/save`, { currency: cv.to, rates });
+		cv = null; sheet(); show();
+	},
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },
 };
 const INPUTS = {
@@ -513,6 +565,12 @@ const INPUTS = {
 		$('#timeline').outerHTML = timelineTab();
 		$('[data-on=paidby]').focus();
 		syncAllDays();
+	},
+	convto: el => { cv = { to: el.value, rates: {} }; cvPaint(); cvLoad(); document.querySelector('[data-on=convto]')?.focus(); },
+	rate: el => {
+		const v = Number(el.value.replace(',', '.')), r = cv.rates[el.dataset.c];
+		r.value = v > 0 && v < 1e9 ? v : null; r.typed = true;
+		$('#cvgo').disabled = !cvReady();
 	},
 	title: el => { f.title = el.value; },
 	date: el => { f.date = el.value || today(); },
@@ -525,7 +583,7 @@ const INPUTS = {
 	convert: el => { f.convert = el.checked; f.home = ''; f.homeEdited = false; f.active = 'orig'; entryHome = ''; paint1(); if (f.convert) getRate(); },
 };
 
-const ONCE = new Set(['save', 'paid', 'undo', 'delete', 'remove', 'done', 'toggle-org', 'joinas']);
+const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'toggle-org', 'joinas']);
 document.addEventListener('click', async e => {
 	const el = e.target.closest('[data-a]');
 	if (!el) return;
