@@ -30,7 +30,9 @@ Everyone opens the app with one shared app code and picks their name from the li
 - **Changing an expense.** Whoever added it, or an organiser, can edit or delete it from the Timeline. Everyone else can see it.
 - **Converting.** For a currency that isn't the group's, choose to convert it. Converting suggests today's rate. Tap **Counts as** to type what your card charged, or **Use rate** to go back to the suggestion.
 - **Balances.** The Balances tab shows what you are owed or owe in each currency, and a short list of payments that clear everyone. Converted expenses count in the group's currency. Summary, Your payments and Others can each be collapsed.
-- **Settling up.** Pay outside the app, then tap **Paid**. The people in a payment, or an organiser, can mark it paid, and tap **Undo** to bring it back. Paid payments stay in the list and count towards the balances.
+- **Convert all.** When the group is ready to settle, an organiser can tap **Convert all to AUD** on Balances (AUD being the main currency; any group currency works). It moves every balance in another currency into that one at today's rate. Each rate shows first, and **Edit** changes it. Only what was entered so far is converted. Anything added later keeps its own currency, so balances can be mixed again and converted again.
+- **Undoing a conversion.** **Undo** is on the newest conversion in Activities. It is blocked while a payment in that currency was marked paid since, so undo that payment first. Expenses and payments from before a conversion can't be edited, deleted or undone until it is undone.
+- **Settling up.** Pay outside the app, then tap **Paid**. The people in a payment, or an organiser, can mark it paid, and tap **Undo** to bring it back. Paid payments stay in Activities and count towards the balances.
 - **Timeline.** Expenses and payments by day. Each day is a section that starts open, and one button closes or opens them all. A **Paid by** menu shows only what one person paid and hides the payments. It resets to Everyone when you leave the group.
 - **Done marks.** Tap **I'm done adding** when you've added all your expenses, and **Undo** to take it back. The group page shows who it is still waiting on.
 - **Status.** Each group is Active, Ready to settle, Settled or Archived. It is Active until it has an expense and everyone is done, then Ready to settle, then Settled once nothing is left to pay. Changing an expense clears the done marks, so the group goes back to Active.
@@ -39,7 +41,7 @@ Everyone opens the app with one shared app code and picks their name from the li
 
 ## Exchange rates
 
-Rates come from [Frankfurter](https://frankfurter.dev), which uses European Central Bank data. It doesn't cover every currency, such as VND, AED and FJD. For those, type the converted amount by hand.
+Rates come from [Frankfurter](https://frankfurter.dev), which uses European Central Bank data. It doesn't cover every currency, such as VND, AED and FJD. For those, type the converted amount by hand, or the rate when converting all.
 
 ## How to run
 

@@ -156,12 +156,12 @@ function balancesTab() {
 /* What has happened since the group started settling: payments marked paid and conversions, newest first */
 function activities() {
 	const org = S.me.organiser && !ro(), last = S.conversions.at(-1);
-	const row = (tile, text, sub, end) => `<div class="pay"><span class="tile ok">${tile}</span><div class="route"><span>${text}</span>${sub ? `<small>${sub}</small>` : ''}</div>${end}</div>`;
+	const row = (tile, text, sub, end, note = '') => `<div class="pay"><span class="tile ok">${tile}</span><div class="route"><span>${text}</span>${sub ? `<small>${sub}</small>` : ''}${note ? `<small>${note}</small>` : ''}</div>${end}</div>`;
 	const items = [
 		...S.settled.map(p => ({ at: p.at, html: row(icon('check'), `<b>${esc(who(p.from))}</b> paid <b>${esc(who(p.to, false))}</b>`, money(p.amount, p.currency),
-			p.locked ? '<small class="dim">Undo the conversion first</small>' : (S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : '') })),
+			!p.locked && (S.me.organiser || p.from === S.me.id || p.to === S.me.id) && !ro() ? act('undo', 'Undo', 'ghost sm', p.id) : '', p.locked ? 'Undo the conversion first' : '') })),
 		...S.conversions.map(c => ({ at: c.at, html: row(icon('swap'), `<b>Converted to ${esc(c.currency)}</b>`, `${esc(Object.keys(c.rates).join(', '))} · ${esc(who(c.createdBy))}`,
-			org && c.undo ? act('undoconv', 'Undo', 'ghost sm', c.id) : org && c === last ? '<small class="dim">Undo later payments first</small>' : '') })),
+			org && c.undo ? act('undoconv', 'Undo', 'ghost sm', c.id) : '', org && c === last && !c.undo ? 'Undo later payments first' : '') })),
 	].sort((x, y) => y.at - x.at);
 	return items.length ? `<details class="sec" open><summary><span>Activities<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => x.html).join('')}</div></details>` : '';
 }
