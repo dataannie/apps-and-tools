@@ -145,4 +145,12 @@ ADMIN_CODE=smash-kitchen
 
 Cloudflare fills in the repository's name, so change it to `share-expenses`. It must match the name in `wrangler.jsonc`. Write the root directory without a leading slash, in both the production and the preview build settings. Turn on Preview URLs for the Worker, or test links aren't created. Test links look like `<id>-share-expenses.<account>.workers.dev`. A Worker's settings apply to every branch it builds, so a branch that doesn't have the folder yet fails with "root directory not found".
 
+### First deploy
+
+1. Set both [codes](#codes) before you merge. Until they exist, nobody can sign in.
+2. Merge to `main`.
+3. Open the Worker's [Deployments](https://dash.cloudflare.com/?to=/:account/workers/services/view/share-expenses/production/deployments) and check that the newest one shows the merge commit.
+
+Cloudflare only builds when a commit changes a file under the build watch path `apps/share-expenses/*`. A merge that touches nothing in this folder starts no build. If the deployment is missing, change a file in the folder and merge that.
+
 Database IDs aren't secret, so they are kept in `wrangler.jsonc`. Test links share the test database, so only put made-up names and costs in them.
