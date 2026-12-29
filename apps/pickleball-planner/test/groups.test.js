@@ -140,7 +140,7 @@ test('only the super admin can see or change groups', async () => {
 	const { env, jo, sam, id } = await two(), out = phone(env);
 	for (const [p, status] of [[jo, 403], [sam, 403], [out, 401]]) {
 		assert.equal((await p.get('groups')).status, status);
-		for (const path of ['create', 'rename', 'open']) assert.equal((await p.post('groups/' + path, { id, name: 'X' })).status, status, path);
+		for (const path of ['create', 'rename', 'open', 'archive', 'restore']) assert.equal((await p.post('groups/' + path, { id, name: 'X' })).status, status, path);
 		assert.equal((await p.me()).groups, undefined);
 	}
 });
@@ -150,8 +150,8 @@ test('the super admin sees every group and its codes, and starts with none open'
 	assert.equal(r.admin, true);
 	assert.equal(r.me, null);
 	assert.deepEqual(r.groups, [
-		{ id: 'first', name: '', players: 2, organisers: 1, codes: { member: 'rally', organiser: 'volley' } },
-		{ id, name: 'Riverside', players: 2, organisers: 1, codes },
+		{ id: 'first', name: '', archived: false, players: 2, organisers: 1, codes: { member: 'rally', organiser: 'volley' } },
+		{ id, name: 'Riverside', archived: false, players: 2, organisers: 1, codes },
 	]);
 	assert.equal((await p.me()).groups.length, 2);
 	for (const path of ['group', 'stats']) assert.equal((await p.get(path)).status, 403);
@@ -263,4 +263,50 @@ test('a page showing one group cannot change another opened since', async () => 
 	assert.equal((await admin.send('POST', '/api/members/add', { name: 'Kim' }, { 'X-Group': 'first' })).status, 412);
 	assert.equal((await admin.send('POST', '/api/members/add', { name: 'Kim' }, { 'X-Group': id })).status, 200);
 	assert.equal((await admin.send('POST', '/api/groups/open', { id: 'first' }, { 'X-Group': id })).status, 200);
+});
+
+/* Every row in the database, apart from sign-ins that come and go */
+const everything = async (env, group) => {
+	const out = {};
+	for (const t of ['play_groups', 'members', 'venues', 'sessions', 'time_options', 'votes', 'rsvps', 'changes', 'hosted', 'hosted_scores', 'group_codes', 'sign_ins', 'admin_names'])
+		out[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results.filter(r => !group || (t === 'play_groups' ? r.id : r.group_id) === group);
+	return out;
+};
+
+test('an archived group is closed to its players until it is restored', async () => {
+	const { env, jo, admin, pat, lee, codes, id } = await two(), before = await everything(env, id);
+	const { groups } = await admin.post('groups/archive', { id });
+	assert.deepEqual(groups[1], { id, name: 'Riverside', archived: true, players: 2, organisers: 1, codes: {} });
+	for (const p of [pat, lee]) {
+		const r = await p.me();
+		assert.deepEqual([r.role, r.me, r.in, r.members], ['', null, undefined, undefined]);
+	}
+	assert.equal((await pat.post('members/add', { name: 'Kim' })).status, 401);
+	assert.ok((await lee.post('votes/answer', { time: 'x', answer: 'yes' })).status >= 400);
+	for (const code of Object.values(codes)) assert.equal((await phone(env, '3.3.3.3').code(code)).error, 'This group is archived');
+	assert.equal((await admin.post('groups/open', { id })).status, 404);
+	assert.equal((await jo.me()).me.name, 'Jo');
+	assert.equal((await admin.post('groups/restore', { id })).groups[1].archived, false);
+	assert.deepEqual(await everything(env, id), before);
+	assert.equal((await pat.me()).me.name, 'Pat');
+	assert.equal((await lee.me()).me.name, 'Lee');
+	assert.equal((await phone(env, '3.3.3.3').code(codes.member)).status, 200);
+});
+
+test("entering an archived group's code never starts a wait", async () => {
+	const { env, admin, codes, id } = await two(), p = phone(env, '3.3.3.3');
+	await admin.post('groups/archive', { id });
+	for (let i = 0; i < 8; i++) assert.equal((await p.code(codes.member)).error, 'This group is archived');
+	assert.equal((await p.code('rally')).status, 200);
+});
+
+test('archiving the open group goes back to the Groups page, and keeps the name picked there', async () => {
+	const { admin, lee, id } = await two();
+	await admin.post('groups/open', { id });
+	await admin.name({ id: (await lee.me()).me.id });
+	const r = await admin.post('groups/archive', { id });
+	assert.deepEqual([r.admin, r.me, r.in, r.groups.length], [true, null, undefined, 2]);
+	assert.equal((await admin.me()).groups.length, 2);
+	await admin.post('groups/restore', { id });
+	assert.equal((await admin.post('groups/open', { id })).me.name, 'Lee');
 });

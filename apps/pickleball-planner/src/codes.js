@@ -53,8 +53,8 @@ const adminKey = env => {
 /* A sign-in keeps a hash of the code it used, so changing the secret ends it. '' if there is no code. */
 export const adminHash = async env => (adminKey(env) ? hash(adminKey(env)) : '');
 
-/* What a code opens, as { group, role } or { admin: true }, or null. A group's code comes first, so nobody becomes the super admin with one. */
+/* What a code opens, as { group, role, archived } or { admin: true }, or null. A group's code comes first, so nobody becomes the super admin with one. */
 export async function findCode(db, env, code) {
-	const key = keyOf(code), found = await db.prepare('SELECT group_id AS "group", role FROM group_codes WHERE key = ?').bind(key).first();
+	const key = keyOf(code), found = await db.prepare('SELECT c.group_id AS "group", c.role, g.archived FROM group_codes c JOIN play_groups g ON g.id = c.group_id WHERE c.key = ?').bind(key).first();
 	return found ?? (key && await hash(key) === await adminHash(env) ? { admin: true } : null);
 }

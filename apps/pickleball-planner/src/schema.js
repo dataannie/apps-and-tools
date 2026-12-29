@@ -196,6 +196,10 @@ export const MIGRATIONS = [
 		// What an organiser keeps about a venue. booking is a website or an email address. Each is blank until it's filled in.
 		...['booking', 'racquets', 'notes'].map(name => `ALTER TABLE venues ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`),
 	],
+	[
+		// 1 while a group is archived. Its codes and sign-ins are kept but don't work until it's restored.
+		'ALTER TABLE play_groups ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
