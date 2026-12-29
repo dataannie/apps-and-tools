@@ -14,6 +14,7 @@
 People join with a code, vote on times and RSVP. Organisers look after the sessions, venues and costs:
 
 - **Codes.** The player code opens the player view and the organiser code opens the organiser view. The organiser code lists organisers only. After 5 wrong codes, each further try has to wait longer. A day without a try resets the count.
+- **Password managers.** The code shows as dots until you tap **Show**, and a password manager can fill and save it. Each type of code and each group saves as its own entry, such as `pickleball-planner-organiser (Tuesday crew)`. Entries saved on a test link start with `pickleball-planner-test`. Renaming a group starts a new entry the next time a code is saved.
 - **Groups.** Each group has its own codes, players, venues, sessions, costs and stats. The code someone enters decides which group they see. See [Groups](#groups).
 - **Names.** Pick a name from the list. With the player code, you can add a name that isn't listed. If there are no organisers yet, the organiser code creates the first one.
 - **Menu.** Tap your name to switch player, use another code, or switch between the organiser and player views.
