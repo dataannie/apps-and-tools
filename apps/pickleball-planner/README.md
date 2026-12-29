@@ -61,8 +61,8 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 
 - **Starting.** Open a session and tap **Host this session** to start with its courts and the players who are In. Or tap **Host ad hoc session** on the Sessions tab to start with an empty list. An ad hoc session has no RSVPs or costs.
 - **Past sessions.** A past session can be hosted too. Rounds are drawn at random, so swap players to match who played.
-- **Players.** Add players from the group, type or paste new names, or add numbered players. New names join the group. Numbered players such as P3 don't, unless you rename them. Untick someone who is late or taking a break.
-- **Courts.** Tap **Add court** for each court you have. Courts in use are green. Each court is doubles or singles, and can have its own number or name. Untick a court to leave it out.
+- **Players.** Add players from the group, type or paste new names, or add numbered players. New names join the group. Numbered players such as P3 don't, unless you rename them. Untick someone who is late or taking a break. **Remove all** clears the list, except for players on a court.
+- **Courts.** Tap **Add court** for each court you have. Courts in use are green. Each court is doubles or singles, and can have its own number or name. Untick a court to leave it out, or tap **Remove all** to start again.
 - **Drawing a round.** The players with the fewest games go first, then anyone who has waited long enough, then at random. Courts are arranged to keep repeat partners and opponents low. Someone who arrives late or comes back from a break starts level with the group.
 - **Even matching.** **Even teams** gives each court two sides of about the same strength, so the strongest and weakest players are often partners. **Similar skill** puts people of about the same strength together. Neither changes how many games someone gets.
 - **Levels.** Match by **Levels** to give players a level from 1 to 3, with 3 the highest. Tap **Level** next to a name to step through them.

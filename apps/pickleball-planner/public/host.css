@@ -80,6 +80,9 @@ button:has(.icon){display:flex;align-items:center;justify-content:center;gap:5px
 .people li{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 0}
 .who-row{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
 .who-row .rename{text-align:left;overflow-wrap:anywhere}
+/* Remove all, beside a heading. It turns red for the second tap without making its row taller. */
+.heading .clear{align-self:center;margin:-10px 0;font-size:var(--small);font-weight:400}
+.clear.armed{padding:4px 12px}
 /* Each court has its own box, green while it's in use */
 .card .boxed{display:grid;gap:8px;margin:0}
 .boxed li{padding:6px 8px 6px 12px;border:1px solid #B9CCC2;border-radius:12px;background:#E9F3ED}
