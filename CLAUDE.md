@@ -34,7 +34,7 @@ heavy architecture.
 - Code genuinely reused by two or more apps goes in `shared/`. Don't put
   something there speculatively.
 - New app READMEs start from `templates/app-template/README.md`.
-- Unbuilt app ideas are GitHub issues with the `idea` label, not empty app folders.
+- Unbuilt app ideas are Epics with the `idea` label, not empty app folders.
 
 ## Keeping the README up to date (required)
 
@@ -46,8 +46,7 @@ remove, or materially change an app, update `README.md` in the same change:**
 2. Use the status key: 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived.
 3. Tags are short lowercase backticked words (`cli`, `web`, `automation`,
    `finance`, `writing`, ...). Reuse existing tags before inventing new ones.
-4. Remove the `_None yet_` placeholder row once the first app exists.
-5. If the repo layout changes, update the **Repository layout** tree too.
+4. If the repo layout changes, update the **Repository layout** tree too.
 
 ## App ideas
 
@@ -93,4 +92,3 @@ values in its own folder.
 - Prefer zero-build or minimal-setup options (a single HTML file, a single Python
   script) unless the app clearly needs more.
 - Include clear "How to run" steps so any app can be picked up months later.
-- Commit messages: short imperative summary, e.g. `Add pomodoro-timer app`.
