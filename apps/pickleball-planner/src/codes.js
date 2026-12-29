@@ -38,6 +38,8 @@ export const codesOf = async (db, group) => Object.fromEntries((await db.prepare
 export async function firstCodes(db, env) {
 	const now = await codesOf(db, 'first');
 	if (now.member && now.organiser) return;
+	// The first group can be deleted like any other
+	if (!(await db.prepare("SELECT 1 FROM play_groups WHERE id = 'first'").first())) return;
 	const saved = Object.fromEntries((await db.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
 	const start = { member: (saved.member_code ?? env.MEMBER_CODE ?? '').trim(), organiser: (saved.organiser_code ?? env.ORGANISER_CODE ?? '').trim() };
 	if (ROLES.some(role => start[role].length < 4) || keyOf(start.member) === keyOf(start.organiser)) throw new Oops(503, "The codes aren't set up yet");

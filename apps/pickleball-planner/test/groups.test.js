@@ -140,7 +140,7 @@ test('only the super admin can see or change groups', async () => {
 	const { env, jo, sam, id } = await two(), out = phone(env);
 	for (const [p, status] of [[jo, 403], [sam, 403], [out, 401]]) {
 		assert.equal((await p.get('groups')).status, status);
-		for (const path of ['create', 'rename', 'open', 'archive', 'restore']) assert.equal((await p.post('groups/' + path, { id, name: 'X' })).status, status, path);
+		for (const path of ['create', 'rename', 'open', 'archive', 'restore', 'delete']) assert.equal((await p.post('groups/' + path, { id, name: 'X' })).status, status, path);
 		assert.equal((await p.me()).groups, undefined);
 	}
 });
@@ -309,4 +309,47 @@ test('archiving the open group goes back to the Groups page, and keeps the name 
 	assert.equal((await admin.me()).groups.length, 2);
 	await admin.post('groups/restore', { id });
 	assert.equal((await admin.post('groups/open', { id })).me.name, 'Lee');
+});
+
+test('only an archived group can be deleted, and only with its name', async () => {
+	const { env, admin, id } = await two(), before = await everything(env, id);
+	assert.equal((await admin.post('groups/delete', { id, name: 'Riverside' })).status, 409);
+	await admin.post('groups/archive', { id });
+	for (const name of ['', 'River', undefined, 5]) assert.equal((await admin.post('groups/delete', { id, name })).status, 400);
+	await admin.post('groups/restore', { id });
+	assert.deepEqual(await everything(env, id), before);
+	for (const path of ['archive', 'restore', 'delete']) assert.equal((await admin.post('groups/' + path, { id: 'nope', name: 'x' })).status, 404, path);
+});
+
+test('deleting a group removes all of it and nothing else', async () => {
+	const { env, jo, sam, admin, pat, codes, id } = await two();
+	await admin.post('groups/rename', { id: 'first', name: 'Tuesday Dinkers' });
+	const { id: other } = (await jo.get('group')).group.members.find(m => m.name === 'Sam');
+	await env.DB.prepare("INSERT INTO hosted_scores (id, hosted_id, round, court, game, result) SELECT 'x1', id, 0, 'c1', 0, '{}' FROM hosted").run();
+	const [vote] = (await jo.me()).votes;
+	await sam.post('votes/answer', { time: vote.times[0].id, answer: 'yes' });
+	await admin.post('groups/open', { id: 'first' });
+	await admin.name({ id: other });
+	const kept = await everything(env, id);
+	await admin.post('groups/archive', { id: 'first' });
+	const r = await admin.post('groups/delete', { id: 'first', name: ' tuesday  DINKERS ' });
+	assert.deepEqual(r.groups.map(g => g.name), ['Riverside']);
+	const left = await everything(env);
+	for (const t of ['time_options', 'votes', 'rsvps', 'changes', 'hosted', 'hosted_scores', 'sessions', 'admin_names']) assert.deepEqual(left[t], [], t);
+	for (const t of ['play_groups', 'members', 'venues', 'group_codes']) assert.deepEqual(left[t], kept[t], t);
+	assert.deepEqual(left.sign_ins.filter(s => !s.admin), kept.sign_ins);
+	assert.equal((await jo.me()).role, '');
+	// The first group's codes are hosting secrets too, and they don't bring it back
+	assert.equal((await phone(env, '3.3.3.3').code('rally')).error, "That code doesn't match");
+	assert.equal((await phone(env, '3.3.3.3').code(codes.organiser)).status, 200);
+	assert.equal((await pat.me()).me.name, 'Pat');
+	assert.equal((await phone(env, '5.5.5.5').code(ADMIN)).groups.length, 1);
+});
+
+test('the last group can be deleted, and a new one made', async () => {
+	const env = all(setup()), admin = phone(env);
+	await admin.code(ADMIN);
+	await admin.post('groups/archive', { id: 'first' });
+	assert.deepEqual((await admin.post('groups/delete', { id: 'first', name: 'No name yet' })).groups, []);
+	assert.equal((await admin.post('groups/create', { name: 'New' })).groups.length, 1);
 });

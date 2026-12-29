@@ -1,6 +1,7 @@
 import { Oops } from './http.js';
 import { codesOf, firstCodes, withNewCode } from './codes.js';
 import { together } from './together.js';
+import { isCalled } from '../public/words.js';
 
 export function needAdmin(who) {
 	if (!who) throw new Oops(401, 'Enter the code again');
@@ -61,6 +62,21 @@ export async function archiveGroup(db, { id }) {
 export async function restoreGroup(db, { id }) {
 	const { meta } = await db.prepare('UPDATE play_groups SET archived = 0 WHERE id = ?').bind(String(id)).run();
 	if (!meta.changes) throw gone();
+}
+
+/* Delete an archived group and everything in it. Players' answers, rounds and scores go with their sessions. */
+export async function deleteGroup(db, { id, name }) {
+	const group = String(id), found = await db.prepare('SELECT name, archived FROM play_groups WHERE id = ?').bind(group).first();
+	if (!found) throw gone();
+	if (!found.archived) throw new Oops(409, 'Archive the group first');
+	if (!isCalled(found, name)) throw new Oops(400, "That name doesn't match");
+	// Each step checks again, so a group restored at the same moment keeps everything. Rows go before the ones they link to.
+	const archived = 'AND EXISTS (SELECT 1 FROM play_groups WHERE id = ?1 AND archived = 1)';
+	await db.batch([
+		closeGroup(db, group, archived),
+		...['sign_ins', 'admin_names', 'hosted', 'sessions', 'venues', 'members', 'group_codes'].map(table => db.prepare(`DELETE FROM ${table} WHERE group_id = ?1 ${archived}`).bind(group)),
+		db.prepare('DELETE FROM play_groups WHERE id = ? AND archived = 1').bind(group),
+	]);
 }
 
 /* The super admin isn't a player, but sessions they host need someone as the host. This entry never shows in the group's list. */

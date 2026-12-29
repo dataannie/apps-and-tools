@@ -13,7 +13,7 @@ import { now, today } from '../public/dates.js';
 import { myStats, stats } from './stats.js';
 import { tidy } from './tidy.js';
 import { together } from './together.js';
-import { archiveGroup, createGroup, groups, needAdmin, openGroup, renameGroup, restoreGroup } from './groups.js';
+import { archiveGroup, createGroup, deleteGroup, groups, needAdmin, openGroup, renameGroup, restoreGroup } from './groups.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -138,6 +138,7 @@ const ROUTES = {
 	'POST /api/groups/rename': manage((db, who, body) => renameGroup(db, body)),
 	'POST /api/groups/archive': manage((db, who, body) => archiveGroup(db, body)),
 	'POST /api/groups/restore': manage((db, who, body) => restoreGroup(db, body)),
+	'POST /api/groups/delete': manage((db, who, body) => deleteGroup(db, body)),
 	'POST /api/groups/open': manage(openGroup, false),
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);
