@@ -1,6 +1,7 @@
 import { $, btn, esc, search, toast } from './ui.js';
 import { combo, lists } from './combo.js';
 import { follow } from './links.js';
+import { savedAs } from './words.js';
 import { app, joining, memberView, organiser, send } from './state.js';
 
 const inGroup = () => (app.S.in?.name && !app.S.admin ? `<p class="soft">${esc(app.S.in.name)}</p>` : '');
@@ -8,7 +9,8 @@ const inGroup = () => (app.S.in?.name && !app.S.admin ? `<p class="soft">${esc(a
 export function joinScreen() {
 	const { S } = app, cancel = S.me ? btn('cancel', 'Cancel', 'grow') : '', other = btn('recode', 'Use another code', 'link');
 	if (joining() === 'code') {
-		return `<form class="card" data-f="code"><h2>Enter your code</h2><div class="secret"><label for="code">Code</label>
+		return `<form class="card" data-f="code"><h2>Enter your code</h2><input class="unseen" type="text" name="username" id="username" autocomplete="username" tabindex="-1" aria-hidden="true">
+			<div class="secret"><label for="code">Code</label>
 			<div><input type="password" name="code" id="code" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="100" enterkeyhint="go" aria-describedby="code-error">${btn('reveal', '<span>Show</span>', '', '', 'Show code')}</div>
 			<p id="code-error" role="alert" hidden></p></div>
 			<div class="row">${cancel}<button class="go grow">Continue</button></div></form>`;
@@ -94,9 +96,12 @@ export const forms = {
 		// Password managers look for a password field when the form is sent
 		reveal(false);
 		if (!(await send('code', { code: $('code').value }, codeError))) return;
+		$('username').value = savedAs(app.S);
 		// The super admin starts on the Groups page
 		app.step = app.S.admin ? 'groups' : '';
 		app.render();
+		// Tells password managers that the code worked. The state is what the Back button goes by, so it stays.
+		history.replaceState(history.state, '', location.href);
 	},
 	first: () => ($('first').value.trim() ? choose({ name: $('first').value }) : toast('Add your name')),
 };

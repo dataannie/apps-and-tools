@@ -28,6 +28,8 @@ button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radi
 /* The tap area is 44px tall, without making its row taller */
 .link{border:0;background:transparent;min-width:44px;min-height:44px;margin:-4px 0;padding:4px 0;font-size:var(--small);font-weight:400;color:var(--court);text-align:left;text-decoration:underline}
 :focus-visible{outline:3px solid var(--court);outline-offset:2px}
+/* Out of sight, but there for password managers */
+.unseen{position:absolute;left:-9999px;width:1px;height:1px;min-height:0;opacity:0}
 /* The code box, with Show inside it. The button's tap area is 48px tall. */
 .secret{display:grid;gap:4px}
 .secret>div{position:relative}
