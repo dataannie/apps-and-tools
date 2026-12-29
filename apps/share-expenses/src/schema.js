@@ -128,12 +128,21 @@ export const MIGRATIONS = [
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
+const noTable = err => /no such table/i.test(String(err?.message ?? err));
 
 /* Bring a database up to date. Safe to run from two requests at once: the version row goes in
    first, so the slower batch fails as a whole and the other one's result stands. */
 export async function migrate(db, migrations = MIGRATIONS) {
-	await db.prepare('CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)').run();
-	for (let v = (await version(db)) + 1; v <= migrations.length; v++) {
+	// An up-to-date database costs one trip. The version table is only made the first time.
+	let current;
+	try {
+		current = await version(db);
+	} catch (err) {
+		if (!noTable(err)) throw err;
+		await db.prepare('CREATE TABLE IF NOT EXISTS schema_versions (version INTEGER PRIMARY KEY)').run();
+		current = await version(db);
+	}
+	for (let v = current + 1; v <= migrations.length; v++) {
 		try {
 			await db.batch([
 				db.prepare('INSERT INTO schema_versions (version) VALUES (?)').bind(v),

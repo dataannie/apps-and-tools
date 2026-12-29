@@ -9,7 +9,10 @@ export function fakeD1() {
 		first: async () => sqlite.prepare(sql).get(...args) ?? null,
 		all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
 		run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
-		exec: () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
+		// Inside a batch, a read returns its rows like D1 does
+		exec: () => (/^\s*(SELECT|WITH)\b/i.test(sql)
+			? { results: sqlite.prepare(sql).all(...args), meta: {} }
+			: { results: [], meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
 	});
 	return {
 		prepare: sql => statement(sql),

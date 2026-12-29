@@ -12,8 +12,8 @@ export function statusOf({ archived, expenses, members, payments }) {
 export const setDone = (db, groupId, who, { done }) =>
 	db.prepare('UPDATE members SET done = ? WHERE id = ?').bind(done ? 1 : 0, who.id).run();
 
-/* Any change to the expenses means everyone has to check again */
-export const clearDone = (db, groupId) => db.prepare('UPDATE members SET done = 0 WHERE group_id = ?').bind(groupId).run();
+/* Any change to the expenses means everyone has to check again. This is a statement to add to the batch that makes the change. */
+export const clearDone = (db, groupId) => db.prepare('UPDATE members SET done = 0 WHERE group_id = ?').bind(groupId);
 
 export async function setArchived(db, groupId, who, { archived }) {
 	needOrganiser(who);

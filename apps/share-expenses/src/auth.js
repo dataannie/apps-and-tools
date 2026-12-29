@@ -54,13 +54,15 @@ export async function enterCode(db, env, request, { code }) {
 
 /* Who is asking: { token, admin, person }. The person is empty until a name is picked. */
 export async function session(db, request) {
-	const raw = (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+	const raw = bearer(request);
 	const row = raw && await db.prepare(
 		'SELECT s.token, s.admin, p.id, p.name FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id WHERE s.token = ?',
 	).bind(await hash(raw)).first();
 	if (!row) throw new Oops(401, 'Enter the app code');
 	return { token: row.token, admin: !!row.admin, person: row.id ? { id: row.id, name: row.name } : null };
 }
+
+const bearer = request => (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
 
 export const needPerson = who => {
 	if (!who.person) throw new Oops(401, 'Pick your name first');
@@ -69,10 +71,19 @@ export const needPerson = who => {
 
 /* The member asking in a group. An admin can do anything an organiser can, in any group. */
 export async function signedIn(db, request, groupId) {
-	const who = await session(db, request), person = needPerson(who);
-	const me = await db.prepare('SELECT id, name, organiser FROM members WHERE group_id = ? AND person_id = ? AND removed = 0').bind(groupId, person.id).first();
-	if (me) return { id: me.id, name: me.name, organiser: !!me.organiser || who.admin, admin: who.admin };
-	if (who.admin) return { id: null, name: person.name, organiser: true, admin: true };
+	// The sign-in, the person and their place in the group come back in one trip
+	const raw = bearer(request);
+	const row = raw && await db.prepare(
+		`SELECT s.admin, p.id AS pid, p.name AS pname, m.id AS mid, m.name AS mname, m.organiser
+		FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id
+		LEFT JOIN members m ON m.person_id = p.id AND m.group_id = ? AND m.removed = 0
+		WHERE s.token = ?`,
+	).bind(groupId, await hash(raw)).first();
+	if (!row) throw new Oops(401, 'Enter the app code');
+	const admin = !!row.admin;
+	if (!row.pid) throw new Oops(401, 'Pick your name first');
+	if (row.mid) return { id: row.mid, name: row.mname, organiser: !!row.organiser || admin, admin };
+	if (admin) return { id: null, name: row.pname, organiser: true, admin: true };
 	throw new Oops(403, "You're not in this group");
 }
 

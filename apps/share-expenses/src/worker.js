@@ -4,10 +4,10 @@ import { enterCode, needMember, session, signedIn } from './auth.js';
 import { createGroup, groupState, join, saveCurrencies } from './groups.js';
 import { me, pickName, renamePerson, signOut } from './people.js';
 import { deleteExpense, saveExpense } from './expenses.js';
-import { listExpenses } from './expenses.js';
-import { listSettled, markSettled, undoSettled } from './settle.js';
+import { readBooks } from './books.js';
+import { markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
-import { convertAll, linesOf, listConversions, undoConversion } from './convert.js';
+import { convertAll, linesOf, undoConversion } from './convert.js';
 import { startDemo } from './demo.js';
 import { mustBeOpen, setArchived, setDone } from './status.js';
 import { addMember, leaveGroup, removeMember, renameMember, setOrganiser } from './members.js';
@@ -42,18 +42,20 @@ const APP = {
 	'POST /api/demo/start': async ({ db, env, who }) => json(await startDemo(db, env, who)),
 };
 
-/* A change any member can make, then the group as it now stands */
+/* A change any member can make, then the group as it now stands. The reply takes the person's own name and role from the group, so a change to them shows. */
 const change = run => async ctx => {
 	await run(ctx);
-	// The change can affect the person making it, such as a new name
-	return json(await groupState(ctx.db, ctx.groupId, await signedIn(ctx.db, ctx.request, ctx.groupId)));
+	return json(await groupState(ctx.db, ctx.groupId, ctx.who));
 };
 /* For changes that need the person to be listed in the group, which an admin who hasn't joined isn't */
 const member = run => ctx => (needMember(ctx.who), run(ctx));
 const body = run => ctx => ctx.read().then(b => run(ctx.db, ctx.groupId, ctx.who, b));
 
 /* What the group has recorded so far, for changes that depend on it */
-const books = async ctx => ({ expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId), conversions: await listConversions(ctx.db, ctx.groupId) });
+const books = async ctx => {
+	const { expenses, settled, conversions } = await readBooks(ctx.db, ctx.groupId);
+	return { expenses, settled, conversions, lines: linesOf(conversions) };
+};
 
 /* Routes inside a group, at /api/g/<group id>/<name> */
 const INSIDE = {
@@ -72,7 +74,7 @@ const INSIDE = {
 	'POST currencies/save': change(body(saveCurrencies)),
 	'POST expenses/save': change(member(body(saveExpense))),
 	'POST expenses/delete': change(body(deleteExpense)),
-	'POST payments/settle': change(member(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { ...(await books(ctx)), lines: linesOf(await listConversions(ctx.db, ctx.groupId)) }))),
+	'POST payments/settle': change(member(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), await books(ctx)))),
 	'POST conversions/save': change(async ctx => convertAll(ctx.db, ctx.groupId, ctx.who, await ctx.read(), await books(ctx))),
 	'POST conversions/undo': change(async ctx => undoConversion(ctx.db, ctx.groupId, ctx.who, await ctx.read(), await books(ctx))),
 	'POST payments/undo': change(body(undoSettled)),
@@ -94,7 +96,8 @@ export default {
 			const inside = pathname.match(/^\/api\/g\/([\w-]+)\/(.+)$/);
 			const route = open || app || (inside && has(INSIDE, `${request.method} ${inside[2]}`));
 			if (!route) throw new Oops(404, 'Not found');
-			await prepare(env.DB);
+			// The page asks for the config first, and it needs no database, so it doesn't wait for the tables check
+			if (`${request.method} ${pathname}` !== 'GET /api/config') await prepare(env.DB);
 			if (open) return await open({ db: env.DB, env, request });
 			if (app) return await app({ db: env.DB, env, request, who: await session(env.DB, request) });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };

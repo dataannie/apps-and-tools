@@ -2,9 +2,9 @@ import { Oops } from './http.js';
 import { balances, payments } from '../public/balances.js';
 import { mustBeUnlocked } from './convert.js';
 
-export const listSettled = async (db, groupId) => (await db.prepare(
+export const settledRead = (db, groupId) => db.prepare(
 	'SELECT id, from_member AS "from", to_member AS "to", currency, amount, created_by AS createdBy, created_at AS at FROM settled WHERE group_id = ? ORDER BY created_at DESC, id',
-).bind(groupId).all()).results;
+).bind(groupId);
 
 /* Balances, the payments that would clear them, and the payments already marked settled */
 export function owing(expenses, settled, lines = []) {

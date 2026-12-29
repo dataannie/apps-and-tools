@@ -1,8 +1,8 @@
 import { Oops } from './http.js';
 import { CURRENCIES } from '../public/money.js';
-import { listExpenses } from './expenses.js';
-import { listSettled, owing } from './settle.js';
-import { linesOf, listConversions, undoable } from './convert.js';
+import { readBooks } from './books.js';
+import { owing } from './settle.js';
+import { linesOf, undoable } from './convert.js';
 import { isArchived, statusOf } from './status.js';
 import { checkWait, clientOf, needOrganiser, needPerson, rightCode, wrongCode } from './auth.js';
 
@@ -98,21 +98,24 @@ export async function join(db, who, request, { code, group: link }) {
 	return { id: group.id };
 }
 
-/* Everything the group page shows, for a member */
+/* Everything the group page shows, for a member. One trip to the database reads it all. The person's own name and role are taken from
+   the list read here, so a change they just made shows straight away. */
 export async function groupState(db, id, who) {
-	const row = await db.prepare('SELECT id, name, emoji, currency, currencies, code, archived FROM groups WHERE id = ?').bind(id).first();
+	const { extra: [[row], rows], expenses, settled, conversions: conv } = await readBooks(db, id, [
+		db.prepare('SELECT id, name, emoji, currency, currencies, code, archived FROM groups WHERE id = ?').bind(id),
+		db.prepare('SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(id),
+	]);
 	const { currencies: _, archived: __, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
-	const rows = (await db.prepare(
-		'SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE',
-	).bind(id).all()).results;
 	const members = rows.map(m => ({ id: m.id, name: m.name, organiser: !!m.organiser }));
-	const expenses = await listExpenses(db, id), settled = await listSettled(db, id), conv = await listConversions(db, id), owed = owing(expenses, settled, linesOf(conv));
+	const mine = who?.id && rows.find(m => m.id === who.id);
+	const me = mine ? { ...who, name: mine.name, organiser: !!mine.organiser || !!who.admin } : who;
+	const owed = owing(expenses, settled, linesOf(conv));
 	const last = conv.at(-1)?.at ?? 0;
 	const status = statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments });
 	// Items entered before the newest conversion can't change until it is undone
 	const locked = x => ({ ...x, locked: x.at < last });
 	const conversions = conv.map(({ lines, ...c }) => ({ ...c, undo: undoable(c, conv, settled) }));
-	return { group, me: who, members, status, done: rows.filter(m => m.done).map(m => m.id), expenses: expenses.map(locked), ...owed, settled: owed.settled.map(locked), conversions };
+	return { group, me, members, status, done: rows.filter(m => m.done).map(m => m.id), expenses: expenses.map(locked), ...owed, settled: owed.settled.map(locked), conversions };
 }
 
 /* An organiser changes which currencies members can use. One that an expense uses has to stay. */

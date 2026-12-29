@@ -28,7 +28,7 @@ test('changes only come from the app\'s own pages', async () => {
 test('a database error is hidden from the page', async t => {
 	t.mock.method(console, 'error', () => {});
 	const DB = { prepare() { throw new Error('secret detail'); } };
-	const res = await get('/api/config', { DB, APP_ENV: 'live' });
+	const res = await get('/api/me', { DB, APP_ENV: 'live' });
 	assert.equal(res.status, 500);
 	assert.doesNotMatch(await res.text(), /secret/);
 });

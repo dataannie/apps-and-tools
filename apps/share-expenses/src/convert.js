@@ -8,12 +8,17 @@ import { currenciesOf } from './groups.js';
    The conversion is a record of its own. Expenses and payments are never rewritten, so undoing it only removes the record. */
 
 /* Every conversion in the group, oldest first, with the lines that move each person's balance */
-export async function listConversions(db, groupId) {
-	const rows = (await db.prepare('SELECT id, currency, rates, created_by AS createdBy, created_at AS at FROM conversions WHERE group_id = ? ORDER BY created_at, rowid').bind(groupId).all()).results;
-	const all = (await db.prepare(
+export const conversionReads = (db, groupId) => [
+	db.prepare('SELECT id, currency, rates, created_by AS createdBy, created_at AS at FROM conversions WHERE group_id = ? ORDER BY created_at, rowid').bind(groupId),
+	db.prepare(
 		'SELECT l.conversion_id AS conversion, l.member_id AS member, l.currency, l.amount, l.to_amount AS toAmount FROM conversion_lines l JOIN conversions c ON c.id = l.conversion_id WHERE c.group_id = ? ORDER BY l.rowid',
-	).bind(groupId).all()).results;
-	return rows.map(c => ({ ...c, rates: JSON.parse(c.rates), lines: all.filter(l => l.conversion === c.id).map(({ conversion, ...l }) => ({ ...l, to: c.currency })) }));
+	).bind(groupId),
+];
+
+export function shapeConversions(rows, all) {
+	const by = new Map();
+	for (const { conversion, ...l } of all) (by.get(conversion) ?? by.set(conversion, []).get(conversion)).push(l);
+	return rows.map(c => ({ ...c, rates: JSON.parse(c.rates), lines: (by.get(c.id) ?? []).map(l => ({ ...l, to: c.currency })) }));
 }
 
 export const linesOf = conversions => conversions.flatMap(c => c.lines);
