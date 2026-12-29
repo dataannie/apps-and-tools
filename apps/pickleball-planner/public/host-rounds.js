@@ -2,7 +2,7 @@ import { $, btn, esc, toast } from './ui.js';
 import { app } from './state.js';
 import { openForm, removeButton, secondTap } from './form.js';
 import { commit, mine, shown } from './host-store.js';
-import { bench, blocked, clearRounds, courtName, current, deleteRound, listed, locked, newRound, pairings, player, playing, redrawRound, scored, shortNames, showRound, sitOut, swap, switchPartners } from './rounds.js';
+import { bench, blocked, clearRounds, courtName, current, deleteRound, endSession, listed, locked, newRound, pairings, player, playing, redrawRound, resumeSession, scored, shortNames, showRound, sitOut, swap, switchPartners } from './rounds.js';
 import { pairKey } from './draw.js';
 import { MOST_GAMES, winner } from './scores.js';
 import { timerRow } from './host-timer.js';
@@ -40,7 +40,7 @@ function courts(s, round, number, { edit = false, tap = '', only = '', own = fal
 		const result = points ? (edit || mineToo ? `<button type="button" class="points" data-a="${edit ? 'hostScore' : 'myScore'}" data-i="${esc(edit ? key : myKey(i))}" aria-label="${called}: ${+score[0]} to ${+score[1]}. Change the score">${points}</button>` : `<span class="points">${points}</span>`)
 			: edit ? btn('hostScore', 'Score', '', key, `Score ${called}`) : mineToo ? btn('myScore', 'Score', '', myKey(0), `Score ${called}`) : '';
 		const another = mineToo && count && count < MOST_GAMES ? btn('myScore', `Add game ${count + 1}`, 'link', myKey(count)) : '';
-		const change = edit && !count && m.a.length === 2 && number === s.rounds.length - 1 ? btn('hostSwitch', icon('shuffle'), 'plain', key, `Switch partners on ${called}`) : '';
+		const change = edit && !s.ended && !count && m.a.length === 2 && number === s.rounds.length - 1 ? btn('hostSwitch', icon('shuffle'), 'plain', key, `Switch partners on ${called}`) : '';
 		return `<div class="court ${playing(m).includes(mineId) ? 'mine' : ''}"><span class="number-of ${court.name ? 'named' : ''}"><span class="sr">Court </span>${esc(court.name || court.number)}</span>
 			<div class="sides">${side(a, won === 'a')}<span class="sr">against</span>${side(b, won === 'b')}${count > 1 ? btn('hostGame', `Game ${i + 1} of ${count} &rsaquo;`, 'link', key, `Game ${i + 1} of ${count}. Show the next one`) : ''}${another}</div>
 			${tap ? '' : `<div class="does">${change}${result}</div>`}</div>`;
@@ -58,7 +58,9 @@ const roundCard = (s, index, title, how = {}, extra = '') => `<div class="card l
 	${courts(s, s.rounds[index], index, how) || '<p class="soft head">No courts</p>'}${how.only ? '' : off(s, how.tap ? offCourt(s, index, how.tap) : bench(s, index), how.tap)}</div>`;
 
 /* A round's heading, going by the round the host has on */
-const heading = (s, index) => `${{ 0: 'Current: ', 1: 'Previous: ' }[current(s) - index] ?? ''}Round ${index + 1}`;
+const heading = (s, index) => `${s.ended ? '' : { 0: 'Current: ', 1: 'Previous: ' }[current(s) - index] ?? ''}Round ${index + 1}`;
+
+const endedNote = '<p class="note"><b>Session has ended</b></p>';
 
 /* ---------- the host ---------- */
 export const tools = s => {
@@ -72,7 +74,8 @@ export const turn = s => [btn('hostTurn', '&lsaquo;', '', -1, 'Previous round').
 	btn('hostTurn', '&rsaquo;', '', 1, 'Next round').replace('<button', isLast(s) ? '<button disabled' : '<button')];
 
 export function hostRounds(s, info) {
-	const end = `${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
+	const end = `${s.ended ? btn('hostResume', 'Resume session') : s.rounds.length ? btn('hostEnd', 'End session') : ''}${btn('hostClone', 'Clone session')}${s.rounds.length ? btn('hostClear', 'Clear all rounds', 'hot') : ''}${btn('hostDelete', info?.session ? 'Stop hosting' : 'Delete session', 'hot')}`;
+	if (s.ended) return `${endedNote}${history(s)}${end}`;
 	if (!s.rounds.length) {
 		const why = blocked(s);
 		return `<div class="card"><h2>${listed(s).filter(p => !p.out).length} players, ${s.courts.filter(c => !c.off).length} courts</h2>${why ? `<p class="soft">${why}</p>` : ''}${btn('hostNew', 'Draw round 1', 'go')}</div>${end}`;
@@ -87,18 +90,20 @@ export function hostRounds(s, info) {
 
 /* Every round, newest first, or one player's */
 function history(s) {
-	if (s.rounds.length < 2) return '';
+	// The current round has its own card until the session ends
+	if (s.rounds.length < (s.ended ? 1 : 2)) return '';
 	const names = shortNames(s), people = [...listed(s)].sort((a, b) => a.name.localeCompare(b.name));
 	if (!people.some(p => p.id === find)) find = '';
 	const had = s.rounds.map((r, i) => i).filter(i => !find || s.rounds[i].matches.some(m => playing(m).includes(find))).reverse();
 	const count = map => people.filter(p => p.id !== find).map(p => [names.get(p.id), map.get(pairKey(find, p.id)) ?? 0]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]).map(([name, c]) => `${esc(name)} ${c}`).join(', ') || 'None';
 	const { partners, opponents } = find ? pairings(s.rounds) : {};
-	return `<details class="card" id="host-history" ${historyOpen ? 'open' : ''}><summary>All rounds</summary><div class="stack">
+	return `<details class="card" id="host-history" ${historyOpen ?? s.ended ? 'open' : ''}><summary>All rounds</summary><div class="stack">
 		<span class="arrow"><select id="host-find" aria-label="Show rounds with"><option value="">All players</option>${people.map(p => `<option value="${esc(p.id)}" ${p.id === find ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></span>
 		${find ? `<p><b>Played with:</b> ${count(partners)}<br><b>Played against:</b> ${count(opponents)}</p>` : ''}
 		${had.map(i => roundCard(s, i, `Round ${i + 1}`, { edit: true, only: find }, removeButton('hostDrop', `round-${i}`, `round ${i + 1}`))).join('')}</div></details>`;
 }
-let historyOpen = false;
+/* Unset until it's tapped. It starts open once the session has ended. */
+let historyOpen;
 // The page can be drawn again before a toggle event arrives, so go by the tap
 document.addEventListener('click', e => {
 	const box = e.target.closest('summary')?.parentElement;
@@ -195,6 +200,16 @@ export const actions = {
 		commit(deleteRound, +id.slice(6));
 		app.render();
 	},
+	hostEnd: () => {
+		stop();
+		historyOpen = undefined;
+		commit(endSession);
+		scrollTo(0, 0);
+	},
+	hostResume: () => {
+		commit(resumeSession);
+		scrollTo(0, 0);
+	},
 	hostClear: () => openForm('hostClear', 'Clear all rounds?', "<p>This deletes every round and score. It can't be undone.</p>", 'Clear all rounds', { keep: 'Keep', look: 'hot' }),
 };
 export const forms = {
@@ -221,8 +236,8 @@ function mySpot(s) {
 }
 /* What players see: their own court, then the round the host has on and every one before it, newest first */
 export function watchRounds(s) {
-	const last = current(s);
-	if (last < 0) return mySpot(s);
-	const cards = s.rounds.slice(0, last + 1).map((r, i) => roundCard(s, i, heading(s, i), { own: true, now: i === last }));
-	return `${mySpot(s)}${cards.pop()}${btn('hostFull', 'Full screen')}${cards.reverse().join('')}`;
+	const last = current(s), top = s.ended ? endedNote : mySpot(s);
+	if (last < 0) return top;
+	const cards = s.rounds.slice(0, last + 1).map((r, i) => roundCard(s, i, heading(s, i), { own: true, now: i === last && !s.ended }));
+	return `${top}${cards.pop()}${s.ended ? '' : btn('hostFull', 'Full screen')}${cards.reverse().join('')}`;
 }

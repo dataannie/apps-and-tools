@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isGame, lineUpOf, lineUps, losingScore, winBy, winner } from '../public/scores.js';
+import { isGame, lineUpOf, lineUps, loserKeeps, losingScore, winBy, winner } from '../public/scores.js';
 
 const match = { a: ['w', 'x'], b: ['y', 'z'] };
 
@@ -9,11 +9,18 @@ test('win by 2 is usual to 11 and 15, and by 1 from 21', () => {
 	assert.equal(winBy({ target: 11, winBy: 1 }), 1);
 });
 
-test('a score past the target gives the other side\'s score', () => {
+test('a score past the target has a usual losing score', () => {
 	assert.equal(losingScore({ target: 11 }, 12), 10);
 	assert.equal(losingScore({ target: 21 }, 22), 21);
 	assert.equal(losingScore({ target: 11 }, 11), null);
 	assert.equal(losingScore({ target: 1, winBy: 2 }, 2), 0);
+});
+
+test("a picked losing score stays when the winners' score changes, if it fits", () => {
+	const s = { target: 11 };
+	assert.deepEqual([[11, 12, null], [12, 13, 10], [12, 11, 10]].map(x => loserKeeps(s, ...x)), [10, 11, null]);
+	assert.deepEqual([[11, 12, 8], [15, 16, 14], [11, 10, 9], [16, 15, 15]].map(x => loserKeeps(s, ...x)), [8, 14, 9, 13]);
+	assert.equal(loserKeeps(s, 11, 10, 10), null);
 });
 
 test('four players can pair up three ways', () => {

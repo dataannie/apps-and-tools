@@ -1,7 +1,7 @@
 import { toast } from './ui.js';
-import { api } from './api.js';
+import { api, page } from './api.js';
 import { app, organiser } from './state.js';
-import { addScores, spotOf } from './rounds.js';
+import { addScores, linkPlayers, spotOf, wasThere } from './rounds.js';
 
 /* The hosted session being looked at. The hosting phone keeps its own copy, changes that first and then sends it
    to the server, so it carries on without reception. Every other phone checks the server for changes. */
@@ -26,6 +26,8 @@ let live = null;
 /* Every copy on this phone, by id */
 const copies = new Map(Object.keys(localStorage).filter(k => k.startsWith('host:')).map(k => [k.slice(5), read(k)]).filter(([, c]) => c?.state));
 export let offline = false;
+/* Changes only go to the group that the copy is from. Those from before there were several groups are the first one's. */
+const here = copy => (copy.group ?? 'first') === (app.S.in?.id ?? 'first');
 
 export const shown = () => (live?.id === app.hosting ? live : null);
 /* The session if this phone can change it */
@@ -34,14 +36,15 @@ export const mine = () => (shown()?.mine && organiser() ? live.state : null);
 /* Keep the Sessions tab's card in step with what is being looked at */
 function note() {
 	const h = app.S.hosted?.find(x => x.id === live.id);
-	if (h && live.state) Object.assign(h, { rounds: live.state.rounds.length, spot: spotOf(live.state, app.S.me.id) });
+	if (h && live.state) Object.assign(h, { rounds: live.state.rounds.length, ended: !!live.state.ended, played: wasThere(live.state, app.S.me), spot: spotOf(live.state, app.S.me.id) });
 }
 
-function keep(copy) {
+function keep(latest) {
+	const copy = { ...latest, group: latest.group ?? app.S.in?.id };
 	copies.set(copy.id, copy);
 	try {
 		localStorage.setItem('host:' + copy.id, JSON.stringify(copy));
-		if (app.S.me && !app.S.offline) localStorage.setItem('host-app', JSON.stringify({ me: app.S.me, members: app.S.members, test: app.S.test }));
+		if (app.S.me && !app.S.offline) localStorage.setItem('host-app', JSON.stringify({ me: app.S.me, in: app.S.in, members: app.S.members, test: app.S.test }));
 	} catch {
 		toast('This phone is out of space');
 	}
@@ -83,25 +86,28 @@ function lost(id, host) {
 }
 async function push(id) {
 	const copy = copies.get(id);
-	if (!copy?.unsaved || sending.has(id)) return;
+	if (!copy?.unsaved || !here(copy) || sending.has(id)) return;
 	sending.add(id);
 	let again = false;
 	try {
-		const { taken } = await api('hosted/save', { id, device: device(), state: copy.state, got: copy.got });
+		const { taken, joined = [] } = await api('hosted/save', { id, device: device(), state: copy.state, got: copy.got });
 		setOffline(false);
 		if (taken) return lost(id, taken);
 		const latest = copies.get(id);
 		if (!latest) return;
 		// More may have changed while this was being sent
 		again = latest.state !== copy.state;
-		const saved = { ...latest, unsaved: again, got: latest.got?.filter(x => !copy.got?.includes(x)) };
+		const known = joined.filter(j => j.member && !app.S.members?.some(m => m.id === j.member));
+		if (known.length && here(copy)) app.S.members = [...app.S.members ?? [], ...known.map(({ name, member }) => ({ id: member, name }))];
+		const saved = { ...latest, state: joined.length ? linkPlayers(latest.state, joined) : latest.state, unsaved: again, got: latest.got?.filter(x => !copy.got?.includes(x)) };
 		keep(saved);
 		if (live?.id === id) live = saved;
 		if (app.S.offline) await reload();
 	} catch (err) {
 		if (!err.status) setOffline(true);
 		else if (err.status === 404) drop(id);
-		if (err.status) toast(err.message);
+		// If another group is open now, it's sent once this one is open again
+		if (err.status && err.status !== 412) toast(err.message);
 	} finally {
 		sending.delete(id);
 	}
@@ -118,7 +124,8 @@ async function reload() {
 /* Look at a hosted session. This phone's own copy shows at once. */
 export async function show(id) {
 	app.hosting = id;
-	live = copies.get(id) ?? null;
+	const copy = copies.get(id);
+	live = copy && here(copy) ? copy : null;
 	app.render();
 	scrollTo(0, 0);
 	await check();
@@ -160,7 +167,8 @@ export async function check() {
 			if (shown()) return setOffline(true);
 			toast(err.message);
 		} else {
-			if (err.status === 404) drop(id);
+			// A copy from another group stays until that group is open again
+			if (err.status === 404 && copies.has(id) && here(copies.get(id))) drop(id);
 			toast(err.message);
 		}
 		if (!shown()?.state || err.status === 404) {
@@ -199,7 +207,7 @@ async function collect() {
 		collecting = false;
 	}
 }
-/* Send a score from a player's phone. result is { a, b, score, was }, with was only for a changed score. Returns false if it can be tried again. */
+/* Send a score from a player's phone. result is { a, b, score, was }, with was only for a changed score, and an empty score to clear it. Returns false if it can be tried again. */
 export async function addScore(round, court, game, result) {
 	const id = app.hosting;
 	try {
@@ -224,9 +232,10 @@ export const forget = drop;
 
 /* Open the last copy on this phone when the app can't reach the server. Returns false if there is none. */
 export function openSaved() {
-	const saved = read('host-app'), copy = [...copies.values()].sort((a, b) => b.at - a.at)[0];
+	const saved = read('host-app'), group = saved?.in?.id ?? 'first', own = [...copies.values()].filter(c => (c.group ?? 'first') === group).sort((a, b) => b.at - a.at), [copy] = own;
 	if (!saved || !copy) return false;
-	const hosted = [...copies.values()].map(c => ({ id: c.id, session: null, start: '', rounds: c.state.rounds.length, host: c.host }));
+	page.group = group;
+	const hosted = own.map(c => ({ id: c.id, session: null, start: '', rounds: c.state.rounds.length, ended: !!c.state.ended, host: c.host }));
 	app.S = { ...saved, role: 'organiser', names: [], sessions: [], votes: [], venues: [], hosted, offline: true };
 	app.hosting = copy.id;
 	live = copy;

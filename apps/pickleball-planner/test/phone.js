@@ -19,6 +19,7 @@ export function phone(env, ip = '1.1.1.1') {
 	};
 	return {
 		cookie: () => cookie,
+		send,
 		me: () => send('GET', '/api/me'),
 		code: (code, headers) => send('POST', '/api/code', { code }, headers),
 		name: body => send('POST', '/api/name', body),

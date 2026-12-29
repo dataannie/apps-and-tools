@@ -20,6 +20,7 @@ const FILES = [
 	'/fonts/inter-700.woff2',
 	'/form.js',
 	'/group.js',
+	'/groups.js',
 	'/host-full.js',
 	'/host-rank.js',
 	'/host-rounds.js',
@@ -57,6 +58,7 @@ const FILES = [
 	'/ui.js',
 	'/venues.js',
 	'/votes.js',
+	'/wheel.js',
 	'/words.js',
 ];
 

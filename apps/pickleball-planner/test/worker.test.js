@@ -40,5 +40,5 @@ test('test links never use the real database', () => {
 });
 
 test('the real codes are not in the settings file', () => {
-	assert.deepEqual(Object.keys(config.vars), ['APP_ENV']);
+	assert.deepEqual(Object.keys(config.vars), ['APP_ENV', 'ADMIN_NAME']);
 });
