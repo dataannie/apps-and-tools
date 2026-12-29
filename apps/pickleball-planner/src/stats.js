@@ -120,8 +120,10 @@ export function results(hosted, members, me) {
 
 /* Every hosted session with a round, or the one asked for, with the scores the hosting phone doesn't have yet */
 async function load(db, { group }, session = '') {
-	const { results } = await db.prepare("SELECT id, state FROM hosted WHERE group_id = ?2 AND rounds > 0 AND (?1 = '' OR id = ?1) ORDER BY starts_at").bind(session, group).all();
-	const sent = (await db.prepare("SELECT hosted_id AS hosted, round, court, game, result FROM hosted_scores WHERE hosted_id IN (SELECT id FROM hosted WHERE group_id = ?2) AND (?1 = '' OR hosted_id = ?1) ORDER BY rowid").bind(session, group).all()).results;
+	const [{ results }, { results: sent }] = await Promise.all([
+		db.prepare("SELECT id, state FROM hosted WHERE group_id = ?2 AND rounds > 0 AND (?1 = '' OR id = ?1) ORDER BY starts_at").bind(session, group).all(),
+		db.prepare("SELECT hosted_id AS hosted, round, court, game, result FROM hosted_scores WHERE hosted_id IN (SELECT id FROM hosted WHERE group_id = ?2) AND (?1 = '' OR hosted_id = ?1) ORDER BY rowid").bind(session, group).all(),
+	]);
 	return results.map(({ id, state }) => ({
 		id,
 		state: addScores(JSON.parse(state), sent.filter(x => x.hosted === id).map(({ result, ...x }) => ({ ...x, ...JSON.parse(result) }))),
@@ -131,9 +133,9 @@ const everyone = async (db, { group }) => (await db.prepare('SELECT id, name, re
 
 /* The group's stats, for every hosted session or the one asked for. Only ever sent to organisers. */
 export async function stats(db, who, session) {
-	const hosted = await load(db, who, session);
+	const [hosted, members] = await Promise.all([load(db, who, session), everyone(db, who)]);
 	if (session && !hosted.length) throw new Oops(404, 'That session has no rounds');
-	return summarise(hosted, await everyone(db, who));
+	return summarise(hosted, members);
 }
 
 /* Everyone with a name who had a round, as { id, name }, by the ids that results takes */
@@ -150,7 +152,7 @@ function people(hosted, members) {
 export async function myStats(db, who, player = '') {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
 	if (player) needOrganiser(who);
-	const hosted = await load(db, who), members = await everyone(db, who), mine = results(hosted, members, player || who.me.id);
+	const [hosted, members] = await Promise.all([load(db, who), everyone(db, who)]), mine = results(hosted, members, player || who.me.id);
 	if (who.role !== 'organiser') return { mine };
 	const players = people(hosted, members);
 	if (player && !players.some(p => p.id === player)) throw new Oops(404, 'That player has no stats');

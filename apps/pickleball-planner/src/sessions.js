@@ -7,16 +7,18 @@ import { isDate, isTime, oldest, today } from '../public/dates.js';
    Only organisers get the latest changes to each one. */
 export async function sessions(db, who) {
 	const organiser = who.role === 'organiser';
-	const { results } = await db.prepare(
-		`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.group_id = ? AND s.status <> 'vote' ORDER BY s.starts_at`,
-	).bind(who.group).all();
-	const { results: rsvps } = await db.prepare(
-		'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id JOIN sessions s ON s.id = r.session_id WHERE s.group_id = ? ORDER BY r.seq',
-	).bind(who.group).all();
+	const [{ results }, { results: rsvps }, { results: changes }] = await Promise.all([
+		db.prepare(
+			`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.group_id = ? AND s.status <> 'vote' ORDER BY s.starts_at`,
+		).bind(who.group).all(),
+		db.prepare(
+			'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id JOIN sessions s ON s.id = r.session_id WHERE s.group_id = ? ORDER BY r.seq',
+		).bind(who.group).all(),
+		organiser ? db.prepare(
+			`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes WHERE session_id IN (SELECT id FROM sessions WHERE group_id = ?)) WHERE age <= 5 ORDER BY age`,
+		).bind(who.group).all() : {},
+	]);
 	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
-	const { results: changes } = organiser ? await db.prepare(
-		`SELECT session_id, description FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY seq DESC) AS age FROM changes WHERE session_id IN (SELECT id FROM sessions WHERE group_id = ?)) WHERE age <= 5 ORDER BY age`,
-	).bind(who.group).all() : {};
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents === null ? null : s.rate_cents / 100, perPlayer: !!s.per_player,
 		notice: s.notice_hours, by: s.rsvp_by ?? '', finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },

@@ -12,6 +12,7 @@ import { deleteHosted, hosted, look, newScores, saveHosted, sendScore, startHost
 import { now, today } from '../public/dates.js';
 import { myStats, stats } from './stats.js';
 import { tidy } from './tidy.js';
+import { together } from './together.js';
 import { createGroup, groups, needAdmin, openGroup, renameGroup } from './groups.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
@@ -35,20 +36,31 @@ async function tidyDaily(db) {
 	await tidy(db).catch(console.error);
 }
 
-/* Everything the page shows, for the person asking */
-async function all(db, env, who) {
-	const reply = await state(db, env, who);
-	// With no group open, there is only the Groups page to show
-	if (who?.admin && !who.group) reply.groups = await groups(db, env);
-	if (who?.me) Object.assign(reply, { members: await members(db, who), sessions: await sessions(db, who), votes: await votes(db, who), hosted: await hosted(db, who) });
-	if (who?.me && who.role === 'organiser') Object.assign(reply, { venues: await venues(db, who), maps: !!env.GOOGLE_PLACES_KEY });
+/* Everything the page shows, for the person asking. more has the reads for one tab, by the name the page knows them by.
+   They are all asked for at once, so they take one trip to the database. */
+async function all(db, env, who, more = {}) {
+	const organiser = who?.role === 'organiser', parts = {
+		...(who?.me && { members, sessions, votes, hosted }),
+		...(who?.me && organiser && { venues }),
+		...more,
+	};
+	const read = together(db), names = Object.keys(parts);
+	const [reply, page, ...found] = await Promise.all([
+		state(read, env, who),
+		// With no group open, there is only the Groups page to show
+		who?.admin && !who.group ? groups(db, env) : null,
+		...names.map(name => parts[name](read, who)),
+	]);
+	names.forEach((name, i) => (reply[name] = found[i]));
+	if (page) reply.groups = page;
+	if (who?.me && organiser) reply.maps = !!env.GOOGLE_PLACES_KEY;
 	return reply;
 }
 
 /* Only organisers see the Group tab's details, and only the requests that need them get them */
 async function showGroup({ db, env, who }) {
 	needOrganiser(who);
-	return json({ ...(await all(db, env, who)), group: await group(db, who) });
+	return json(await all(db, env, who, { group }));
 }
 
 /* A change only organisers can make. saved is the id of what was added or changed, if there is one. */
@@ -124,11 +136,12 @@ const ROUTES = {
 	'POST /api/groups/open': manage(openGroup, false),
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);
-		return json({ ...(await all(db, env, who)), stats: await stats(db, who, new URL(request.url).searchParams.get('session') ?? '') });
+		const session = new URL(request.url).searchParams.get('session') ?? '';
+		return json(await all(db, env, who, { stats: read => stats(read, who, session) }));
 	},
 	'GET /api/stats/mine': async ({ db, env, request, who }) => {
-		const mine = await myStats(db, who, new URL(request.url).searchParams.get('player') ?? '');
-		return json({ ...(await all(db, env, who)), stats: mine });
+		const player = new URL(request.url).searchParams.get('player') ?? '';
+		return json(await all(db, env, who, { stats: read => myStats(read, who, player) }));
 	},
 	'POST /api/members/add': change(({ db, who, body }) => add(db, who, body), true),
 	'POST /api/members/rename': change(({ db, who, body }) => renameMember(db, who, body), true),

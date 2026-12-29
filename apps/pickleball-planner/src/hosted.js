@@ -5,6 +5,7 @@ import { MOST_GAMES, sameGame } from '../public/scores.js';
 import { members } from './group.js';
 import { sessions } from './sessions.js';
 import { now, today } from '../public/dates.js';
+import { together } from './together.js';
 
 const LARGEST = 500000;
 
@@ -60,11 +61,12 @@ const waiting = async (db, id) => (await db.prepare('SELECT id, round, court, ga
 /* The latest of a hosted session. The hosting phone gets everything. version is the one the page already has. */
 export async function look(db, who, { id, version, device }) {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
-	const row = await find(db, who, id), mine = who.role === 'organiser' && row.device === device;
+	const read = together(db), [row, scores] = await Promise.all([find(read, who, id), waiting(read, String(id))]);
+	const mine = who.role === 'organiser' && row.device === device;
 	const about = { id: row.id, version: row.version, host: row.host, mine };
 	if (+version === row.version) return about;
 	const state = JSON.parse(row.state);
-	return { ...about, total: state.rounds.length, state: mine ? state : viewed(addScores(state, await waiting(db, row.id))) };
+	return { ...about, total: state.rounds.length, state: mine ? state : viewed(addScores(state, scores)) };
 }
 
 /* Check the parts every other phone relies on */
