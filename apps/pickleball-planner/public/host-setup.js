@@ -79,8 +79,8 @@ export function courtsTab(s) {
 	};
 	return `<div class="card"><h2>Scoring</h2><div class="scoring"><div class="choices"><span>Game to</span>${TARGETS.map(t => choice('hostTarget', t, t, s.target === t, `Game to ${t}`)).join('')}${choice('hostTargetForm', '', other ? s.target : 'Other', other, other ? `Game to ${s.target}. Change it` : 'Another score')}</div><div class="choices"><span>Win by</span>${[1, 2].map(b => choice('hostWinBy', b, b, winBy(s) === b, `Win by ${b}`)).join('')}</div></div></div>
 		<div class="card"><h2>${plural(openCourts(s).length, 'court')} in use</h2>
-		<div class="tools">${[1, 2, 4].map(n => btn('hostCourts', `+${n}`, '', n, `Add ${plural(n, 'court')}`)).join('')}</div>
-		${courts.length ? `<ul class="people">${courts.map(row).join('')}</ul>${courts.length > 1 ? `<div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : ''}` : '<p class="soft">No courts yet</p>'}</div>`;
+		${btn('hostAddCourt', 'Add court', 'go')}
+		${courts.length ? `<ul class="people boxed">${courts.map(row).join('')}</ul>${courts.length > 1 ? `<div class="tools">${btn('hostAllDoubles', 'All doubles')}${btn('hostAllSingles', 'All singles')}</div>` : ''}` : '<p class="soft">No courts yet</p>'}</div>`;
 }
 
 let editing = '';
@@ -126,7 +126,10 @@ export const actions = {
 	hostBy: by => commit(setBy, by),
 	hostAllIn: () => commit(sitAllOut, false),
 	hostAllOut: () => commit(sitAllOut, true),
-	hostCourts: n => commit(addCourts, +n),
+	hostAddCourt: () => {
+		commit(addCourts, 1);
+		document.querySelector('[data-a="hostAddCourt"]')?.focus({ preventScroll: true });
+	},
 	hostCourtName: id => {
 		editing = id;
 		const c = mine().courts.find(x => x.id === id);
