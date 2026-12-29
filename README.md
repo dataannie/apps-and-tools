@@ -41,7 +41,7 @@ apps-and-tools/
 |-----|-------------|--------|------|-------|
 | [baking-calculator](apps/baking-calculator/) | Offline phone PWA for scaling bread recipes, blending flour protein and logging bakes | 🚧 in progress | `web` `cooking` | HTML, JS modules, IndexedDB, service worker |
 | [pickleball-planner](apps/pickleball-planner/) | Phone app for pickleball groups to vote on times, RSVP, split court costs and run the rounds | ✅ working | `web` `sports` | HTML, JS modules, Cloudflare Workers, D1 |
-| [share-expenses](apps/share-expenses/) | Phone app for a group to track and split shared costs, in any currency | 🚧 in progress | `web` `finance` | HTML, JS modules, Cloudflare Workers, D1 |
+| [share-expenses](apps/share-expenses/) | Phone app for a group to track and split shared costs, in any currency | ✅ working | `web` `finance` | HTML, JS modules, Cloudflare Workers, D1 |
 
 **Status key:** 💡 idea · 🚧 in progress · ✅ working · 🗄️ archived
 

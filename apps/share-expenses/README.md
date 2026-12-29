@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | 🚧 in progress |
+| **Status** | ✅ working |
 | **Tags** | `web`, `finance` |
 | **Stack** | HTML, JS modules, Cloudflare Workers, D1 |
 | **Added** | 2026-12-28 |
