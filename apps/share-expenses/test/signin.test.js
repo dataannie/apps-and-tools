@@ -193,5 +193,3 @@ test('the invite gives the app code to people who are signed in, and never the a
 	const replies = [await jo.get('invite'), await boss.get('invite'), await boss.get('me'), await boss.get('home'), await boss.in(id, 'state'), await jo.post('app/rename', { name: 'Joanna' })];
 	assert.doesNotMatch(JSON.stringify(replies), new RegExp(ADMIN_CODE));
 });
-	assert.equal((await phone({ ...env, APP_CODE: ' ab ' }, '5.5.5.5').signIn('Kim').then(() => 0)), 0);
-});
