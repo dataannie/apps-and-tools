@@ -92,7 +92,9 @@ main>.stack{gap:16px}
 .facts div{display:flex;flex-wrap:wrap;gap:0 8px}
 .facts dt{flex:0 0 calc(6.5*var(--unit));color:var(--soft)}
 .facts dd{flex:1 1 calc(9*var(--unit));margin:0;overflow-wrap:anywhere}
-.under{display:block;font-size:var(--small);font-weight:400;color:var(--soft)}
+.venue-links{display:flex;flex-wrap:wrap;gap:20px 24px}
+.under{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:var(--small);font-weight:400;color:var(--soft)}
+.under .icon{flex:none;width:16px;height:16px}
 /* Text typed with line breaks */
 .lines{white-space:pre-line}
 /* The venue of one time in a vote. A long name wraps beside its icon. */

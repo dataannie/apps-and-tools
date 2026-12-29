@@ -9,7 +9,6 @@ const venue = id => app.S.venues.find(v => v.id === id);
 export const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 
 const mapTo = (v, look, inside) => `<a class="${look}" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${v.name}, ${v.address}`)}" target="_blank" rel="noopener">${inside}</a>`;
-const mapLink = v => mapTo(v, 'map', esc(v.address));
 /* The venue of one time in a vote. Tapping it opens the map. */
 export const venueLink = v => mapTo(v, 'map play-at', `${icon('pin')}<u>${esc(v.name)}</u>`);
 /* Where a session is, at the top of its page. Tapping the venue opens the map. booked is a session's courts, and
@@ -22,17 +21,17 @@ function bookingLink(text) {
 	const email = /^[^\s@/:?]+@[^\s@/:?]+\.[^\s@/:?]+$/.test(text), site = /^(https?:\/\/)?[^\s@/:]+\.[^\s@/:]+([/?#:]\S*)?$/i.test(text);
 	if (!email && !site) return esc(text);
 	const to = email ? 'mailto:' + text : /^https?:/i.test(text) ? text : 'https://' + text;
-	return `<a class="map" href="${esc(to)}" ${email ? '' : 'target="_blank" rel="noopener"'}>${email ? esc(text) : 'Book online'}</a>`;
+	return `<a class="map play-at" href="${esc(to)}" ${email ? '' : 'target="_blank" rel="noopener"'}>${icon(email ? 'mail' : 'book')}<u>${email ? 'Email to book' : 'Book online'}</u></a>`;
 }
 /* What is known about a venue, with a label for each. Blank ones are left out. */
 const facts = v => [
-	['Address', mapLink(v)], ['Booking', v.booking && bookingLink(v.booking)], ['Court hire', !SUB && `${money(v.rate)} per hour`],
-	['Cancelling', !SUB && v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice`], ['Racquet hire', esc(v.racquets)], ['Notes', v.notes && `<span class="lines">${esc(v.notes)}</span>`],
+	['Court hire', `${money(v.rate)} per hour`],
+	['Cancelling', v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice`], ['Racquet hire', esc(v.racquets)], ['Notes', v.notes && `<span class="lines">${esc(v.notes)}</span>`],
 ].filter(([, value]) => value).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
-const SUB = location.search === '?b';
 
 export function venuesScreen() {
-	const cards = app.S.venues.map(v => section('venue-' + v.id, esc(v.name) + (SUB ? `<span class="under">${money(v.rate)} per hour${v.notice === null ? '' : `, ${v.notice} hours of notice`}</span>` : ''), `<dl class="facts">${facts(v)}</dl>
+	const cards = app.S.venues.map(v => section('venue-' + v.id, `${esc(v.name)}<span class="under">${icon('pin')}<span>${esc(v.address)}</span></span>`, `<div class="venue-links">${mapTo(v, 'map play-at', `${icon('map')}<u>Open map</u>`)}${v.booking && bookingLink(v.booking)}</div>
+		<dl class="facts">${facts(v)}</dl>
 		<div class="row">${btn('venue', 'Edit', 'grow', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</div>`)).join('');
 	return `${btn('venue', 'Add a venue', 'go')}${cards || '<p class="soft">No venues yet</p>'}`;
 }
