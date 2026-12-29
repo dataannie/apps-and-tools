@@ -43,3 +43,12 @@ test('the card shows the courts booked, and organisers see when to call the venu
 	assert.match(page('s', { cancelled: true }), /<b>2 hours, 1 court<\/b>/);
 	assert.doesNotMatch(page('v1'), /booked/);
 });
+
+test('a booking link only goes to a website or an email', async () => {
+	const { bookingLine } = await import('../public/venues.js'), line = booking => bookingLine({ name: 'A & B', booking });
+	assert.equal(line(''), '');
+	assert.match(line('example.com/book?a=1&b=2'), /href="https:\/\/example\.com\/book\?a=1&amp;b=2".*Book online, A &amp; B/);
+	assert.match(line('http://example.com'), /href="http:\/\/example\.com"/);
+	assert.match(line('a@example.com'), /href="mailto:a@example\.com".*Email to book/);
+	for (const text of ['0400 000 000', 'javascript:alert(1)', 'javascript:a.b', 'mailto:a@b.c?x', '<b>desk</b>']) assert.doesNotMatch(line(text), /href|<b>/, text);
+});
