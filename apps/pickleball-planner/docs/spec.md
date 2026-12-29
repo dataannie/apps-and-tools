@@ -138,6 +138,7 @@ Clearing In after the RSVP-by date counts as dropping out, with the same warning
 - A past session can be hosted to add its rounds and scores. They count in Stats under the session's date, and move with it if the date is changed.
 - An ad hoc session starts empty, belongs to the day it was started, and has no RSVPs or costs. Everyone in the group can see it.
 - The host can end a session, which takes it off the top of the Sessions tab. An ad hoc one moves to Past ad hoc sessions. Its rounds stay for everyone to see, scores can still be added or changed, and it counts in Stats. The host can resume it.
+- The host can clone a session, before or after it ends. The clone is a new ad hoc session for that day, with the same players, courts, scoring and matching settings, and no rounds. Every player and court is ticked. Players in the group have their current name, level and rank, and someone who has left the group is listed by name only.
 - A name that is typed in or pasted joins the group, and a name already in the group is that player. Numbered players don't join until they are renamed. Names added without reception join once the phone is back online.
 - One phone hosts at a time. Another organiser can take over, and the first phone goes back to viewing.
 - Hosting carries on without reception. The hosting phone keeps every change and sends them when it can. If someone else took over in the meantime, those changes are lost.

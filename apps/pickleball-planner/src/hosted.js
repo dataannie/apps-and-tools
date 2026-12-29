@@ -1,7 +1,8 @@
 import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
-import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, empty, linkPlayers, playing, saveGame, spotOf } from '../public/rounds.js';
+import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, cloneSession, empty, linkPlayers, playing, saveGame, spotOf } from '../public/rounds.js';
 import { MOST_GAMES, sameGame } from '../public/scores.js';
+import { members } from './group.js';
 import { sessions } from './sessions.js';
 import { now, today } from '../public/dates.js';
 
@@ -26,13 +27,16 @@ const phone = device => {
 	return device;
 };
 
-/* Start hosting a planner session, or an ad hoc one. Returns its id. If someone has already started it, that's the one. */
-export async function startHosting(db, who, { session, device }) {
+/* Start hosting a planner session, or an ad hoc one. from is a hosted session to clone as a new ad hoc one.
+   Returns its id. If someone has already started it, that's the one. */
+export async function startHosting(db, who, { session, from, device }) {
+	if (session && from) throw new Oops(400, 'Something went wrong');
 	const s = session ? (await sessions(db, who)).find(x => x.id === session && !x.cancelled) : null;
 	if (session && !s) throw new Oops(404, 'That session is no longer listed');
-	const skills = new Map((await db.prepare('SELECT id, level, rank FROM members WHERE group_id = ?').bind(who.group).all()).results.map(({ id, ...skill }) => [id, skill]));
-	const people = s ? ordered(s.players).map(p => ({ name: called(p, s), ...(!p.guest && { member: p.id, ...skills.get(p.id) }) })) : [];
-	const state = addCourts(addPlayers(empty(), people), s ? s.courts : 1);
+	const old = from ? JSON.parse((await find(db, who, from)).state) : null;
+	const group = new Map((await members(db, who)).map(({ id, ...m }) => [id, m]));
+	const people = s ? ordered(s.players).map(p => ({ ...(!p.guest && { ...group.get(p.id), member: p.id }), name: called(p, s) })) : [];
+	const state = old ? cloneSession(old, group) : addCourts(addPlayers(empty(), people), s ? s.courts : 1);
 	await db.prepare('INSERT OR IGNORE INTO hosted (id, session_id, starts_at, host_id, device, state, group_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
 		.bind(crypto.randomUUID(), s?.id ?? null, s?.start ?? now(), who.me.id, phone(device), JSON.stringify(state), who.group).run();
 	return (await db.prepare('SELECT id FROM hosted WHERE session_id IS ?1 AND (?1 IS NOT NULL OR device = ?2) AND group_id = ?3 ORDER BY rowid DESC').bind(s?.id ?? null, device, who.group).first()).id;

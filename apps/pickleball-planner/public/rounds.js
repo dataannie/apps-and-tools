@@ -306,6 +306,14 @@ export const clearRounds = change(s => {
 	s.timer = timer(s.timer.minutes);
 });
 
+/* A new session with the same players, courts and settings, and everyone and every court in. members has who is in the group now,
+   as { name, level, rank } by id. Someone who has left it stays by name. */
+export function cloneSession(s, members) {
+	const { players, courts, ...rest } = clearRounds(s);
+	const people = players.map(({ name, member, join, level, rank }) => (members.has(member) ? { ...members.get(member), member } : { name, join, level, rank }));
+	return addPlayers({ ...rest, players: [], courts: courts.map(({ off, ...c }) => c) }, people);
+}
+
 /* Ending a session stops its timer, so it can't ring later */
 export const endSession = change((s, now = Date.now()) => {
 	if (s.ended) return false;

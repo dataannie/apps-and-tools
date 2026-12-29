@@ -57,13 +57,19 @@ async function begin(body) {
 	starting = true;
 	const ok = await send('hosted/start', { ...body, device: device() });
 	starting = false;
-	if (!ok) return;
+	if (!ok) return false;
 	tab = 'players';
-	return show(app.S.saved);
+	await show(app.S.saved);
+	return true;
 }
 export const actions = {
 	hostSession: id => begin({ session: id }),
 	hostAdHoc: () => begin({}),
+	hostClone: async () => {
+		// The clone is made from the server's copy
+		if (shown().unsaved) return toast('Still saving. Try again.');
+		if (await begin({ from: app.hosting })) toast('Session cloned');
+	},
 	hostOpen: id => {
 		tab = 'rounds';
 		return show(id);
