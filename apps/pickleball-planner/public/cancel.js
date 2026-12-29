@@ -1,6 +1,7 @@
 import { $, btn, esc } from './ui.js';
 import { app } from './state.js';
 import { box, openForm, saveForm, values } from './form.js';
+import { priced } from './costs.js';
 import { offer } from './share.js';
 import { addHours, callDay, isPast, now, showDay, showRange, today } from './dates.js';
 
@@ -12,9 +13,9 @@ export const actions = {
 	cancelForm: () => {
 		const s = session(), what = s ? 'session' : 'vote';
 		// Offer to split the cost if the venue may still charge
-		const tooLate = s && (s.notice === null || callDay(s.start, s.notice) < today() || addHours(s.start, -s.notice) < now());
+		const tooLate = s && priced(s) && (s.notice === null || callDay(s.start, s.notice) < today() || addHours(s.start, -s.notice) < now());
 		openForm('cancel', `Cancel ${what}?`, `${s ? `<p>${showDay(s.start)}, ${showRange(s)}<br>${esc(s.venue.name)}</p>` : ''}
-			${tooLate ? '<label class="tick"><input type="checkbox" name="split">Still split the court cost</label>' : ''}
+			${tooLate ? `<label class="tick"><input type="checkbox" name="split">${s.perPlayer ? 'Still charge the players' : 'Still split the court cost'}</label>` : ''}
 			${box('reason', 'Reason (optional)', '', 'autocomplete="off" maxlength="80"')}
 			<div class="choices">${REASONS.map(r => btn('reason', r, '', r)).join('')}</div>`, `Cancel ${what}`, { keep: 'Keep', look: 'hot' });
 	},

@@ -82,5 +82,4 @@ How this project takes new versions of the scrum-agents framework. The setting l
 
 | Gap or risk | Plan |
 | --- | --- |
-| No CI runs tests on pull requests | Story #17 adds a workflow |
 | One person holds every role and reviews every merge | Agents do a first-pass review on each pull request |

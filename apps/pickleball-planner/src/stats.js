@@ -1,5 +1,6 @@
 import { Oops } from './http.js';
-import { addScores, pairings, played, rests } from '../public/rounds.js';
+import { needOrganiser } from './group.js';
+import { UNNAMED, addScores, pairings, played, rests } from '../public/rounds.js';
 import { winner } from '../public/scores.js';
 
 /* How strongly ratings are pulled towards 0, so one big win doesn't put someone on top */
@@ -34,10 +35,9 @@ export function adjusted(games, count) {
 	return ratings;
 }
 
-/* Who each player in a hosted session is, as { key, member, unnamed, name }, with the same key in every session. A visitor
-   with a member's name counts as that member, unless that member is in the session too. A numbered player or a guest is
-   someone different each time. */
-const UNNAMED = /^P\d+$|'s guest( \d+)?$/i;
+/* Who each player in a hosted session is, as { key, member, unnamed, name }, with the same key in every session. Someone
+   who isn't linked to a member but has a member's name counts as that member, unless that member is in the session too.
+   A numbered player or a guest is someone different each time. */
 function identify(members) {
 	const names = new Map(members.map(m => [m.id, m.name])), ids = new Map(members.filter(m => !m.removed).map(m => [m.name.toLowerCase(), m.id]));
 	return (p, session, s) => {
@@ -48,11 +48,14 @@ function identify(members) {
 	};
 }
 
+/* A session's games in the order they were played. A court without a score counts as one game, with a score of null. */
+const gamesIn = s => s.rounds.flatMap(r => r.matches).flatMap(({ a, b, games }) => (games.length ? games : [{ a, b, score: null }]));
+
 /* Totals over some hosted sessions, as { id, state }, oldest first. Each player has how many rounds they partnered and
    played against the others, by the others' id. With several sessions, unnamed players count in the results without
-   being listed. */
+   being listed. list has the names on each side of every game, and is only for one session. */
 export function summarise(hosted, members) {
-	const people = new Map(), games = [], whoIs = identify(members);
+	const people = new Map(), games = [], list = [], whoIs = identify(members);
 	const person = (p, session, s) => {
 		const { key, ...about } = whoIs(p, session, s);
 		if (!people.has(key)) people.set(key, { id: people.size, games: 0, rests: 0, won: 0, lost: 0, tied: 0, points: 0, partners: {}, opponents: {} });
@@ -75,8 +78,11 @@ export function summarise(hosted, members) {
 			x[what][y.id] = (x[what][y.id] ?? 0) + count;
 			y[what][x.id] = (y[what][x.id] ?? 0) + count;
 		}
-		for (const game of s.rounds.flatMap(r => r.matches).flatMap(m => m.games)) {
-			const [a, b] = [game.a, game.b].map(side => side.map(p => who.get(p)).filter(Boolean)), margin = game.score[0] - game.score[1], won = winner(game);
+		for (const game of gamesIn(s)) {
+			const [a, b] = [game.a, game.b].map(side => side.map(p => who.get(p)).filter(Boolean));
+			list.push({ a: a.map(p => p.name), b: b.map(p => p.name), score: game.score });
+			if (!game.score) continue;
+			const margin = game.score[0] - game.score[1], won = winner(game);
 			for (const [side, name, by] of [[a, 'a', margin], [b, 'b', -margin]]) for (const p of side) {
 				p[!won ? 'tied' : won === name ? 'won' : 'lost']++;
 				p.points += by;
@@ -89,20 +95,22 @@ export function summarise(hosted, members) {
 	return {
 		sessions: hosted.length,
 		rounds: hosted.reduce((sum, h) => sum + h.state.rounds.length, 0),
+		games: list.length,
 		scored: games.length,
+		list: hosted.length < 2 ? list : [],
 		players: players.filter(p => hosted.length < 2 || !p.unnamed).map(({ unnamed, ...p }) => p),
 	};
 }
 
 /* One member's own results, for each session they had a round in, as { id, rests, games }. A game has the people on their
-   side and the other, and the score with theirs first. */
+   side and the other, and the score with theirs first, or null without one. */
 export function results(hosted, members, me) {
 	const whoIs = identify(members);
 	return hosted.map(({ id, state: s }) => {
 		const who = new Map(s.players.map(p => [p.id, whoIs(p, id, s)])), mine = s.players.map(p => p.id).filter(p => who.get(p).key === me);
 		const people = side => side.filter(p => who.has(p) && !mine.includes(p)).map(p => who.get(p)).map(({ key, name, unnamed }) => ({ id: key, name, unnamed }));
-		const games = s.rounds.flatMap(r => r.matches).flatMap(m => m.games).flatMap(({ a, b, score }) => {
-			const [us, them, points] = b.some(p => mine.includes(p)) ? [b, a, [score[1], score[0]]] : [a, b, score];
+		const games = gamesIn(s).flatMap(({ a, b, score }) => {
+			const [us, them, points] = b.some(p => mine.includes(p)) ? [b, a, score && [score[1], score[0]]] : [a, b, score];
 			return us.some(p => mine.includes(p)) ? [{ partners: people(us), opponents: people(them), score: points }] : [];
 		});
 		const count = what => mine.reduce((sum, p) => sum + what(s, p), 0);
@@ -111,25 +119,42 @@ export function results(hosted, members, me) {
 }
 
 /* Every hosted session with a round, or the one asked for, with the scores the hosting phone doesn't have yet */
-async function load(db, session = '') {
-	const { results } = await db.prepare("SELECT id, state FROM hosted WHERE rounds > 0 AND (?1 = '' OR id = ?1) ORDER BY starts_at").bind(session).all();
-	const sent = (await db.prepare("SELECT hosted_id AS hosted, round, court, game, result FROM hosted_scores WHERE ?1 = '' OR hosted_id = ?1 ORDER BY rowid").bind(session).all()).results;
+async function load(db, { group }, session = '') {
+	const [{ results }, { results: sent }] = await Promise.all([
+		db.prepare("SELECT id, state FROM hosted WHERE group_id = ?2 AND rounds > 0 AND (?1 = '' OR id = ?1) ORDER BY starts_at").bind(session, group).all(),
+		db.prepare("SELECT hosted_id AS hosted, round, court, game, result FROM hosted_scores WHERE hosted_id IN (SELECT id FROM hosted WHERE group_id = ?2) AND (?1 = '' OR hosted_id = ?1) ORDER BY rowid").bind(session, group).all(),
+	]);
 	return results.map(({ id, state }) => ({
 		id,
 		state: addScores(JSON.parse(state), sent.filter(x => x.hosted === id).map(({ result, ...x }) => ({ ...x, ...JSON.parse(result) }))),
 	}));
 }
-const everyone = async db => (await db.prepare('SELECT id, name, removed FROM members').all()).results;
+const everyone = async (db, { group }) => (await db.prepare('SELECT id, name, removed FROM members WHERE group_id = ?').bind(group).all()).results;
 
 /* The group's stats, for every hosted session or the one asked for. Only ever sent to organisers. */
-export async function stats(db, session) {
-	const hosted = await load(db, session);
+export async function stats(db, who, session) {
+	const [hosted, members] = await Promise.all([load(db, who, session), everyone(db, who)]);
 	if (session && !hosted.length) throw new Oops(404, 'That session has no rounds');
-	return summarise(hosted, await everyone(db));
+	return summarise(hosted, members);
 }
 
-/* The stats of the person asking, and nobody else's */
-export async function myStats(db, who) {
+/* Everyone with a name who had a round, as { id, name }, by the ids that results takes */
+function people(hosted, members) {
+	const list = new Map(), whoIs = identify(members);
+	for (const { id, state: s } of hosted) for (const p of s.players) {
+		const { key, unnamed, name } = whoIs(p, id, s);
+		if (!unnamed && played(s, p.id) + rests(s, p.id)) list.set(key, { id: key, name });
+	}
+	return [...list.values()];
+}
+
+/* The stats of the person asking. Organisers can ask for another player's, and also get the players to pick from. */
+export async function myStats(db, who, player = '') {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
-	return { mine: results(await load(db), await everyone(db), who.me.id) };
+	if (player) needOrganiser(who);
+	const [hosted, members] = await Promise.all([load(db, who), everyone(db, who)]), mine = results(hosted, members, player || who.me.id);
+	if (who.role !== 'organiser') return { mine };
+	const players = people(hosted, members);
+	if (player && !players.some(p => p.id === player)) throw new Oops(404, 'That player has no stats');
+	return { mine, players };
 }

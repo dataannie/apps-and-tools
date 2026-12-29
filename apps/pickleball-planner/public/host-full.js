@@ -10,6 +10,8 @@ import { icon } from './icons.js';
 export function fullScreen() {
 	const now = shown(), s = mine() ?? now?.state;
 	if (!s) return '';
+	// Someone may have it open when the host ends the session
+	if (s.ended) return `<div id="full"><div class="top"><div class="group"><h1 class="wait">Session has ended</h1></div><div class="middle">${btn('hostFull', `${icon('exit')}Exit`, '', '', 'Exit full screen')}</div></div></div>`;
 	const edit = !!mine(), index = current(s), round = s.rounds[index];
 	const names = shortNames(s), tap = edit ? tapping() : '';
 	const exit = btn('hostFull', `${icon('exit')}Exit`, '', '', 'Exit full screen'), [back, on] = edit && round ? turn(s) : ['', ''];

@@ -1,5 +1,5 @@
 import { $, btn, esc, toast } from './ui.js';
-import { openForm, redraw } from './form.js';
+import { openForm, redraw, showPicked } from './form.js';
 import { commit, mine } from './host-store.js';
 import { clearGame, courtName, saveGame, setTarget, setWinBy, shortNames } from './rounds.js';
 import { MOST_GAMES, MOST_POINTS, TARGETS, lineUpOf, lineUps, loserKeeps, losingScore, winBy, winner } from './scores.js';
@@ -34,14 +34,14 @@ function show() {
 	let scores = '';
 	if (won === 'tie') scores = `<p class="label">Each side's score</p>${pad('Each side', 'scoreTie', Math.max(s.target, points[0] ?? 0), 0, points[0])}`;
 	else if (won) {
-		const top = points[side(won)], fixed = losingScore(s, top);
+		const top = points[side(won)];
 		scores = `<div class="winner"><span class="label">Winners' score</span>${btn('scoreStep', '&minus;', '', -1, 'One less')}<b>${top}</b>${btn('scoreStep', '+', '', 1, 'One more')}</div>
-			<p class="label">Other side's score</p>${pad('Other side', 'scoreLost', fixed ?? top - 1, fixed ?? 0, points[1 - side(won)])}`;
+			<p class="label">Other side's score</p>${pad('Other side', 'scoreLost', top - 1, 0, points[1 - side(won)])}`;
 	}
 	const tabs = count ? `<div class="choices">${Array.from({ length: Math.min(count + 1, MOST_GAMES) }, (_, i) => `<button type="button" data-a="scoreGame" data-i="${i}" class="${i === at.i ? 'on' : ''}" aria-pressed="${i === at.i}">${i < count ? `Game ${i + 1}<br>${m.games[i].score.join('-')}` : `+ Game ${i + 1}`}</button>`).join('')}</div>` : '';
 	const partners = m.a.length === 2 ? btn('scorePartners', 'Switch partners') : '';
 	const rules = `<div class="choices">${btn('scoreTarget', `Game to ${s.target}`, '', '', `Game to ${s.target}. Change it`)}${btn('scoreWinBy', `Win by ${winBy(s)}`, '', '', `Win by ${winBy(s)}. Change it`)}${partners}</div>`;
-	openForm('score', `${esc(courtName(court))}, round ${at.round + 1}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
+	openForm('score', `Round ${at.round + 1}, ${esc(courtName(court))}`, `${tabs}${rules}<p><b>${won ? 'Pick the score' : 'Who won?'}</b></p>
 		<div class="teams">${pick('a')}<button type="button" data-a="scoreWon" data-i="tie" class="${won === 'tie' ? 'on' : ''}" aria-pressed="${won === 'tie'}">Tie</button>${pick('b')}</div>${scores}
 		${ready() && at.i >= count - 1 && at.i + 1 < MOST_GAMES ? btn('scoreNext', `Save and add game ${at.i + 2}`) : ''}
 		${at.i < count ? btn('scoreClear', clearing ? 'Tap again to clear' : count > 1 ? `Delete game ${at.i + 1}` : 'Clear score', 'hot') : ''}`, ready() ? `Save ${points.join('-')}` : 'Save');
@@ -64,6 +64,7 @@ export const actions = {
 		at = { round: +key.slice(0, cut), court: key.slice(cut + 1), i: 0 };
 		open(Math.max(0, match().games.length - 1));
 		show();
+		showPicked();
 	},
 	scoreGame: i => {
 		open(+i);
@@ -76,9 +77,9 @@ export const actions = {
 		draw();
 	},
 	scoreStep: by => {
-		const us = side(won), s = mine(), top = Math.min(MOST_POINTS, Math.max(1, points[us] + +by));
+		const us = side(won), s = mine(), from = points[us], top = Math.min(MOST_POINTS, Math.max(1, from + +by));
 		points[us] = top;
-		points[1 - us] = loserKeeps(s, top, points[1 - us]);
+		points[1 - us] = loserKeeps(s, from, top, points[1 - us]);
 		draw();
 	},
 	scoreLost: p => {
@@ -103,9 +104,11 @@ export const actions = {
 		else draw();
 	},
 	scoreWinBy: () => {
+		const us = side(won), usual = losingScore(mine(), points[us]);
 		commit(setWinBy, winBy(mine()) === 2 ? 1 : 2);
-		if (won && won !== 'tie') actions.scoreStep(0);
-		else draw();
+		// The usual score changes with the lead. A picked one stays.
+		if (won && won !== 'tie' && usual !== null && points[1 - us] === usual) points[1 - us] = losingScore(mine(), points[us]);
+		draw();
 	},
 	scoreNext: () => {
 		if (!save()) return;

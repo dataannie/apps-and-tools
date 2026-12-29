@@ -16,10 +16,17 @@ export function openForm(name, title, boxes, save = 'Save', { keep = 'Cancel', l
 	// Leave the keyboard closed until a box is tapped
 	$('form').focus();
 }
-/* Draw an open form again, keeping its place and the button that was tapped */
+/* Scroll a long list of scores to the picked one */
+export function showPicked() {
+	const pad = $('form').querySelector('.pad'), on = pad?.querySelector('.on');
+	if (on) pad.scrollTop = on.offsetTop - pad.offsetTop - (pad.clientHeight - on.offsetHeight) / 2;
+}
+/* Draw an open form again, keeping its place, its list's place and the button that was tapped */
 export function redraw(draw) {
-	const form = $('form'), { scrollTop } = form, { a, i } = form.contains(document.activeElement) ? document.activeElement.dataset : {};
+	const form = $('form'), { scrollTop } = form, down = form.querySelector('.pad')?.scrollTop, { a, i } = form.contains(document.activeElement) ? document.activeElement.dataset : {};
 	draw();
+	const pad = form.querySelector('.pad');
+	if (pad && down) pad.scrollTop = down;
 	form.scrollTop = scrollTop;
 	if (a) [...form.querySelectorAll(`[data-a="${a}"]`)].find(b => b.dataset.i === i)?.focus({ preventScroll: true });
 }
@@ -39,6 +46,8 @@ export async function saveForm(path, body, done, then, next) {
 let armed = '', timer;
 export const removeButton = (action, id, name) => armed === id
 	? btn(action, 'Remove?', 'x armed', id, `Tap again to remove ${name}`) : btn(action, '&#10005;', 'x', id, `Remove ${name}`);
+export const removeAll = (action, what) => armed === action
+	? btn(action, 'Remove all?', 'clear armed', '', `Tap again to remove all ${what}`) : btn(action, 'Remove all', 'link clear', '', `Remove all ${what}`);
 export function secondTap(id) {
 	const second = armed === id;
 	clearTimeout(timer);
