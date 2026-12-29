@@ -104,6 +104,27 @@ export const MIGRATIONS = [
 		)`,
 		`DROP TABLE sign_ins`,
 	],
+	[
+		// An organiser converts every balance in other currencies to one currency. The expenses stay as they are.
+		// rates is a JSON object of the rate used for each currency. A line moves one person's balance: amount leaves currency, to_amount arrives in the conversion's currency.
+		`CREATE TABLE conversions (
+			id TEXT PRIMARY KEY,
+			group_id TEXT NOT NULL REFERENCES groups (id) ON DELETE CASCADE,
+			currency TEXT NOT NULL,
+			rates TEXT NOT NULL,
+			created_by TEXT REFERENCES members (id),
+			created_at INTEGER NOT NULL
+		)`,
+		`CREATE INDEX conversions_group ON conversions (group_id)`,
+		`CREATE TABLE conversion_lines (
+			conversion_id TEXT NOT NULL REFERENCES conversions (id) ON DELETE CASCADE,
+			member_id TEXT NOT NULL REFERENCES members (id),
+			currency TEXT NOT NULL,
+			amount INTEGER NOT NULL,
+			to_amount INTEGER NOT NULL,
+			PRIMARY KEY (conversion_id, member_id, currency)
+		)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

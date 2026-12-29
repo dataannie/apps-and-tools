@@ -4,6 +4,7 @@ import { shares } from './split.js';
 import { CURRENCIES, digits } from '../public/money.js';
 import { currenciesOf } from './groups.js';
 import { clearDone } from './status.js';
+import { mustBeUnlocked } from './convert.js';
 
 const MAX = 1e12;
 
@@ -54,9 +55,10 @@ export async function saveExpense(db, groupId, who, body) {
 		if (seen) { if (seen.group_id !== groupId) throw new Oops(409, 'Try again'); return key; }
 	}
 	if (id) {
-		const old = await db.prepare('SELECT created_by FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
+		const old = await db.prepare('SELECT created_by, created_at AS at FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
 		if (!old) throw new Oops(404, 'That expense is no longer listed');
 		if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can change it');
+		await mustBeUnlocked(db, groupId, old.at);
 	}
 	const make = id ? [
 		db.prepare('UPDATE expenses SET title = ?, category = ?, date = ?, paid_by = ?, amount = ?, currency = ?, bucket = ?, bucket_amount = ?, rate = ? WHERE id = ?')
@@ -72,13 +74,14 @@ export async function saveExpense(db, groupId, who, body) {
 }
 
 export async function deleteExpense(db, groupId, who, { id }) {
-	const old = await db.prepare('SELECT created_by FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
+	const old = await db.prepare('SELECT created_by, created_at AS at FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
 	if (!old) throw new Oops(404, 'That expense is no longer listed');
 	if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can delete it');
+	await mustBeUnlocked(db, groupId, old.at);
 	await db.prepare('DELETE FROM expenses WHERE id = ?').bind(String(id)).run();
 	await clearDone(db, groupId);
 }
 
 export const hasExpenses = async (db, memberId) => !!(await db.prepare(
-	'SELECT 1 FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1 UNION SELECT 1 FROM settled WHERE from_member = ?1 OR to_member = ?1',
+	'SELECT 1 FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1 UNION SELECT 1 FROM settled WHERE from_member = ?1 OR to_member = ?1 UNION SELECT 1 FROM conversion_lines WHERE member_id = ?1 UNION SELECT 1 FROM conversions WHERE created_by = ?1',
 ).bind(memberId).first());

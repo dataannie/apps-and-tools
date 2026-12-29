@@ -164,7 +164,7 @@ test('leaving a group', async () => {
 
 test('older groups keep their members, and each name becomes a person', async () => {
 	const db = fakeD1();
-	await migrate(db, MIGRATIONS.slice(0, -1));
+	await migrate(db, MIGRATIONS.slice(0, 7)); // everything before the people tables
 	await db.prepare("INSERT INTO groups (id, name, code, currency) VALUES ('g1', 'Old', 'ABCDEF', 'AUD'), ('g2', 'Older', 'GHJKMN', 'AUD')").run();
 	await db.prepare("INSERT INTO members (id, group_id, name, organiser) VALUES ('m1', 'g1', 'Jo', 1), ('m2', 'g2', 'jo', 1), ('m3', 'g2', 'Sam', 0), ('m4', 'g2', 'Gone', 0)").run();
 	await db.prepare("UPDATE members SET removed = 1 WHERE id = 'm4'").run();

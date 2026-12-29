@@ -1,8 +1,9 @@
 /* Who owes what. Amounts are whole smallest units, counted separately for each currency. */
 
 /* How much each member is owed (positive) or owes (negative), in each currency.
-   An expense credits whoever paid and charges everyone who shares it. A settled payment credits the payer and charges the person paid. */
-export function balances(expenses, settled = []) {
+   An expense credits whoever paid and charges everyone who shares it. A settled payment credits the payer and charges the person paid.
+   A conversion line moves a person's balance from one currency to another. */
+export function balances(expenses, settled = [], lines = []) {
 	const out = {};
 	const add = (cur, member, n) => {
 		out[cur] ??= {};
@@ -15,6 +16,10 @@ export function balances(expenses, settled = []) {
 	for (const p of settled) {
 		add(p.currency, p.from, p.amount);
 		add(p.currency, p.to, -p.amount);
+	}
+	for (const l of lines) {
+		add(l.currency, l.member, -l.amount);
+		add(l.to, l.member, l.toAmount);
 	}
 	return out;
 }

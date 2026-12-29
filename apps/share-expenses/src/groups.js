@@ -2,6 +2,7 @@ import { Oops } from './http.js';
 import { CURRENCIES } from '../public/money.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, owing } from './settle.js';
+import { linesOf, listConversions, undoable } from './convert.js';
 import { isArchived, statusOf } from './status.js';
 import { checkWait, clientOf, needOrganiser, needPerson, rightCode, wrongCode } from './auth.js';
 
@@ -105,9 +106,13 @@ export async function groupState(db, id, who) {
 		'SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE',
 	).bind(id).all()).results;
 	const members = rows.map(m => ({ id: m.id, name: m.name, organiser: !!m.organiser }));
-	const expenses = await listExpenses(db, id), settled = await listSettled(db, id), owed = owing(expenses, settled);
+	const expenses = await listExpenses(db, id), settled = await listSettled(db, id), conv = await listConversions(db, id), owed = owing(expenses, settled, linesOf(conv));
+	const last = conv.at(-1)?.at ?? 0;
 	const status = statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments });
-	return { group, me: who, members, status, done: rows.filter(m => m.done).map(m => m.id), expenses, ...owed };
+	// Items entered before the newest conversion can't change until it is undone
+	const locked = x => ({ ...x, locked: x.at < last });
+	const conversions = conv.map(({ lines, ...c }) => ({ ...c, undo: undoable(c, conv, settled) }));
+	return { group, me: who, members, status, done: rows.filter(m => m.done).map(m => m.id), expenses: expenses.map(locked), ...owed, settled: owed.settled.map(locked), conversions };
 }
 
 /* An organiser changes which currencies members can use. One that an expense uses has to stay. */

@@ -7,6 +7,7 @@ import { deleteExpense, saveExpense } from './expenses.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
+import { convertAll, linesOf, listConversions, undoConversion } from './convert.js';
 import { startDemo } from './demo.js';
 import { mustBeOpen, setArchived, setDone } from './status.js';
 import { addMember, leaveGroup, removeMember, renameMember, setOrganiser } from './members.js';
@@ -51,6 +52,9 @@ const change = run => async ctx => {
 const member = run => ctx => (needMember(ctx.who), run(ctx));
 const body = run => ctx => ctx.read().then(b => run(ctx.db, ctx.groupId, ctx.who, b));
 
+/* What the group has recorded so far, for changes that depend on it */
+const books = async ctx => ({ expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId), conversions: await listConversions(ctx.db, ctx.groupId) });
+
 /* Routes inside a group, at /api/g/<group id>/<name> */
 const INSIDE = {
 	'GET rate': async ({ request }) => {
@@ -68,7 +72,9 @@ const INSIDE = {
 	'POST currencies/save': change(body(saveCurrencies)),
 	'POST expenses/save': change(member(body(saveExpense))),
 	'POST expenses/delete': change(body(deleteExpense)),
-	'POST payments/settle': change(member(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) }))),
+	'POST payments/settle': change(member(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { ...(await books(ctx)), lines: linesOf(await listConversions(ctx.db, ctx.groupId)) }))),
+	'POST conversions/save': change(async ctx => convertAll(ctx.db, ctx.groupId, ctx.who, await ctx.read(), await books(ctx))),
+	'POST conversions/undo': change(async ctx => undoConversion(ctx.db, ctx.groupId, ctx.who, await ctx.read(), await books(ctx))),
 	'POST payments/undo': change(body(undoSettled)),
 };
 
