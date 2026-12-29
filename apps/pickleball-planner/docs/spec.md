@@ -54,7 +54,7 @@ The app can hold several groups. Each one has one or more organisers and its own
 
 - Dates are picked from a month calendar with a Today button. A new session starts on today at the next full hour. Tapping a date picks it and closes the calendar. A small Today link highlights today without picking it. Times are picked on a clock face: tap the hour or minute to change it, tap a label, or drag for any single minute. A keyboard button allows typing.
 - A session can start on any date in the last 6 months, for one that has already been played. A new past session has no RSVP-by date. Votes only offer future times.
-- The first screen asks for the start, the venue and whether the group votes on times (off by default). A vote can leave the venue as "Not decided yet". The chosen venue carries through to lock-in.
+- The first screen asks for the start, the venue and whether the group votes on times (off by default). Each time in a vote has its own venue, which can be left as "Venue not decided". A new time starts with the venue of the time above it, and the same time can be offered at two venues. The venue of the time locked in carries through to the session.
 - The venue list includes "Add new venue". Typing a name shows Google Maps suggestions that fill in the name and address, and an address can also be typed by hand. Saving it selects the venue and keeps everything already filled in.
 - Tapping a number opens the phone's number pad with the old value selected. This covers courts, hours, player limit and price.
 - Dates and times read "Mon 28 Dec, 6:30pm-8:30pm". Minutes and am or pm always show.
@@ -65,7 +65,7 @@ The app can hold several groups. Each one has one or more organisers and its own
 
 - The organiser can edit the time and venue at any time until the cost is finalised. Everyone stays In.
 - The RSVP-by date and price update unless they were set by hand.
-- During a vote, the organiser can change the venue and add, change or remove times. Changing a time clears its votes.
+- During a vote, the organiser can change venues and add, change or remove times. Changing a time clears its votes. Changing only its venue keeps them.
 - A change to the time or venue brings up a ready-made group chat message, unless the session is over.
 
 ### Cancelling a session
@@ -198,7 +198,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | --- | --- | --- |
 | Join | One code box for the player, organiser or super admin code, then the group's name with a searchable drop-down of names in alphabetical order. The organiser code lists organisers only. No sessions or menu until a name is picked | Enter the code, then pick a name or add one from the search |
 | Sessions | Upcoming sessions, soonest first, then open votes, then past sessions with the most recent first. A List / Calendar switch shows a month view instead, with the date circled in green when the viewer is signed up (In, Pending or voted Yes) and a gold dot under it when they are not. Past sessions use lighter shades and cancelled ones a grey dot. Today's hosted sessions come first, until the host ends them. One the viewer is playing in shows their court, or that they are resting, in the colours of their card on the courts page. Upcoming cards show players signed up and the player's own status. Past cards show Attended or Not attended, the number of players, and a label of Owing or Paid with the amount, guests included; organisers also see how many are unpaid. Attended means the person was In when it took place. A drop-down filters past sessions: All, Attended (default), Not attended, Not cancelled or Cancelled. Attended also shows any session the person still owes for, and Not cancelled any cancelled one. An organiser removes a no-show from the player list | Open a session; in the calendar, tap a day to see its sessions, or for organisers start a new one |
-| Vote | Venue, then a compact list with one row per time and its yes count. Tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
+| Vote | A compact list with one row per time, with its venue and yes count. Tapping the venue opens Google Maps, and tapping the count shows who | Yes or No on each row; one "Lock in a time" button for the organiser, with the most popular time selected |
 | Session | Time, duration, number of courts, venue, spots left, plain numbered lists of players and pending, cost per person. The hosted rounds, if there are any, and whether the host has ended the session | See courts, My stats, RSVP, add other players, add to calendar |
 | Session (organiser extras) | Last day to call the venue, cost breakdown, late dropouts, paid ticks, recent changes | Edit (time, venue, courts, hours, limit, price, RSVP date), Message, cancel, restore or delete the session at the bottom of the page, remove a player with a two-tap ✕, approve pending when there is a spot, waive a charge, finalise the cost once RSVPs close |
 | Courts (player) | Their own court, partner and opponents, or that they are resting. The round the host has selected and every earlier one below, newest first, with their row highlighted. It checks for changes every 10 seconds. Once the session has ended, it says so in place of their court | Add and change scores for their own games, Full screen. Everything else is view only |
@@ -222,7 +222,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - The super admin sees the open group's name in small text at the top right of every page in it, on its own line above the back button and page title.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
-- The location on a session or vote is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.
+- The location on a session is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.
 - Every session card has the same layout: date and time in bold, venue, then a grey details line with one status label at the bottom right. Anything else about the session is plain text, never a second label.
 - A row of options, such as even matching, has buttons of equal width that fill the row.
 - Buttons are at least 44px tall, with 8px between them. No tap area is smaller than 24px.
@@ -238,7 +238,7 @@ The app writes each message, and the organiser pastes it into the group chat. Ev
 
 | Message | Example |
 | --- | --- |
-| Vote | Pickleball at Example Courts: which times suit? Wed 6 Jan, 6:00pm; Thu 7 Jan, 6:30pm. Please vote here. |
+| Vote | Pickleball: which times suit? Wed 6 Jan, 6:00pm at Example Courts; Thu 7 Jan, 6:30pm at Example Hall. Please vote here. |
 | Locked in | Pickleball is on: Sat 2 Jan, 9:00am-11:00am, Example Courts. 3 spots left. RSVP by Thu 31 Dec. |
 | Changed | Pickleball has changed: Sat 2 Jan, 11:00am-1:00pm, Example Courts. Can't make it? Update your RSVP by Thu 31 Dec. |
 | Cancelled | Pickleball is cancelled: Sat 2 Jan, 9:00am-11:00am, Example Courts. Please remove it from your calendar. |

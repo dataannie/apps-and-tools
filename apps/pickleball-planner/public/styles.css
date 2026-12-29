@@ -87,7 +87,11 @@ main>.stack{gap:16px}
 /* Two in a row, or one when the text is too big for that. The other grids below work the same way. */
 .pair{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(calc(7.5*var(--unit)),50% - 4px)),1fr));gap:12px 8px;align-items:end}
 .map{color:var(--court);display:inline-block;padding:10px 0;margin:-10px 0}
-/* Where a session or vote is, with a session's courts below */
+/* The venue of one time in a vote. A long name wraps beside its icon. */
+.play-at{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+.play-at .icon{flex:none}
+.play-at u{overflow-wrap:anywhere}
+/* Where a session is, with its courts below */
 .location{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow-wrap:break-word}
 /* With large text, the words go below the icon */
 .at,.booked{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px}
@@ -123,6 +127,7 @@ ol li::before{content:counter(place) ".";width:1.8em;color:var(--soft)}
 input[type=radio]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--court);flex:none}
 label.tick{font-size:var(--text)}
 form>.tick,.card>.tick,.ticks{margin:-8px 0}
+.ticks .tick{padding:4px 0}
 .stack>h2:not(:first-child){margin-top:8px}
 .pair.three{grid-template-columns:repeat(auto-fill,minmax(max(calc(5*var(--unit)),(100% - 16px)/3),1fr))}
 .wide{grid-column:1/-1}
@@ -138,6 +143,12 @@ form>.tick,.card>.tick,.ticks{margin:-8px 0}
 .hint button{font-size:var(--small);font-weight:400;padding:4px 10px;margin:4px 0;color:var(--court)}
 .hint:empty{display:none}
 #hint-by button{margin-left:8px}
+.venue{display:grid;gap:4px}
+/* One time in a vote, with Remove level with its label */
+.offered{position:relative;display:grid;gap:8px}
+.offered+.offered{border-top:1px solid var(--line);padding-top:12px}
+.offered>.link{position:absolute;right:0;top:-11px;margin:0;text-align:right}
+.offered+.offered>.link{top:1px}
 .new-venue{display:grid;gap:12px;background:var(--bg);border-radius:16px;padding:16px}
 .on{background:var(--court);border-color:var(--court);color:#fff}
 .date{display:grid;gap:4px}
