@@ -124,6 +124,16 @@ export const MIGRATIONS = [
 			to_amount INTEGER NOT NULL,
 			PRIMARY KEY (conversion_id, member_id, currency)
 		)`,
+	],	[
+		// Indexes for the links to members, so finding what a member is part of, and clearing a group's done marks, don't read whole tables. Nothing is changed or removed.
+		`CREATE INDEX IF NOT EXISTS members_group ON members (group_id)`,
+		`CREATE INDEX IF NOT EXISTS expenses_paid_by ON expenses (paid_by)`,
+		`CREATE INDEX IF NOT EXISTS expenses_created_by ON expenses (created_by)`,
+		`CREATE INDEX IF NOT EXISTS shares_member ON shares (member_id)`,
+		`CREATE INDEX IF NOT EXISTS settled_from ON settled (from_member)`,
+		`CREATE INDEX IF NOT EXISTS settled_to ON settled (to_member)`,
+		`CREATE INDEX IF NOT EXISTS conversion_lines_member ON conversion_lines (member_id)`,
+		`CREATE INDEX IF NOT EXISTS conversions_created_by ON conversions (created_by)`,
 	],
 ];
 
