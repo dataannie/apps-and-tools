@@ -61,13 +61,13 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 
 - **Starting.** Open a session and tap **Host this session** to start with its courts and the players who are In. Or tap **Host ad hoc session** on the Sessions tab to start with an empty list. An ad hoc session has no RSVPs or costs.
 - **Past sessions.** A past session can be hosted too. Rounds are drawn at random, so swap players to match who played.
-- **Players.** Add players from the group, visitors, a pasted list of names or numbered players. Visitors don't join the group. Untick someone who is late or taking a break.
+- **Players.** Add players from the group, type or paste new names, or add numbered players. New names join the group. Numbered players such as P3 don't, unless you rename them. Untick someone who is late or taking a break.
 - **Courts.** Each court is doubles or singles, and can have its own number or name. Untick a court to leave it out.
 - **Drawing a round.** The players with the fewest games go first, then anyone who has waited long enough, then at random. Courts are arranged to keep repeat partners and opponents low. Someone who arrives late or comes back from a break starts level with the group.
 - **Even matching.** **Even teams** gives each court two sides of about the same strength, so the strongest and weakest players are often partners. **Similar skill** puts people of about the same strength together. Neither changes how many games someone gets.
 - **Levels.** Match by **Levels** to give players a level from 1 to 3, with 3 the highest. Tap **Level** next to a name to step through them.
 - **Ranking.** Match by **Ranking** to put players in order, strongest at the top. Drag a player by the dots, or type their place in the box next to their name. **Rank all** adds everyone who isn't ranked to the end, highest level first. Clear a place to take someone's rank away. The list can be sorted by name or by rank, and dragging works when it's by rank.
-- **Next time.** Only organisers see levels and ranks. Players in the group keep theirs for next time, and visitors don't.
+- **Next time.** Only organisers see levels and ranks. Players in the group keep theirs for next time, and numbered players don't.
 - **Running a round.** Swap players, switch partners on one court or shuffle all the courts. A court with a score is locked until the score is cleared. The next round is drawn when the host taps **New round**. A host who is also playing sees their own court under the round controls.
 - **Scores.** Tap the winners, then the other side's score. Games go to 11, 15, 21 or another score, and are won by 1 or 2. The winners' score can be up to 99, with any lower score for the other side. A court can have up to 5 games in a round, with different partners.
 - **Timer.** The countdown starts at 12 minutes. Tap the minutes and scroll to change it, from 1 to 99. It rings a bell for 2 seconds at zero, on the hosting phone and on any device in full screen. The app has to be open on the screen for it to ring. A new round resets it, and going back to the round before brings its time back.
@@ -98,7 +98,7 @@ Organisers can switch to **Everyone** for the whole group. If a session is picke
 - **Rankings.** Go by adjusted points, wins or points won minus points lost. Adjusted points estimate how many points a game each player adds, whoever they were drawn with.
 - **Games and rests.** Each player's games, rests, and how many different partners and opponents they've had. Tap a heading to sort by it.
 - **Pairings.** Pick a player to see how many rounds they've partnered and played against everyone else.
-- **Names.** A visitor typed in with a group member's name counts as that member. Numbered players such as P3 only show when you pick their session.
+- **Names.** A name that isn't linked to the group, such as one from an older session, counts as the player with the same name. Numbered players such as P3 only show when you pick their session.
 
 The phone remembers the name until the code changes or browser data is cleared.
 

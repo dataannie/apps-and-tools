@@ -2,7 +2,8 @@ import { arrange, choosePlayers, courtsToFill, pairKey, seats, seeded } from './
 import { TARGETS, isGame, isTarget, lineUps, sameGame } from './scores.js';
 
 /* A hosted session, as one plain object:
-   players  { id, name, member, level, rank, out, gone, credit }. A lower rank is stronger, and only the order matters. out means sitting out, and gone means removed after playing.
+   players  { id, name, member, join, level, rank, out, gone, credit }. A lower rank is stronger, and only the order matters. out means sitting out, and gone means removed after playing.
+            join is true for a new name until the server adds it to the group and gives it a member.
    courts   { id, number, name, singles, off, gone }
    rounds   { matches: [{ court, a, b, games }], resting }, oldest first
    mode     'off', 'teams' or 'similar', for even matching
@@ -52,9 +53,11 @@ export const tidyName = name => String(name).trim().replace(/\s+/g, ' ').slice(0
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 export const nameTaken = (s, name, except) => listed(s).some(p => p.id !== except && same(p.name, name));
 
-/* Add people, as { name, member, level, rank }. Names already listed are skipped. Someone who was removed gets their games back. */
+/* Numbered players and guests, who don't join the group */
+export const UNNAMED = /^P\d+$|'s guest( \d+)?$/i;
+/* Add people, as { name, member, join, level, rank }. Names already listed are skipped. Someone who was removed gets their games back. */
 export const addPlayers = change((s, people) => {
-	for (const { name: raw, member, level, rank } of people) {
+	for (const { name: raw, member, join, level, rank } of people) {
 		const name = tidyName(raw);
 		if (!name || nameTaken(s, name) || (member && listed(s).some(p => p.member === member))) continue;
 		let p = s.players.find(q => q.gone && (member ? q.member === member : !q.member && same(q.name, name)));
@@ -64,6 +67,7 @@ export const addPlayers = change((s, people) => {
 			if (member) p.member = member;
 			s.players.push(p);
 		}
+		if (join && !p.member) p.join = true;
 		if (LEVELS.includes(level)) p.level = level;
 		if (rank != null) p.rank ??= rank;
 		arrive(s, p);
@@ -74,10 +78,28 @@ export function numbered(s, count) {
 	const from = Math.max(0, ...listed(s).map(p => +(/^P(\d+)$/i.exec(p.name)?.[1] ?? 0)));
 	return Array.from({ length: count }, (_, i) => ({ name: `P${from + i + 1}` }));
 }
-export const renamePlayer = change((s, id, raw) => {
-	const name = tidyName(raw);
+/* Rename a player. who is the person with that name, as addPlayers takes them, for a player who isn't in the group yet. */
+export const renamePlayer = change((s, id, raw, who = {}) => {
+	const name = tidyName(raw), p = player(s, id);
 	if (!name || nameTaken(s, name, id)) return false;
-	player(s, id).name = name;
+	p.name = name;
+	if (p.member) return;
+	delete p.join;
+	if (who.join) p.join = true;
+	else if (who.member && !s.players.some(q => q.member === who.member)) {
+		p.member = who.member;
+		p.level ??= who.level ?? undefined;
+		p.rank ??= who.rank ?? undefined;
+	}
+});
+/* Link new names to the members the server made for them, as { id, name, member }. One that was renamed since still has to join. */
+export const linkPlayers = change((s, joined) => {
+	for (const { id, name, member } of joined) {
+		const p = player(s, id);
+		if (!p?.join || p.name !== name) continue;
+		delete p.join;
+		if (member) p.member = member;
+	}
 });
 export const setLevel = change((s, id, level) => { player(s, id).level = level; });
 export const setMode = change((s, mode) => { s.mode = mode; });
@@ -237,7 +259,7 @@ export const redrawRound = change((s, seed) => {
 });
 /* The index of the round everyone is looking at */
 export const current = s => Math.min(s.on ?? Infinity, s.rounds.length - 1);
-/* Whether someone had a round, as a member or as a visitor with their name. The server works it out the same way in src/hosted.js. */
+/* Whether someone had a round, as a member or under their name. The server works it out the same way in src/hosted.js. */
 export const wasThere = (s, me) => s.players.some(p => (p.member ? p.member === me.id : same(p.name, me.name)) && s.rounds.some(r => took(r, p.id)));
 /* Where a member is in the current round, as { round, court }, or { round, rest } if they're off court. Null if they aren't playing. */
 export function spotOf(s, member) {

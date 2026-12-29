@@ -54,7 +54,7 @@ test('stats add up every hosted session, or one of them', async () => {
 	assert.equal((await jo.get('stats?session=x')).status, 404);
 });
 
-test('a player who changes name, or is typed in as a visitor, stays one person', async () => {
+test("a player who changes name, or isn't linked to the group, stays one person", async () => {
 	const { jo, members: [sam] } = await session(4, ['Sam']);
 	await host(jo, [{ name: 'Sam', member: sam.id }, ...names(['Kat', 'Ben', 'Lee'])], [[11, 5]]);
 	await jo.post('members/rename', { id: sam.id, name: 'Sammy' });
@@ -64,7 +64,7 @@ test('a player who changes name, or is typed in as a visitor, stays one person',
 	assert.equal(stats.players[0].member, sam.id);
 });
 
-test("a visitor with the new name of a member who was there too is someone else", async () => {
+test("someone with the new name of a member who was there too is someone else", async () => {
 	const { jo, members: [sam] } = await session(4, ['Sam']);
 	await host(jo, [{ name: 'Sam', member: sam.id }, ...names(['Sammy', 'Ben', 'Lee'])], [[11, 5]]);
 	await jo.post('members/rename', { id: sam.id, name: 'Sammy' });
@@ -158,7 +158,7 @@ test("an organiser can get another player's results, and a player can't", async 
 	assert.equal((await phone(env).get('stats/mine?player=kat')).status, 401);
 });
 
-test('a player typed in as a visitor still gets their results, and rests count', async () => {
+test("a player who isn't linked to the group still gets their results, and rests count", async () => {
 	const { env, jo } = await session(4, []);
 	const sam = await join(env, 'Sam');
 	await host(jo, names(['sam', 'Kat', 'Ben', 'Lee', 'Dee']), [null, null, null, null, null]);

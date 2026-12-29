@@ -299,6 +299,19 @@ test('courts fill to seat the most people, and doubles win a tie', () => {
 	assert.equal(r.blocked(r.setSingles(start(2, 1), true)), '');
 });
 
+test('an unnamed player joins the group once they have a name', () => {
+	let s = r.addPlayers(r.empty(), [{ name: 'P1' }, { name: 'P2' }, { name: 'Kat', member: 'm1' }]);
+	s = r.renamePlayer(s, 'p1', 'Ben', { name: 'Ben', join: true });
+	s = r.renamePlayer(s, 'p2', 'Sam', { name: 'Sam', member: 'm2', level: 3, rank: null });
+	// A member stays the same member
+	s = r.renamePlayer(s, 'p3', 'Kathy', { name: 'Kathy', join: true });
+	assert.deepEqual(s.players.map(p => [p.name, p.member, p.join, p.level]), [['Ben', undefined, true, undefined], ['Sam', 'm2', undefined, 3], ['Kathy', 'm1', undefined, undefined]]);
+	assert.equal(r.renamePlayer(s, 'p1', 'P1').players[0].join, undefined);
+	// Someone renamed while the name was being saved still has to join
+	assert.equal(r.linkPlayers(s, [{ id: 'p1', name: 'Bne', member: 'm3' }]).players[0].join, true);
+	assert.deepEqual(r.linkPlayers(s, [{ id: 'p1', name: 'Ben', member: 'm3' }]).players[0], { id: 'p1', name: 'Ben', member: 'm3' });
+});
+
 test('courts can be renumbered or named, without two the same', () => {
 	let s = start(0, 3);
 	const [a, b] = s.courts;
@@ -379,7 +392,7 @@ test('ending a session keeps its rounds and stops the timer, and it can be resum
 	assert.equal(r.clearRounds(ended).ended, undefined);
 });
 
-test('someone was there if they had a round, as a member or as a visitor with their name', () => {
+test('someone was there if they had a round, as a member or under their name', () => {
 	const s = r.addCourts(r.addPlayers(r.empty(), [{ name: 'Sam', member: 'm1' }, { name: 'Kat' }, { name: 'Ben' }, { name: 'Lee' }]), 1), me = { id: 'm1', name: 'Sam' };
 	assert.equal(r.wasThere(s, me), false);
 	const played = r.addPlayers(r.newRound(s, 1), [{ name: 'Late', member: 'm3' }]);

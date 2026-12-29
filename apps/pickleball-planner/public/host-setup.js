@@ -5,7 +5,7 @@ import { box, number, openForm, removeButton, secondTap, values } from './form.j
 import { called, ordered } from './players.js';
 import { grip, placeBox, unranked } from './host-rank.js';
 import { commit, mine, shown } from './host-store.js';
-import { BY, LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, ranking, removeCourt, removePlayer, renameCourt, renamePlayer, setBy, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName } from './rounds.js';
+import { BY, LEVELS, MODES, active, addCourts, addPlayers, courtName, isBusy, listed, nameTaken, numbered, openCourts, player, ranking, removeCourt, removePlayer, renameCourt, renamePlayer, setBy, setCourt, setFirstNames, setLevel, setMode, setSingles, setTarget, setWinBy, sitAllOut, sitOut, sorted, tidyName, UNNAMED } from './rounds.js';
 import { TARGETS, isTarget, winBy } from './scores.js';
 
 /* The Players and Courts tabs. Changes count from the next round. */
@@ -54,7 +54,7 @@ lists.host = typed => {
 	const taken = typed.trim() && (nameTaken(s, tidyName(typed)) || isPicked(tidyName(typed)));
 	return [
 		...list.filter(m => !has(m) && !isPicked(m.name)).map(m => ({ text: m.name, a: 'hostPick', i: 'member:' + m.id })),
-		...(add && !taken ? [{ text: `Add "${add}" as a visitor`, a: 'hostPick', i: 'name:' + add, fresh: true }] : []),
+		...(add && !taken ? [{ text: `Add "${add}"`, a: 'hostPick', i: 'name:' + add, fresh: true }] : []),
 		...(taken ? [{ text: `${tidyName(typed)} is already listed`, note: true }] : []),
 	];
 };
@@ -62,10 +62,10 @@ function drawPicks() {
 	$('picked').innerHTML = picks.map((p, i) => btn('hostUnpick', `${esc(p.name)} &#10005;`, '', i, `Remove ${p.name}`)).join('');
 }
 const pasted = text => text.split(/[\n,]+/).map(tidyName).filter(Boolean);
-/* A typed name that matches a member is that member */
+/* The person with a typed name. A new one joins the group. */
 const known = name => {
 	const m = app.S.members.find(x => same(x.name, name));
-	return m ? fromGroup(m.id) : { name };
+	return m ? fromGroup(m.id) : { name, ...(!UNNAMED.test(name) && { join: true }) };
 };
 
 /* ---------- courts ---------- */
@@ -87,12 +87,12 @@ let editing = '';
 export const actions = {
 	hostAdd: () => {
 		picks = [];
-		openForm('hostAdd', 'Add players', `${combo('host', 'Player or visitor', true)}<div class="picks" id="picked"></div>
+		openForm('hostAdd', 'Add players', `${combo('host', 'Player', true)}<div class="picks" id="picked"></div>
 			<label>Paste names, one per line<textarea name="names" rows="3" autocomplete="off"></textarea></label>${number('count', 'How many unnamed players', '', 'numeric')}`, 'Add');
 	},
 	hostPick: i => {
 		const at = i.indexOf(':'), value = i.slice(at + 1);
-		picks.push(i.startsWith('member:') ? fromGroup(value) : { name: tidyName(value) });
+		picks.push(i.startsWith('member:') ? fromGroup(value) : known(tidyName(value)));
 		$('name').value = '';
 		drawPicks();
 		draw();
@@ -162,7 +162,7 @@ export const forms = {
 		const name = tidyName(values().name), s = mine();
 		if (!name) return toast('Add a name');
 		if (nameTaken(s, name, editing)) return toast('That name is already listed');
-		commit(renamePlayer, editing, name);
+		commit(renamePlayer, editing, name, known(name));
 		saved();
 	},
 	hostCourtName: () => {

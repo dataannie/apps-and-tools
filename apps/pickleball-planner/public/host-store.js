@@ -1,7 +1,7 @@
 import { toast } from './ui.js';
 import { api, page } from './api.js';
 import { app, organiser } from './state.js';
-import { addScores, spotOf, wasThere } from './rounds.js';
+import { addScores, linkPlayers, spotOf, wasThere } from './rounds.js';
 
 /* The hosted session being looked at. The hosting phone keeps its own copy, changes that first and then sends it
    to the server, so it carries on without reception. Every other phone checks the server for changes. */
@@ -90,14 +90,16 @@ async function push(id) {
 	sending.add(id);
 	let again = false;
 	try {
-		const { taken } = await api('hosted/save', { id, device: device(), state: copy.state, got: copy.got });
+		const { taken, joined = [] } = await api('hosted/save', { id, device: device(), state: copy.state, got: copy.got });
 		setOffline(false);
 		if (taken) return lost(id, taken);
 		const latest = copies.get(id);
 		if (!latest) return;
 		// More may have changed while this was being sent
 		again = latest.state !== copy.state;
-		const saved = { ...latest, unsaved: again, got: latest.got?.filter(x => !copy.got?.includes(x)) };
+		const known = joined.filter(j => j.member && !app.S.members?.some(m => m.id === j.member));
+		if (known.length && here(copy)) app.S.members = [...app.S.members ?? [], ...known.map(({ name, member }) => ({ id: member, name }))];
+		const saved = { ...latest, state: joined.length ? linkPlayers(latest.state, joined) : latest.state, unsaved: again, got: latest.got?.filter(x => !copy.got?.includes(x)) };
 		keep(saved);
 		if (live?.id === id) live = saved;
 		if (app.S.offline) await reload();
