@@ -12,7 +12,7 @@ export const hideCodes = () => shown.clear();
 
 export function groupScreen() {
 	const { codes, members } = app.S.group;
-	const code = (which, label) => `<li>${btn('showcode', `${label}: <b>${shown.has(which) ? esc(codes[which]) : '••••••'}</b>`, 'rename', which, shown.has(which) ? '' : `Show ${label.toLowerCase()} code`)}${btn('code', 'New code', 'link', which, `New ${label.toLowerCase()} code`)}</li>`;
+	const code = (which, label) => `<li>${btn('showcode', `${label}: <b>${shown.has(which) ? esc(codes[which]) : '••••••'}</b>`, 'rename hold', which, shown.has(which) ? '' : `Show ${label.toLowerCase()} code`)}${btn('code', 'New code', 'link', which, `New ${label.toLowerCase()} code`)}</li>`;
 	const remove = m => (m.id === app.S.me.id ? '<span class="x"></span>' : removeButton('remove', m.id, m.name));
 	return `<div class="card"><h2>${esc(app.S.in.name) || 'Codes'}</h2><ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>${btn('invite', 'Copy invite')}</div>
 		<div class="card"><h2>Players (${members.length})</h2>${btn('member', 'Add a player', 'go')}
@@ -52,6 +52,9 @@ export const actions = {
 		app.render();
 	},
 };
+
+/* Holding a code copies it, even while it's hidden */
+export const holds = { showcode: which => [app.S.group.codes[which], `${which === 'member' ? 'Player' : 'Organiser'} code copied`] };
 
 export const forms = {
 	member: () => {

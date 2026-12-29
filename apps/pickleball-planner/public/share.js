@@ -12,15 +12,18 @@ export const heading = (title, edit) => `<div class="heading"><h1>${title}</h1>$
 /* The row of buttons at the top of a session or vote */
 export const shareButtons = (kinds, calendar = '') => `<div class="share">${btn('copyLink', 'Copy link')}${organiser() && kinds.length ? btn('message', 'Message') : ''}${calendar}</div>`;
 
-/* Copy text, or show it to be copied by hand if the browser won't allow it */
-export async function copy(text, done) {
+/* Copy text, or show it to be copied by hand if the browser won't allow it. Gives whether it was copied. */
+export async function copy(text, done, byHand = true) {
 	try {
 		await navigator.clipboard.writeText(text);
 		toast(done);
+		return true;
 	} catch {
+		if (!byHand) return false;
 		$('form').innerHTML = `<div class="stack"><h2 id="form-title">Copy this text</h2><textarea id="value" rows="4" readonly aria-label="Text to copy">${esc(text)}</textarea>${btn('shut', 'Close')}</div>`;
 		$('form').showModal();
 		$('value').select();
+		return false;
 	}
 }
 
