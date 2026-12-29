@@ -337,6 +337,74 @@ function step3() {
 
 
 /* ---------- routing ---------- */
+/* What the phone keeps in memory so a screen opens at once: the group and the home list it last read. A screen shows what it has,
+   and checks for anything newer in the background, redrawing only if something changed. It all goes when the phone's sign-in or person changes. */
+const STALE = 3000;
+const fetched = new WeakMap();
+let epoch = 0, homeAt = 0;
+const stamp = x => (fetched.set(x, Date.now()), x);
+/* How old a group is. An answer to a change counts as fresh from when it arrives, and means the home list may be out of date too. */
+const age = x => {
+	if (!fetched.has(x)) { stamp(x); homeAt = 0; }
+	return Date.now() - fetched.get(x);
+};
+const fetchState = async g => stamp(await api(`g/${g}/state`));
+const forgetHome = () => { homeStates = []; homeLoaded = false; homeAt = 0; };
+const forgetAll = () => { epoch++; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
+const route = () => location.hash.slice(1).split('/');
+const onGroup = g => { const p = route(); return p[0] === 'g' && p[1] === g && p[2] !== 'add'; };
+const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && $('#app').contains(document.activeElement);
+
+/* Draw a screen again without losing the scroll position or which days are open */
+function repaint(html) {
+	const y = scrollY, open = [...document.querySelectorAll('.day-sec')].map(d => d.open);
+	$('#app').innerHTML = html();
+	document.querySelectorAll('.day-sec').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; });
+	scrollTo(0, y);
+	syncAllDays();
+}
+const groupScreen = p => (p[2] === 'info' ? infoScreen() : (tab => `<main class="screen grp">${groupHead(tab)}${tab === 'timeline' ? timelineTab() : balancesTab()}</main>${bar(tab)}`)(p[2] === 'timeline' ? 'timeline' : 'balances'));
+
+/* Something the background check couldn't do because the sign-in or the group has gone */
+function lost(err, e) {
+	if (e !== epoch) return;
+	if (err.status === 401) { forgetAll(); show(); } else if (err.status === 403 || err.status === 404) { S = null; show(); }
+}
+
+async function refreshGroup(g) {
+	const e = epoch, was = S;
+	try {
+		const next = await fetchState(g);
+		// Gone quiet if the person moved on, or a change of their own landed in the meantime and is newer
+		if (e !== epoch || S !== was) return;
+		const changed = JSON.stringify(next) !== JSON.stringify(S);
+		S = next;
+		if (changed && onGroup(g) && !dlg.open && !typing()) repaint(() => groupScreen(route()));
+	} catch (err) { lost(err, e); }
+}
+
+async function refreshHome() {
+	const e = epoch, was = homeStates;
+	try {
+		const next = await api('home');
+		if (e !== epoch || homeStates !== was || !next.person) return;
+		const changed = JSON.stringify(next.groups) !== JSON.stringify(ME.groups);
+		ME = next;
+		homeStates = next.groups.map(g => ({ group: g, status: g.status }));
+		homeAt = Date.now();
+		if (changed && !route()[0] && !dlg.open && !typing()) repaint(homeScreen);
+	} catch (err) { lost(err, e); }
+}
+
+/* Get the group's latest before something that depends on its numbers. True if the balances moved. */
+async function syncGroup() {
+	const before = JSON.stringify(S.balances);
+	S = await fetchState(gid());
+	const moved = before !== JSON.stringify(S.balances);
+	if (moved && onGroup(gid())) repaint(() => groupScreen(route()));
+	return moved;
+}
+
 /* Who this phone is, from the server. A refused token means the phone has to enter the code again. */
 async function loadMe(forHome) {
 	ME = null;
@@ -344,13 +412,13 @@ async function loadMe(forHome) {
 	try {
 		// The home page needs each group's status too, and gets it with who this is in one call
 		ME = await api(forHome ? 'home' : 'me');
-		if (forHome && ME.person) homeStates = ME.groups.map(g => ({ group: g, status: g.status }));
-		homeLoaded = !!(forHome && ME.person);
-	} catch (err) { if (err.status !== 401) throw err; setToken(''); }
+		if (forHome && ME.person) { homeStates = ME.groups.map(g => ({ group: g, status: g.status })); homeLoaded = true; homeAt = Date.now(); }
+	} catch (err) { if (err.status !== 401) throw err; setToken(''); forgetAll(); }
 }
 
 async function show() {
-	const p = location.hash.slice(1).split('/');
+	const p = route();
+	let later;
 	try {
 		let html = '', after;
 		const isHome = !['new', 'j', 'join', 'g'].includes(p[0]);
@@ -358,10 +426,12 @@ async function show() {
 		if (!ME) { $('#app').innerHTML = codeScreen(); return; }
 		if (!ME.person) { $('#app').innerHTML = whoScreen(); return; }
 		if (p[0] === 'new') html = createScreen();
-		else if (p[0] === 'j') { await api('groups/join', { group: p[1] }); return location.replace(`#g/${p[1]}`); }
+		else if (p[0] === 'j') { await api('groups/join', { group: p[1] }); forgetHome(); return location.replace(`#g/${p[1]}`); }
 		else if (p[0] === 'join') html = joinScreen();
 		else if (p[0] === 'g') {
-			if (!S || S.group.id !== p[1] || p[2] !== 'add') S = await api(`g/${p[1]}/state`);
+			// A group already in memory opens at once. Past a few seconds old, it is checked in the background.
+			if (S?.group.id !== p[1]) S = await fetchState(p[1]);
+			else if (p[2] !== 'add' && age(S) > STALE) later = () => refreshGroup(p[1]);
 			if (p[2] === 'add') {
 				const n = Number(p[3]) || 1;
 				if (S.status === 'archived') return go(`g/${p[1]}`);
@@ -371,28 +441,34 @@ async function show() {
 				after = n === 1 ? () => { paint1(); if (converting() && f.rate === undefined) getRate(); } : n === 2 ? () => { if (!f.id && !f.title) document.querySelector('.what')?.focus(); } : null;
 			} else {
 				f = null;
-				if (p[2] === 'info') html = infoScreen();
-				else {
-					const tab = p[2] === 'timeline' ? 'timeline' : 'balances';
-					html = `<main class="screen grp">${groupHead(tab)}${tab === 'timeline' ? timelineTab() : balancesTab()}</main>${bar(tab)}`;
-				}
+				html = groupScreen(p);
 			}
 		} else {
 			if (!homeLoaded) await loadMe(true);
+			else if (Date.now() - homeAt > STALE) later = refreshHome;
 			if (!ME) return show();
+			await configDone;
 			html = homeScreen();
-			homeLoaded = false;
 		}
 		$('#app').innerHTML = html;
 		after?.();
 		scrollTo(0, 0);
+		later?.();
 	} catch (err) {
-		if (err.status === 401) { ME = null; return show(); }
+		if (err.status === 401) { forgetAll(); return show(); }
 		if (err.status === 403 && p[0] === 'g') return go(`j/${p[1]}`);
 		if (p[0] === 'j') { toast(err.message); return go(''); }
 		toast(err.message);
 	}
 }
+
+/* Coming back to the app after a while: check what's on screen */
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState !== 'visible' || !ME?.person) return;
+	const p = route();
+	if (p[0] === 'g' && p[2] !== 'add' && S?.group.id === p[1] && age(S) > STALE) refreshGroup(p[1]);
+	else if (!p[0] && homeLoaded && Date.now() - homeAt > STALE) refreshHome();
+});
 
 /* ---------- actions ---------- */
 const ACTIONS = {
@@ -497,10 +573,14 @@ const ACTIONS = {
 		ds.forEach(d => { d.open = open; });
 		syncAllDays();
 	},
-	paid: async i => { const p = S.payments[i]; S = await api(`g/${gid()}/payments/settle`, p); show(); },
+	paid: async i => {
+		const p = S.payments[i];
+		try { S = await api(`g/${gid()}/payments/settle`, p); } catch (err) { refreshGroup(gid()); throw err; }
+		show();
+	},
 	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
 	undoconv: async id => { S = await api(`g/${gid()}/conversions/undo`, { id }); show(); },
-	convert: () => { cv = { to: home(), rates: {} }; cvPaint(); cvLoad(); },
+	convert: async () => { await syncGroup(); cv = { to: home(), rates: {} }; cvPaint(); cvLoad(); },
 	editrate: c => { cv.rates[c].edit = true; cvPaint(); document.querySelector(`[data-c="${c}"]`)?.focus(); },
 	demo: () => loadDemo(),
 	'demo-reset': () => loadDemo(),
@@ -514,9 +594,9 @@ const ACTIONS = {
 	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
 	currencies: () => sheet(`<form data-form="currencies" class="stack"><h3>Currencies</h3><div class="chips">${CURRENCIES.filter(c => c !== S.group.currency).map(c => `<label class="chip"><input type="checkbox" name="cur" value="${c}"${S.group.currencies.includes(c) ? ' checked' : ''}><span>${c}</span></label>`).join('')}</div><button class="primary wide" type="submit">Save</button></form>`),
-	leave: async () => { await api(`g/${gid()}/members/leave`, {}); payerFilter = { group: '', id: '' }; S = null; go(''); },
-	pick: async id => { ME = await api('app/name', { id }); S = null; show(); },
-	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); ME = null; S = null; sheet(); go(''); show(); },
+	leave: async () => { await api(`g/${gid()}/members/leave`, {}); payerFilter = { group: '', id: '' }; S = null; forgetHome(); go(''); },
+	pick: async id => { const r = await api('app/name', { id }); forgetAll(); ME = r; show(); },
+	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); forgetAll(); sheet(); go(''); show(); },
 };
 
 const padPaint = () => { $('#padv').textContent = symText(pad.cur, pad.entry); $('#pgo').disabled = !(settleOf(pad.entry) > 0); };
@@ -524,9 +604,9 @@ const padPaint = () => { $('#padv').textContent = symText(pad.cur, pad.entry); $
 async function loadDemo() {
 	await api('demo/start', {});
 	S = null;
+	forgetHome();
 	sheet();
 	go('');
-	show();
 }
 /* The icon is one emoji, from the phone's emoji keyboard or typed. The newest one replaces the old. */
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|^[0-9#*]\uFE0F?\u20E3/u;
@@ -547,16 +627,18 @@ const FORMS = {
 	create: async b => {
 		const t = await api('groups/create', { name: b.name, emoji: b.emoji, currency: b.currency, currencies: [b.currency, ...[].concat(b.others ?? [])] });
 		S = null;
+		forgetHome();
 		go(`g/${t.id}`);
 	},
-	code: async b => { setToken((await api('app/code', { code: b.code })).token); await loadMe(); show(); },
-	newname: async b => { ME = await api('app/name', { name: b.name }); S = null; show(); },
-	join: async b => { const t = await api('groups/join', { code: b.code }); S = null; go(`g/${t.id}`); },
+	code: async b => { const t = (await api('app/code', { code: b.code })).token; forgetAll(); setToken(t); await loadMe(); show(); },
+	newname: async b => { const r = await api('app/name', { name: b.name }); forgetAll(); ME = r; show(); },
+	join: async b => { const t = await api('groups/join', { code: b.code }); S = null; forgetHome(); go(`g/${t.id}`); },
 
 	myname: async b => {
-		ME = await api('app/rename', { name: b.name });
+		const r = await api('app/rename', { name: b.name });
+		forgetAll();
+		ME = r;
 		sheet();
-		S = null;
 		show();
 	},
 
@@ -564,6 +646,8 @@ const FORMS = {
 	rename: async (b, form) => { S = await api(`g/${gid()}/members/rename`, { id: form.dataset.id, name: b.name }); sheet(); show(); },
 	convertall: async () => {
 		if (!cvReady()) throw new Error('Enter every rate');
+		// The balances may have moved since the rates were shown
+		if (await syncGroup()) { cv = null; sheet(); throw new Error('Balances changed. Try again.'); }
 		const rates = Object.fromEntries(cvSources().map(c => [c, cv.rates[c].value]));
 		S = await api(`g/${gid()}/conversions/save`, { currency: cv.to, rates });
 		cv = null; sheet(); show();
@@ -636,9 +720,6 @@ document.addEventListener('beforeinput', e => {
 	if (isText(e.target) && (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph')) { e.preventDefault(); enter(e.target); }
 });
 addEventListener('hashchange', show);
-try {
-	const c = await api('config');
-	$('#test').hidden = !c.test;
-	DEMO = !!c.demo;
-} catch {}
+// The test banner and sample data switch come with the screen, not before it
+const configDone = api('config').then(c => { $('#test').hidden = !c.test; DEMO = !!c.demo; }).catch(() => {});
 show();

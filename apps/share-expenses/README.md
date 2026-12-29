@@ -76,6 +76,34 @@ The app runs on Cloudflare's free plan, with one database for real data and one 
 
 The page shows "Test version" at the top on a test link. The database tables are created and updated on the first request, so there are no migrations to run by hand.
 
+### Speed
+
+The phone keeps the last group and home list in memory, so switching between Balances, Timeline and group details opens at once. Anything older than 3 seconds is checked in the background, and the screen redraws only if something changed. Signing out or changing who you are clears it.
+
+**Convert all** reads the group fresh before it shows its rates, and again before it converts. If the balances moved, it closes the sheet and asks you to try again. The server checks **Paid** against the current payments.
+
+A group takes 2 trips to the database, and so does the home page, however many groups there are. Saving an expense takes 5. A starting server checks the tables in 1 trip.
+
+`wrangler.jsonc` sets Smart Placement, which moves the server close to the database once Cloudflare has seen enough traffic. If you know where the database is, `"placement": { "region": "aws:<region>" }` pins the server there instead. The database's location is set when it is created.
+
+### Changing the database
+
+Tables change through the entries in `src/schema.js`, which run once per database on its first request. Before a new entry reaches the real database:
+
+1. Back up the database. This needs your Cloudflare login (`npx wrangler login`).
+
+   ```bash
+   npx wrangler d1 export share-expenses --remote --output share-expenses-backup.sql
+   npx wrangler d1 time-travel info share-expenses
+   ```
+
+   The second command shows a restore point. Time Travel keeps 7 days on the free plan, and 30 on the paid plan.
+2. Try the change on a copy. Import the backup into a throwaway database and point a test at it, or run `npm test`, which builds a database from the older tables, fills it with sample data, applies the change and checks that every row is still there.
+3. Compare before and after. Row counts for each table, and the balances of a few groups, should match.
+4. Deploy. If something is wrong, restore from the Time Travel restore point.
+
+Keep the backup file out of the repository. It holds real names and costs.
+
 ### Sample data
 
 A test link can load sample groups, so someone can click around without making their own. On a phone with no groups, the home page has **Try with sample groups**. Settings has **Start again**, which replaces your sample groups with a fresh copy.
