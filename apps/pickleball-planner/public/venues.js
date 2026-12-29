@@ -18,7 +18,7 @@ export const locationCard = (v, booked = '', note = '') => `<div class="location
 
 export function venuesScreen() {
 	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}<br>
-		<span class="soft">${money(v.rate)} per court hour${v.notice === null ? '' : `, ${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`}</span></span>
+		<span class="soft">${money(v.rate)} per court hour${v.notice === null ? '' : `<br>${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`}</span></span>
 		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</li>`).join('');
 	return `<div class="card"><h2>Saved venues</h2>${btn('venue', 'Add a venue', 'go')}${list ? `<ul class="tall">${list}</ul>` : '<p class="soft">No venues yet</p>'}</div>`;
 }
