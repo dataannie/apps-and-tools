@@ -64,3 +64,18 @@ test('everything from before there were several groups moves into the first one'
 	}
 	assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM play_groups').first()).n, 1);
 });
+
+test('open votes give their venue to each of their times', async () => {
+	const db = fakeD1(), before = MIGRATIONS.findIndex(m => m.some(sql => sql.includes('ALTER TABLE time_options')));
+	await migrate(db, MIGRATIONS.slice(0, before));
+	for (const sql of [
+		"INSERT INTO venues (id, name, address, rate_cents, notice_hours) VALUES ('v1', 'Hall', 'Street', 2500, 24)",
+		"INSERT INTO members (id, name) VALUES ('m1', 'Sam')",
+		"INSERT INTO sessions (id, status, venue_id) VALUES ('s1', 'vote', 'v1'), ('s2', 'vote', NULL)",
+		"INSERT INTO time_options (id, session_id, starts_at) VALUES ('t1', 's1', '2027-01-09T09:00'), ('t2', 's1', '2027-01-10T09:00'), ('t3', 's2', '2027-01-09T09:00')",
+		"INSERT INTO votes (option_id, member_id, answer) VALUES ('t1', 'm1', 'yes')",
+	]) await db.prepare(sql).run();
+	await migrate(db);
+	assert.deepEqual((await db.prepare('SELECT venue_id FROM time_options ORDER BY id').all()).results.map(t => t.venue_id), ['v1', 'v1', null]);
+	assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM votes').first()).n, 1);
+});

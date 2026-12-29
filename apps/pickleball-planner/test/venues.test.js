@@ -56,5 +56,5 @@ test('the cancellation notice can be left blank', async () => {
 	await jo.post('venues/save', { ...HALL, id, notice: 5 });
 	assert.equal((await jo.post('sessions/save', { ...plan, id: saved })).sessions[0].notice, null);
 	const { votes } = await jo.post('votes/save', { venue: id, times: [at(3), at(4)] });
-	assert.equal(votes[0].venue.notice, 5);
+	assert.equal(votes[0].times[0].venue.notice, 5);
 });

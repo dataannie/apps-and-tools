@@ -9,7 +9,9 @@ export const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 
 const mapTo = (v, look, inside) => `<a class="${look}" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${v.name}, ${v.address}`)}" target="_blank" rel="noopener">${inside}</a>`;
 const mapLink = v => mapTo(v, 'map', esc(v.address));
-/* Where a session or vote is, at the top of its page. Tapping the venue opens the map. booked is a session's courts, and
+/* The venue of one time in a vote. Tapping it opens the map. */
+export const venueLink = v => mapTo(v, 'map play-at', `${icon('pin')}<u>${esc(v.name)}</u>`);
+/* Where a session is, at the top of its page. Tapping the venue opens the map. booked is a session's courts, and
    note is a line under them. */
 export const locationCard = (v, booked = '', note = '') => `<div class="location">${mapTo(v, 'at', `<span class="pin">${icon('pin')}</span><span><b>${esc(v.name)}</b> <u>${esc(v.address)}</u></span>`)}
 	${booked && `<div class="booked"><span class="pin">${icon('court')}</span><p><b>${booked}</b>${note && `<br>${note}`}</p></div>`}</div>`;

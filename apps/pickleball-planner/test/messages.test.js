@@ -8,7 +8,7 @@ const s = more => ({
 	start: '2099-01-03T09:00', hours: 2, courts: 1, rate: 25, perPlayer: false, limit: 4, by: '2099-01-01', cancelled: false, finalised: false, reason: '',
 	venue: { name: 'Example Hall', address: '1 Sample St' }, players: [person('Sam')], pending: [], late: [], paid: [], ...more,
 });
-const vote = more => ({ venue: { name: 'Example Hall' }, times: [{ start: '2099-01-07T18:00' }, { start: '2099-01-08T18:30' }], ...more });
+const vote = more => ({ times: [{ start: '2099-01-07T18:00', venue: { name: 'Example Hall' } }, { start: '2099-01-08T18:30', venue: { name: 'Riverside' } }], ...more });
 
 test('session messages', () => {
 	assert.equal(message('on', s(), LINK), `Pickleball is on: Sat 3 Jan, 9:00am-11:00am\nExample Hall, 1 Sample St\n1 player in. 3 spots left.\nRSVP by Thu 1 Jan:\n${LINK}`);
@@ -31,7 +31,7 @@ test('cancellations give the reason and any cost, without a link', () => {
 	assert.equal(message('off', s({ cancelled: true, reason: 'Weather' }), LINK), 'Pickleball is cancelled: Sat 3 Jan, 9:00am-11:00am\nExample Hall\nReason: Weather\nPlease remove it from your calendar.');
 	assert.match(message('off', s({ cancelled: true, finalised: true }), LINK), /The court cost still applies: \$50\.00 each\./);
 	assert.match(message('off', s({ cancelled: true, finalised: true, rate: 10, perPlayer: true }), LINK), /The cost still applies: \$10\.00 each\./);
-	assert.equal(message('unvote', vote({ reason: '' }), LINK), 'Pickleball vote cancelled at Example Hall: Wed 7 Jan, Thu 8 Jan');
+	assert.equal(message('unvote', vote({ reason: '' }), LINK), 'Pickleball vote cancelled: Wed 7 Jan, Thu 8 Jan');
 });
 
 test('without a limit, messages leave out the spots', () => {
@@ -40,9 +40,9 @@ test('without a limit, messages leave out the spots', () => {
 	assert.deepEqual(choices(s({ limit: null })), ['on', 'cost']);
 });
 
-test('vote messages list the times', () => {
-	assert.equal(message('vote', vote(), LINK), `Pickleball at Example Hall: which times suit?\n- Wed 7 Jan, 6:00pm\n- Thu 8 Jan, 6:30pm\nPlease vote here:\n${LINK}`);
-	assert.match(message('revote', vote({ venue: null }), LINK), /^Pickleball vote updated:\n/);
+test('vote messages list the times and venues', () => {
+	assert.equal(message('vote', vote(), LINK), `Pickleball: which times suit?\n- Wed 7 Jan, 6:00pm at Example Hall\n- Thu 8 Jan, 6:30pm at Riverside\nPlease vote here:\n${LINK}`);
+	assert.match(message('revote', vote({ times: [{ start: '2099-01-07T18:00', venue: null }] }), LINK), /^Pickleball vote updated:\n- Wed 7 Jan, 6:00pm\nPlease/);
 });
 
 test('the messages offered suit the session', () => {
