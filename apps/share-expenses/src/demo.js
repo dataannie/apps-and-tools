@@ -1,7 +1,7 @@
 import { Oops } from './http.js';
-import { cleanName } from './groups.js';
 import { newCode } from './groups.js';
-import { signIn } from './auth.js';
+import { needPerson } from './auth.js';
+import { findOrAddPerson } from './people.js';
 import { balances, payments } from '../public/balances.js';
 import { splitEven } from '../public/even.js';
 import { digits } from '../public/money.js';
@@ -11,7 +11,7 @@ import { digits } from '../public/money.js';
 
 const DAY = 86400000;
 const KEEP_DAYS = 7;
-const OTHERS = ['Anthony', 'Janet', 'John'];
+const OTHERS = ['Anthony', 'Janet', 'John', 'Sam'];
 
 /* Roles: A is the visitor, B, C and D are the others. amount is in the smallest unit of its currency.
    home is what a converted expense counts as in the group's main currency (AUD). split is who shares it, as roles, or exact shares. */
@@ -56,19 +56,8 @@ const dateOf = ago => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10
 /* Midday on that day, so the time added is always before now */
 const addedAt = ago => Date.now() - ago * DAY + 3600000 * (2 + (ago % 5));
 
-/* Whoever the visitor is called, unless that clashes with one of the sample people */
-function viewerName(me) {
-	let name;
-	try {
-		name = cleanName(me);
-	} catch {
-		return 'Annie';
-	}
-	return OTHERS.some(o => o.toLowerCase() === name.toLowerCase()) ? 'Annie' : name;
-}
-
-async function makeGroup(db, def, viewer) {
-	const names = { A: viewer, B: 'Anthony', C: 'Janet', D: 'John' };
+async function makeGroup(db, def, viewer, others) {
+	const names = { A: viewer.name, B: others[0], C: others[1], D: others[2] };
 	const id = crypto.randomUUID(), ids = {};
 	for (const r of def.people) ids[r] = crypto.randomUUID();
 	const main = 'AUD', currencies = JSON.stringify([main, ...def.currencies]);
@@ -81,8 +70,10 @@ async function makeGroup(db, def, viewer) {
 			if (tries > 5) throw err;
 		}
 	}
-	await db.batch([...def.people].map((r, i) => db.prepare('INSERT INTO members (id, group_id, name, organiser, done) VALUES (?, ?, ?, ?, ?)')
-		.bind(ids[r], id, names[r], i === 0 ? 1 : 0, def.done.includes(r) ? 1 : 0)));
+	const people = { A: viewer.id };
+	for (const r of def.people) people[r] ??= await findOrAddPerson(db, names[r]);
+	await db.batch([...def.people].map((r, i) => db.prepare('INSERT INTO members (id, group_id, name, organiser, done, person_id) VALUES (?, ?, ?, ?, ?, ?)')
+		.bind(ids[r], id, names[r], i === 0 ? 1 : 0, def.done.includes(r) ? 1 : 0, people[r])));
 
 	const rows = [], list = [];
 	for (const e of def.expenses) {
@@ -108,14 +99,14 @@ async function makeGroup(db, def, viewer) {
 		await db.batch(made.map((p, i) => db.prepare('INSERT INTO settled (id, group_id, from_member, to_member, currency, amount, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
 			.bind(crypto.randomUUID(), id, p.from, p.to, p.currency, p.amount, p.from, addedAt(Math.max(1, last - 1 - i)))));
 	}
-	return { id, name: def.name, emoji: def.emoji, token: await signIn(db, ids.A) };
+	return { id, name: def.name, emoji: def.emoji };
 }
 
-/* Make a fresh copy of the sample groups for one visitor, and remove copies that have been around for a week */
-export async function startDemo(db, env, { me }) {
+/* Make a fresh copy of the sample groups for one visitor, replacing their last copy, and remove copies that have been around for a week */
+export async function startDemo(db, env, who) {
 	if (env.APP_ENV !== 'test') throw new Oops(404, 'Not found');
-	await db.prepare('DELETE FROM groups WHERE demo_at IS NOT NULL AND demo_at < ?').bind(Date.now() - KEEP_DAYS * DAY).run();
-	const viewer = viewerName(me), groups = [];
-	for (const def of GROUPS) groups.push(await makeGroup(db, def, viewer));
-	return { me: viewer, groups };
+	const viewer = needPerson(who), others = OTHERS.filter(o => o.toLowerCase() !== viewer.name.toLowerCase()), groups = [];
+	await db.prepare('DELETE FROM groups WHERE demo_at IS NOT NULL AND (demo_at < ?1 OR id IN (SELECT group_id FROM members WHERE person_id = ?2))').bind(Date.now() - KEEP_DAYS * DAY, viewer.id).run();
+	for (const def of GROUPS) groups.push(await makeGroup(db, def, viewer, others));
+	return { groups };
 }

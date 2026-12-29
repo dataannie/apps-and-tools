@@ -87,6 +87,7 @@ test('an archived group cannot be joined', async () => {
 	const { env, jo, id, code } = await pair();
 	await jo.do(id, 'status/archive', { archived: true });
 	const late = (await import('./phone.js')).phone(env, '9.9.9.9');
-	const r = await late.join({ code, name: 'Kat' });
+	await late.signIn('Kat');
+	const r = await late.join({ code });
 	assert.equal(r.status, 409);
 });

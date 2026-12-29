@@ -36,25 +36,51 @@ export async function wrongCode(db, client, now = Date.now()) {
 
 export const rightCode = (db, client) => db.prepare('DELETE FROM code_tries WHERE client = ?').bind(client).run();
 
-/* Start a sign-in for a member. Returns what the phone keeps. */
-export async function signIn(db, memberId) {
+const clean = code => (typeof code === 'string' ? code.trim().toLowerCase() : '');
+
+/* Check a code and start a sign-in. The app code and the admin code both open the app. Returns what the phone keeps. */
+export async function enterCode(db, env, request, { code }) {
+	const app = clean(env.APP_CODE), admin = clean(env.ADMIN_CODE);
+	if (app.length < 4 || admin.length < 4 || app === admin) throw new Oops(503, "The codes aren't set up yet");
+	const client = await clientOf(request);
+	await checkWait(db, client);
+	const given = clean(code), role = given === admin ? 'admin' : given === app ? 'app' : '';
+	if (!role) await wrongCode(db, client);
+	await rightCode(db, client);
 	const raw = crypto.randomUUID() + crypto.randomUUID();
-	await db.prepare('INSERT INTO sign_ins (token, member_id) VALUES (?, ?)').bind(await hash(raw), memberId).run();
+	await db.prepare('INSERT INTO app_sign_ins (token, admin) VALUES (?, ?)').bind(await hash(raw), role === 'admin' ? 1 : 0).run();
 	return raw;
 }
 
-/* The member asking in a group, or a refusal */
-export async function signedIn(db, request, groupId) {
+/* Who is asking: { token, admin, person }. The person is empty until a name is picked. */
+export async function session(db, request) {
 	const raw = (request.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
-	if (!raw) throw new Oops(401, 'Join the group first');
-	const me = await db.prepare(
-		`SELECT m.id, m.name, m.organiser FROM sign_ins s JOIN members m ON m.id = s.member_id
-		WHERE s.token = ? AND m.group_id = ? AND m.removed = 0`,
-	).bind(await hash(raw), groupId).first();
-	if (!me) throw new Oops(401, 'Join the group first');
-	return { id: me.id, name: me.name, organiser: !!me.organiser };
+	const row = raw && await db.prepare(
+		'SELECT s.token, s.admin, p.id, p.name FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id WHERE s.token = ?',
+	).bind(await hash(raw)).first();
+	if (!row) throw new Oops(401, 'Enter the app code');
+	return { token: row.token, admin: !!row.admin, person: row.id ? { id: row.id, name: row.name } : null };
+}
+
+export const needPerson = who => {
+	if (!who.person) throw new Oops(401, 'Pick your name first');
+	return who.person;
+};
+
+/* The member asking in a group. An admin can do anything an organiser can, in any group. */
+export async function signedIn(db, request, groupId) {
+	const who = await session(db, request), person = needPerson(who);
+	const me = await db.prepare('SELECT id, name, organiser FROM members WHERE group_id = ? AND person_id = ? AND removed = 0').bind(groupId, person.id).first();
+	if (me) return { id: me.id, name: me.name, organiser: !!me.organiser || who.admin, admin: who.admin };
+	if (who.admin) return { id: null, name: person.name, organiser: true, admin: true };
+	throw new Oops(403, "You're not in this group");
 }
 
 export const needOrganiser = who => {
 	if (!who.organiser) throw new Oops(403, 'Only organisers can do that');
+};
+
+/* Adding expenses, marking payments and being done need a place in the group's list of people */
+export const needMember = who => {
+	if (!who.id) throw new Oops(409, 'Add yourself to this group first');
 };

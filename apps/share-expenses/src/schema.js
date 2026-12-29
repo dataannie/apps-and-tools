@@ -84,6 +84,26 @@ export const MIGRATIONS = [
 		// When a sample group was made, so old ones can be removed. Real groups leave it empty.
 		`ALTER TABLE groups ADD COLUMN demo_at INTEGER`,
 	],
+	[
+		// People are known by name across every group. A phone signs in once with the app code, and picks or adds a person.
+		// Members of older groups are linked to a person with the same name. The old per-group sign-ins are gone.
+		`CREATE TABLE people (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL
+		)`,
+		`CREATE UNIQUE INDEX people_name ON people (name COLLATE NOCASE)`,
+		`ALTER TABLE members ADD COLUMN person_id TEXT REFERENCES people (id)`,
+		`CREATE INDEX members_person ON members (person_id)`,
+		`INSERT INTO people (id, name) SELECT lower(hex(randomblob(16))), name FROM members WHERE removed = 0 GROUP BY name COLLATE NOCASE`,
+		`UPDATE members SET person_id = (SELECT id FROM people WHERE name = members.name COLLATE NOCASE)`,
+		// token is a hash of what the phone keeps. person_id stays empty until a name is picked.
+		`CREATE TABLE app_sign_ins (
+			token TEXT PRIMARY KEY,
+			person_id TEXT REFERENCES people (id) ON DELETE CASCADE,
+			admin INTEGER NOT NULL DEFAULT 0
+		)`,
+		`DROP TABLE sign_ins`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

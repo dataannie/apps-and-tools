@@ -1,14 +1,15 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
-import { signedIn } from './auth.js';
-import { createGroup, groupState, join, lookup, saveCurrencies } from './groups.js';
+import { enterCode, needMember, session, signedIn } from './auth.js';
+import { createGroup, groupState, join, saveCurrencies } from './groups.js';
+import { me, pickName, renamePerson, signOut } from './people.js';
 import { deleteExpense, saveExpense } from './expenses.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
 import { startDemo } from './demo.js';
 import { mustBeOpen, setArchived, setDone } from './status.js';
-import { addMember, removeMember, renameMember, setOrganiser } from './members.js';
+import { addMember, leaveGroup, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
 const ready = new WeakMap();
@@ -25,11 +26,19 @@ function prepare(db) {
 /* Routes that need no sign-in */
 const OPEN = {
 	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live', demo: env.APP_ENV === 'test' }),
+	'POST /api/app/code': async ({ db, env, request }) => json({ token: await enterCode(db, env, request, await readBody(request)) }),
+};
+
+/* Routes for someone who has entered the app code, outside any one group */
+const APP = {
+	'GET /api/me': async ({ db, who }) => json(await me(db, who)),
+	'POST /api/app/name': async ({ db, who, request }) => json(await pickName(db, who, await readBody(request))),
+	'POST /api/app/rename': async ({ db, who, request }) => json(await renamePerson(db, who, await readBody(request))),
+	'POST /api/app/signout': async ({ db, who }) => json(await signOut(db, who)),
+	'POST /api/groups/create': async ({ db, who, request }) => json(await createGroup(db, who, await readBody(request))),
+	'POST /api/groups/join': async ({ db, who, request }) => json(await join(db, who, request, await readBody(request))),
 	// Sample data. It only runs when the app says it is a test version, so the live app can't load it.
-	'POST /api/demo/start': async ({ db, env, request }) => json(await startDemo(db, env, await readBody(request))),
-	'POST /api/groups/create': async ({ db, request }) => json(await createGroup(db, await readBody(request))),
-	'POST /api/groups/lookup': async ({ db, request }) => json(await lookup(db, request, await readBody(request))),
-	'POST /api/groups/join': async ({ db, request }) => json(await join(db, request, await readBody(request))),
+	'POST /api/demo/start': async ({ db, env, who }) => json(await startDemo(db, env, who)),
 };
 
 /* A change any member can make, then the group as it now stands */
@@ -38,6 +47,8 @@ const change = run => async ctx => {
 	// The change can affect the person making it, such as a new name
 	return json(await groupState(ctx.db, ctx.groupId, await signedIn(ctx.db, ctx.request, ctx.groupId)));
 };
+/* For changes that need the person to be listed in the group, which an admin who hasn't joined isn't */
+const member = run => ctx => (needMember(ctx.who), run(ctx));
 const body = run => ctx => ctx.read().then(b => run(ctx.db, ctx.groupId, ctx.who, b));
 
 /* Routes inside a group, at /api/g/<group id>/<name> */
@@ -51,12 +62,13 @@ const INSIDE = {
 	'POST members/rename': change(body(renameMember)),
 	'POST members/organiser': change(body(setOrganiser)),
 	'POST members/remove': change(body(removeMember)),
-	'POST status/done': change(body(setDone)),
+	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), json({})),
+	'POST status/done': change(member(body(setDone))),
 	'POST status/archive': change(body(setArchived)),
 	'POST currencies/save': change(body(saveCurrencies)),
-	'POST expenses/save': change(body(saveExpense)),
+	'POST expenses/save': change(member(body(saveExpense))),
 	'POST expenses/delete': change(body(deleteExpense)),
-	'POST payments/settle': change(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) })),
+	'POST payments/settle': change(member(async ctx => markSettled(ctx.db, ctx.groupId, ctx.who, await ctx.read(), { expenses: await listExpenses(ctx.db, ctx.groupId), settled: await listSettled(ctx.db, ctx.groupId) }))),
 	'POST payments/undo': change(body(undoSettled)),
 };
 
@@ -72,12 +84,13 @@ export default {
 		try {
 			// Only this app's own pages can make changes
 			if (request.method !== 'GET' && request.headers.get('Origin') !== origin) throw new Oops(403, 'Not allowed');
-			const open = has(OPEN, `${request.method} ${pathname}`);
+			const open = has(OPEN, `${request.method} ${pathname}`), app = has(APP, `${request.method} ${pathname}`);
 			const inside = pathname.match(/^\/api\/g\/([\w-]+)\/(.+)$/);
-			const route = open || (inside && has(INSIDE, `${request.method} ${inside[2]}`));
+			const route = open || app || (inside && has(INSIDE, `${request.method} ${inside[2]}`));
 			if (!route) throw new Oops(404, 'Not found');
 			await prepare(env.DB);
 			if (open) return await open({ db: env.DB, env, request });
+			if (app) return await app({ db: env.DB, env, request, who: await session(env.DB, request) });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
 			ctx.who = await signedIn(env.DB, request, ctx.groupId);
 			if (request.method === 'POST' && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);

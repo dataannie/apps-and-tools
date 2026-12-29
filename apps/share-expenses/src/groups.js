@@ -3,7 +3,7 @@ import { CURRENCIES } from '../public/money.js';
 import { listExpenses } from './expenses.js';
 import { listSettled, owing } from './settle.js';
 import { isArchived, statusOf } from './status.js';
-import { checkWait, clientOf, needOrganiser, rightCode, signIn, wrongCode } from './auth.js';
+import { checkWait, clientOf, needOrganiser, needPerson, rightCode, wrongCode } from './auth.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -42,24 +42,24 @@ export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)
 export const cleanCode = code => (typeof code === 'string' ? code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 
 /* Make a group. The person making it is its first organiser. */
-export async function createGroup(db, { name, currency, currencies, emoji, me }) {
-	const groupName = cleanName(name, 'group name'), mine = cleanName(me, 'name');
+export async function createGroup(db, who, { name, currency, currencies, emoji }) {
+	const person = needPerson(who), groupName = cleanName(name, 'group name');
 	if (!CURRENCIES.includes(currency)) throw new Oops(400, 'Pick a currency');
 	const icon = cleanEmoji(emoji), all = JSON.stringify(cleanCurrencies(currency, currencies));
-	const id = crypto.randomUUID(), memberId = crypto.randomUUID();
+	const id = crypto.randomUUID();
 	for (let tries = 0; ; tries++) {
 		const code = newCode();
 		try {
 			await db.batch([
 				db.prepare('INSERT INTO groups (id, name, code, currency, emoji, currencies) VALUES (?, ?, ?, ?, ?, ?)').bind(id, groupName, code, currency, icon, all),
-				db.prepare('INSERT INTO members (id, group_id, name, organiser) VALUES (?, ?, ?, 1)').bind(memberId, id, mine),
+				db.prepare('INSERT INTO members (id, group_id, name, organiser, person_id) VALUES (?, ?, ?, 1, ?)').bind(crypto.randomUUID(), id, person.name, person.id),
 			]);
 			break;
 		} catch (err) {
 			if (tries > 5) throw err;
 		}
 	}
-	return { id, token: await signIn(db, memberId) };
+	return { id };
 }
 
 /* The group a code opens. Wrong codes slow the person down. */
@@ -80,28 +80,21 @@ async function byId(db, id) {
 }
 const find = (db, request, { code, group }) => (group !== undefined ? byId(db, group) : byCode(db, request, code));
 
-const listed = (db, id) => db.prepare('SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(id).all().then(r => r.results);
-
-/* What to show someone who has a code or link, before they pick a name */
-export async function lookup(db, request, ref) {
-	const group = await find(db, request, ref);
-	return { group, members: await listed(db, group.id) };
-}
-
-/* Join with a code or a link by picking a name from the list, or by adding a new one */
-export async function join(db, request, { code, group: link, id, name }) {
-	const group = await find(db, request, { code, group: link });
+/* Join with a group's code or link. Someone already listed under your name, here or added by an organiser, becomes you. */
+export async function join(db, who, request, { code, group: link }) {
+	const person = needPerson(who), group = await find(db, request, { code, group: link });
 	if (await isArchived(db, group.id)) throw new Oops(409, 'This group is archived');
-	let memberId = id;
-	if (id) {
-		const found = await db.prepare('SELECT id FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), group.id).first();
-		if (!found) throw new Oops(404, 'That name is no longer listed');
-	} else {
-		memberId = crypto.randomUUID();
-		const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, group_id, name) VALUES (?, ?, ?)').bind(memberId, group.id, cleanName(name)).run();
-		if (!meta.changes) throw new Oops(409, 'That name is already listed');
+	const here = await db.prepare('SELECT id FROM members WHERE group_id = ? AND person_id = ? AND removed = 0').bind(group.id, person.id).first();
+	if (!here) {
+		const { meta } = await db.prepare(
+			`UPDATE members SET person_id = ?1 WHERE group_id = ?2 AND name = ?3 COLLATE NOCASE AND removed = 0 AND person_id IS NULL`,
+		).bind(person.id, group.id, person.name).run();
+		if (!meta.changes) {
+			const added = await db.prepare('INSERT OR IGNORE INTO members (id, group_id, name, person_id) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), group.id, person.name, person.id).run();
+			if (!added.meta.changes) throw new Oops(409, 'That name is already listed in this group');
+		}
 	}
-	return { id: group.id, token: await signIn(db, memberId) };
+	return { id: group.id };
 }
 
 /* Everything the group page shows, for a member */

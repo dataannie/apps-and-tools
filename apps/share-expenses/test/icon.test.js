@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { group, phone, setup } from './phone.js';
+import { group, joined, phone, setup } from './phone.js';
 
 const make = (extra = {}) => ({ name: 'Trip', currency: 'AUD', me: 'Jo', ...extra });
 
@@ -50,8 +50,7 @@ test('an organiser changes the currencies, but not one that an expense uses', as
 
 test('only an organiser changes the currencies', async () => {
 	const { env, jo, id, code } = await group();
-	const sam = phone(env, '3.3.3.3');
-	await sam.join({ code, name: 'Sam' });
+	const sam = await joined(env, code, 'Sam');
 	assert.equal((await sam.do(id, 'currencies/save', { currencies: ['USD'] })).status, 403);
 });
 

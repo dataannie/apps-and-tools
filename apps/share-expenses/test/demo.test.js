@@ -1,18 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { phone, setup } from './phone.js';
-import worker from '../src/worker.js';
 import { balances } from '../public/balances.js';
 
 const testEnv = () => ({ ...setup(), APP_ENV: 'test' });
 const DAY = 86400000;
 
-/* A phone that holds the sample groups' tokens */
+/* A signed-in phone that loads the sample groups */
 async function visitor(env, ip = '1.1.1.1', me = 'Annie') {
-	const r = await worker.fetch(new Request('https://example.com/api/demo/start', { method: 'POST', headers: { Origin: 'https://example.com', 'CF-Connecting-IP': ip }, body: JSON.stringify({ me }) }), env);
-	const data = await r.json(), tokens = Object.fromEntries((data.groups ?? []).map(g => [g.id, g.token]));
-	const state = async id => (await (await worker.fetch(new Request(`https://example.com/api/g/${id}/state`, { headers: { Authorization: `Bearer ${tokens[id]}`, Origin: 'https://example.com' } }), env)).json());
-	return { status: r.status, data, state };
+	const p = phone(env, ip);
+	await p.signIn(me);
+	const r = await p.post('demo/start');
+	return { status: r.status, data: r, state: async id => (await p.in(id, 'state')).body, phone: p };
 }
 
 test('sample data loads only in the test version', async () => {
@@ -24,7 +23,7 @@ test('sample data loads only in the test version', async () => {
 });
 
 test('the config says when sample data is available', async () => {
-	const get = async APP_ENV => (await (await worker.fetch(new Request('https://example.com/api/config'), { ...setup(), APP_ENV })).json());
+	const get = async APP_ENV => (await (await (await import('../src/worker.js')).default.fetch(new Request('https://example.com/api/config'), { ...setup(), APP_ENV })).json());
 	assert.deepEqual(await get('test'), { test: true, demo: true });
 	assert.deepEqual(await get('live'), { test: false, demo: false });
 });
@@ -70,13 +69,23 @@ test('every date and time is in the past', async () => {
 	}
 });
 
-test('each visitor gets their own copy, and the name follows the visitor', async () => {
+test('each visitor gets their own copy, under their own name', async () => {
 	const env = testEnv();
 	const a = await visitor(env, '1.1.1.1', 'Annie'), b = await visitor(env, '2.2.2.2', 'Kat');
 	assert.notEqual(a.data.groups[0].id, b.data.groups[0].id);
 	assert.equal((await b.state(b.data.groups[0].id)).me.name, 'Kat');
-	assert.equal((await visitor(env, '3.3.3.3', 'Janet')).data.me, 'Annie', 'a clash with a sample name falls back');
-	assert.equal((await visitor(env, '4.4.4.4', '')).data.me, 'Annie');
+	assert.equal((await a.phone.in(b.data.groups[0].id, 'state')).status, 403, 'not each other\'s');
+	const janet = await visitor(env, '3.3.3.3', 'Janet'), japan = await janet.state(janet.data.groups[0].id);
+	assert.deepEqual(japan.members.map(m => m.name).sort(), ['Anthony', 'Janet', 'John', 'Sam'], 'a clash with a sample name makes room for another');
+});
+
+test('starting again replaces the visitor\'s own copy and nobody else\'s', async () => {
+	const env = testEnv(), a = await visitor(env, '1.1.1.1', 'Annie'), b = await visitor(env, '2.2.2.2', 'Kat');
+	const again = await a.phone.post('demo/start');
+	assert.equal(again.groups.length, 5);
+	assert.equal((await a.phone.get('me')).groups.length, 5);
+	assert.equal((await b.phone.get('me')).groups.length, 5);
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM groups').first()).n, 10);
 });
 
 test('copies older than a week are removed when a new one is made', async () => {
@@ -84,7 +93,7 @@ test('copies older than a week are removed when a new one is made', async () => 
 	await env.DB.prepare('UPDATE groups SET demo_at = ?').bind(Date.now() - 8 * DAY).run();
 	const count = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM groups').first()).n;
 	assert.equal(await count(), 5);
-	await visitor(env, '2.2.2.2');
+	await visitor(env, '2.2.2.2', 'Kat');
 	assert.equal(await count(), 5, 'the old five went, five new ones came');
 	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM expenses').first()).n, 17, 'their expenses went too');
 	void old;
@@ -94,6 +103,6 @@ test('real groups are never removed', async () => {
 	const env = testEnv(), jo = phone(env), { id } = await jo.create();
 	await visitor(env);
 	await env.DB.prepare('UPDATE groups SET demo_at = ? WHERE demo_at IS NOT NULL').bind(Date.now() - 30 * DAY).run();
-	await visitor(env, '2.2.2.2');
+	await visitor(env, '2.2.2.2', 'Kat');
 	assert.equal((await jo.in(id, 'state')).group.name, 'Japan trip');
 });

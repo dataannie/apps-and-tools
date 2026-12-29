@@ -1,5 +1,6 @@
 import { Oops } from './http.js';
 import { cleanName } from './groups.js';
+import { findOrAddPerson } from './people.js';
 import { needOrganiser } from './auth.js';
 import { hasExpenses } from './expenses.js';
 
@@ -15,7 +16,8 @@ const othersLeft = async (db, groupId, id) =>
 
 export async function addMember(db, groupId, who, { name }) {
 	needOrganiser(who);
-	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, group_id, name) VALUES (?, ?, ?)').bind(crypto.randomUUID(), groupId, cleanName(name)).run();
+	const added = cleanName(name);
+	const { meta } = await db.prepare('INSERT OR IGNORE INTO members (id, group_id, name, person_id) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), groupId, added, await findOrAddPerson(db, added)).run();
 	if (!meta.changes) throw new Oops(409, 'That name is already listed');
 }
 
@@ -40,8 +42,13 @@ export async function removeMember(db, groupId, who, { id }) {
 	const m = await find(db, groupId, id);
 	if (m.organiser && !(await othersLeft(db, groupId, id))) throw new Oops(409, 'The group needs an organiser');
 	if (await hasExpenses(db, id)) throw new Oops(409, 'They have expenses, so they can stay in the group');
-	await db.batch([
-		db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id),
-		db.prepare('DELETE FROM sign_ins WHERE member_id = ?').bind(id),
-	]);
+	await db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id).run();
+}
+
+/* Take yourself out of a group, as long as it keeps an organiser and nothing refers to you */
+export async function leaveGroup(db, groupId, who) {
+	if (!who.id) throw new Oops(409, "You aren't listed in this group");
+	if ((await find(db, groupId, who.id)).organiser && !(await othersLeft(db, groupId, who.id))) throw new Oops(409, 'The group needs an organiser');
+	if (await hasExpenses(db, who.id)) throw new Oops(409, 'You have expenses here, so you stay in the group');
+	await db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(who.id).run();
 }

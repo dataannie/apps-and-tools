@@ -41,9 +41,10 @@ test('the group always keeps an organiser', async () => {
 	assert.deepEqual(names(await jo.do(id, 'members/organiser', { id: joId, organiser: false })), ['Jo', 'Sam*']);
 });
 
-test('a removed member is signed out', async () => {
+test('a removed member no longer has the group', async () => {
 	const { env, jo, id, code } = await group(), sam = await joined(env, code, 'Sam');
 	const samId = (await sam.in(id, 'state')).me.id;
 	await jo.do(id, 'members/remove', { id: samId });
-	assert.equal((await sam.in(id, 'state')).status, 401);
+	assert.equal((await sam.in(id, 'state')).status, 403);
+	assert.deepEqual((await sam.get('me')).groups, []);
 });
