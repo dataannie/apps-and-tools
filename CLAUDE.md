@@ -10,6 +10,10 @@ Rules for this repo only go below. Framework upgrades never change this file.
 
 This section replaces the framework's Code section. Apps are not Python by default. Each app lives in `apps/<app-name>/` and uses its own stack. Run an app's tests with that app's own test command, for example `npm test` in `apps/baking-calculator/`. Commit messages follow the framework's conventional commit format with the Task number, for example `feat: add reset icon (#42)`.
 
+Work that comes up after a story's first pull request has merged goes in a new
+User Story or Bug, grouped into one pull request where possible. Ask Annie before
+adding a story to a closed Feature.
+
 Guidance for Claude when working in this repository.
 
 ## What this repo is
@@ -68,6 +72,19 @@ configuration. The status and tags there must match the root README row.
 When you create or change any app screen, follow `docs/ui-guidelines.md` and
 run its "Before shipping" list. An app keeps its own colours, fonts and size
 values in its own folder.
+
+- Keep screens compact and uncluttered. Leave out cards, labels and icons the
+  screen works without.
+- Match how the app already does the same thing: position, size, colour and
+  wording. Make a change everywhere the same control appears, including full
+  screen and each type of user's view.
+- Use soft, colourblind-friendly colours that still stand out. When a new colour
+  is needed, show two or three options in the mockup.
+- Each field opens the right keyboard. The keyboard's Next or tick moves to the
+  next field, and the last one saves or continues.
+- Text size and styling stay the same between the steps of one flow.
+- Popups and sheets close when the background is tapped.
+- Collapsible sections show their default state in the mockup.
 
 ## Conventions
 
