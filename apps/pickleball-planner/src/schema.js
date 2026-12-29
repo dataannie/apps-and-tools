@@ -185,6 +185,13 @@ export const MIGRATIONS = [
 		...['INSERT', 'UPDATE OF host_id'].map((when, i) => refuse(`hosted_host_${i}`, `${when} ON hosted`,
 			'(SELECT group_id FROM members WHERE id = NEW.host_id) <> NEW.group_id', 'host is in another group')),
 	],
+	[
+		// Each time in a vote has its own venue, or none if it isn't decided. A vote's venue_id in sessions is no longer used.
+		'ALTER TABLE time_options ADD COLUMN venue_id TEXT REFERENCES venues (id)',
+		'UPDATE time_options SET venue_id = (SELECT venue_id FROM sessions WHERE id = time_options.session_id)',
+		...['INSERT', 'UPDATE OF venue_id'].map((when, i) => refuse(`time_options_venue_${i}`, `${when} ON time_options`,
+			'(SELECT group_id FROM venues WHERE id = NEW.venue_id) <> (SELECT group_id FROM sessions WHERE id = NEW.session_id)', 'venue is in another group')),
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

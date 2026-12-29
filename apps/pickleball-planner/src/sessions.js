@@ -44,10 +44,11 @@ export async function saveSession(db, who, body) {
 	const status = body.time ? 'vote' : 'on';
 	const old = body.id ? await db.prepare('SELECT * FROM sessions WHERE id = ? AND group_id = ? AND status = ?').bind(String(body.id), who.group, status).first() : null;
 	if (body.id && !old) throw new Oops(404, body.time ? 'That vote is no longer open' : 'That session is no longer listed');
-	if (body.time && !(await db.prepare('SELECT id FROM time_options WHERE id = ? AND session_id = ?').bind(String(body.time), old?.id ?? '').first())) throw new Oops(404, 'That time is no longer offered');
+	const time = body.time ? await db.prepare('SELECT venue_id FROM time_options WHERE id = ? AND session_id = ?').bind(String(body.time), old?.id ?? '').first() : null;
+	if (body.time && !time) throw new Oops(404, 'That time is no longer offered');
 	if (!isTime(start)) throw new Oops(400, 'Pick a date and time');
 	if (start !== old?.starts_at && start < oldest()) throw new Oops(400, 'That date is more than 6 months ago');
-	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND group_id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), who.group, old?.venue_id ?? '').first();
+	const venue = await db.prepare('SELECT id, notice_hours FROM venues WHERE id = ? AND group_id = ? AND (archived = 0 OR id = ?)').bind(String(body.venue), who.group, (time ?? old)?.venue_id ?? '').first();
 	if (!venue) throw new Oops(400, 'Choose a venue');
 	if (courts === null) throw new Oops(400, 'Courts must be 1 to 20');
 	if (hours === null || hours < 2) throw new Oops(400, 'Hours must be 2 to 12');

@@ -28,6 +28,8 @@ test('the database refuses rows that mix two groups', async () => {
 		["INSERT INTO votes (option_id, member_id, answer) VALUES ('t1', 'm2', 'yes')", /player is in another group/],
 		["UPDATE sessions SET venue_id = 'v2' WHERE id = 's1'", /venue is in another group/],
 		["INSERT INTO sessions (id, status, venue_id, group_id) VALUES ('x', 'vote', 'v2', 'first')", /venue is in another group/],
+		["INSERT INTO time_options (id, session_id, starts_at, venue_id) VALUES ('x', 'p1', '2027-01-09T09:00', 'v2')", /venue is in another group/],
+		["UPDATE time_options SET venue_id = 'v2' WHERE id = 't1'", /venue is in another group/],
 		[hosted("'s2'", 'm1', 'first'), /session is in another group/],
 		[hosted('NULL', 'm2', 'first'), /host is in another group/],
 	]) await assert.rejects(run(sql), why, sql);
