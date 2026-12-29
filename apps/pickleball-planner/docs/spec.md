@@ -13,7 +13,7 @@ The app can hold several groups. Each one has one or more organisers and its own
 - Several groups, each with its own player and organiser codes
 - Voting on proposed times
 - RSVPs, adding other players and a pending list
-- Saved venues with name, address, usual price and cancellation notice
+- Saved venues with name, address, usual price, cancellation notice, booking website or email, racquet hire and notes
 - Cost per person and paid ticks
 - Copy-to-group-chat messages and an add to calendar button
 - Host mode: drawing rounds, scores, a timer and a live view for players
@@ -209,7 +209,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers pick a player to view it as, or switch to Everyone |
 | Everyone's stats (organiser) | A session picker, totals, the games in one session, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
 | Groups (super admin) | Every group with its name, number of players and organisers, and both codes, hidden until tapped. Each one opens and closes by its heading, and starts closed unless it's new. The phone remembers which are open. The group in use is marked | Search by the start of any word in a name, add, rename or open a group, tap a code to show it or hold it to copy it, copy an organiser invite (app link and organiser code) |
-| Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
+| Venues (organiser) | Saved venues with address, price, cancellation notice and a booking link. Racquet hire and notes are only in the venue's form | Search by the start of any word in a name or address, open the map, book online or by email, add, edit or archive a venue |
 | Group (organiser) | The group's name, with the current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Tap either code to show or hide it, hold it to copy it, make a new one, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away makes a new organiser code |
 
 ### Visual style

@@ -92,6 +92,7 @@ main>.stack{gap:16px}
 /* The venue of one time in a vote. A long name wraps beside its icon. */
 .play-at{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 .play-at .icon{flex:none}
+.tall .play-at{vertical-align:top}
 .play-at u{overflow-wrap:anywhere}
 /* Where a session is, with its courts below */
 .location{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow-wrap:break-word}
@@ -199,7 +200,7 @@ summary{display:flex;justify-content:space-between;align-items:center;font-weigh
 summary::-webkit-details-marker{display:none}
 summary h2{flex:1;overflow-wrap:anywhere}
 summary .pill{margin-right:12px}
-#no-group:empty{display:none}
+:is(#no-group,#no-venue):empty,li[hidden]{display:none}
 [open]>summary::after{transform:translateY(4px) rotate(225deg)}
 details[open]>summary{margin-bottom:-4px}
 #clock{width:min(330px,calc(100vw - 24px))}

@@ -16,7 +16,7 @@ test('only organisers can see or change venues', async () => {
 test('add and edit a venue', async () => {
 	const { jo } = await group();
 	let [v] = (await jo.post('venues/save', HALL)).venues;
-	assert.deepEqual({ ...v, id: 0 }, { id: 0, name: 'Example Hall', address: '1 Sample St, Brisbane QLD', rate: 25.5, notice: 36 });
+	assert.deepEqual({ ...v, id: 0 }, { id: 0, name: 'Example Hall', address: '1 Sample St, Brisbane QLD', rate: 25.5, notice: 36, booking: '', racquets: '', notes: '' });
 	const r = await jo.post('venues/save', { ...v, name: 'Example Courts', rate: 0, notice: 0 });
 	assert.equal(r.venues.length, 1);
 	assert.deepEqual([r.venues[0].name, r.venues[0].rate, r.venues[0].notice], ['Example Courts', 0, 0]);
@@ -57,4 +57,24 @@ test('the cancellation notice can be left blank', async () => {
 	assert.equal((await jo.post('sessions/save', { ...plan, id: saved })).sessions[0].notice, null);
 	const { votes } = await jo.post('votes/save', { venue: id, times: [at(3), at(4)] });
 	assert.equal(votes[0].times[0].venue.notice, 5);
+});
+
+test('booking, racquet hire and notes are kept until a form changes them', async () => {
+	const { jo } = await group(), extra = { booking: ' https://example.com/book ', racquets: ' $10 ', notes: ' $20 before 4pm\r\n$25 after ' };
+	const kept = async body => { const { venues: [v] } = await jo.post('venues/save', { ...HALL, ...body }); return [v.id, v.booking, v.racquets, v.notes]; };
+	const [id, ...first] = await kept(extra);
+	assert.deepEqual(first, ['https://example.com/book', '$10', '$20 before 4pm\n$25 after']);
+	// Such as a page opened before there were any
+	assert.deepEqual(await kept({ id }), [id, ...first]);
+	assert.deepEqual(await kept({ id, booking: '', racquets: '', notes: '' }), [id, '', '', '']);
+});
+
+test('only the venues list has the new details', async () => {
+	const { env, jo } = await group(), sam = await join(env, 'Sam');
+	const { saved: venue } = await jo.post('venues/save', { ...HALL, booking: 'secret@example.com', racquets: 'secret', notes: 'secret' });
+	await jo.post('sessions/save', { venue, ...at(10), hours: 2, courts: 2, limit: 12, rate: 25, by: day(7) });
+	await jo.post('votes/save', { venue, times: [at(3), at(4)] });
+	const seen = await sam.me();
+	assert.equal(seen.sessions.length + seen.votes.length, 2);
+	assert.doesNotMatch(JSON.stringify(seen), /secret/);
 });

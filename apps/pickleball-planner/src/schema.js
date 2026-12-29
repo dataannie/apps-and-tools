@@ -192,6 +192,10 @@ export const MIGRATIONS = [
 		...['INSERT', 'UPDATE OF venue_id'].map((when, i) => refuse(`time_options_venue_${i}`, `${when} ON time_options`,
 			'(SELECT group_id FROM venues WHERE id = NEW.venue_id) <> (SELECT group_id FROM sessions WHERE id = NEW.session_id)', 'venue is in another group')),
 	],
+	[
+		// What an organiser keeps about a venue. booking is a website or an email address. Each is blank until it's filled in.
+		...['booking', 'racquets', 'notes'].map(name => `ALTER TABLE venues ADD COLUMN ${name} TEXT NOT NULL DEFAULT ''`),
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
