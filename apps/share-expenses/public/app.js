@@ -191,8 +191,8 @@ function cvPaint() {
 	}).join('');
 	sheet(`<form data-form="convertall" class="stack"><h3>Convert all to</h3>
 		<select name="to" data-on="convto" aria-label="Currency">${S.group.currencies.map(c => `<option value="${c}"${c === cv.to ? ' selected' : ''}>${c}${c === home() ? ' (main)' : ''}</option>`).join('')}</select>
-		${list.length ? `<div class="card">${rows}</div><p class="dim small">Later expenses keep their own currency.</p>` : '<p class="dim">Nothing to convert.</p>'}
-		<div class="duo"><button class="primary" type="submit" id="cvgo"${cvReady() ? '' : ' disabled'}>Convert</button>${act('close', 'Cancel', 'ghost')}</div></form>`);
+		${list.length ? `<div class="card">${rows}</div>` : '<p class="dim">Nothing to convert.</p>'}
+		<div class="duo foot"><button class="primary" type="submit" id="cvgo"${cvReady() ? '' : ' disabled'}>Convert</button>${act('close', 'Cancel', 'ghost')}</div></form>`);
 }
 
 let payerFilter = { group: '', id: '' };
