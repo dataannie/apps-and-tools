@@ -13,7 +13,7 @@ import { now, today } from '../public/dates.js';
 import { myStats, stats } from './stats.js';
 import { tidy } from './tidy.js';
 import { together } from './together.js';
-import { createGroup, groups, needAdmin, openGroup, renameGroup } from './groups.js';
+import { archiveGroup, createGroup, deleteGroup, groups, needAdmin, openGroup, renameGroup, restoreGroup } from './groups.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -76,7 +76,10 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 const manage = (run, page = true) => async ({ db, env, request, who }) => {
 	needAdmin(who);
 	const saved = await run(db, who, await readBody(request), env), after = await signedIn(db, env, request);
-	return json({ ...(await all(db, env, after)), ...(page && { groups: await groups(db, env) }), saved });
+	const reply = await all(db, env, after);
+	// With no group open, the reply already has the Groups page
+	if (page) reply.groups ??= await groups(db, env);
+	return json({ ...reply, saved });
 };
 
 /* Only organisers can search for venues */
@@ -133,6 +136,9 @@ const ROUTES = {
 	},
 	'POST /api/groups/create': manage((db, who, body) => createGroup(db, body)),
 	'POST /api/groups/rename': manage((db, who, body) => renameGroup(db, body)),
+	'POST /api/groups/archive': manage((db, who, body) => archiveGroup(db, body)),
+	'POST /api/groups/restore': manage((db, who, body) => restoreGroup(db, body)),
+	'POST /api/groups/delete': manage((db, who, body) => deleteGroup(db, body)),
 	'POST /api/groups/open': manage(openGroup, false),
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);

@@ -15,10 +15,11 @@ export const GAMES = 'Games (by order of play)';
 export const result = score => (score ? `<b class="nowrap">${score.map(Number).join('–')}</b>` : '<span class="hint nowrap">No score</span>');
 export const tile = (n, text) => `<div><dt>${text}</dt><dd>${n}</dd></div>`;
 
-/* A card that opens and closes by its heading. The phone remembers each one, and open is how it starts. note goes beside the heading. */
+/* A card that opens and closes by its heading. The phone remembers each one, and open is how it starts. now is whether it's open, for a page that decides. note goes beside the heading. */
 const kept = () => JSON.parse(localStorage.getItem('stats-open') ?? '{}');
-export const section = (id, name, body, { open = false, look = '', note = '' } = {}) =>
-	`<details class="card ${look}" data-section="${id}" ${kept()[id] ?? open ? 'open' : ''}><summary><h2>${name}</h2>${note}</summary><div class="stack">${body}</div></details>`;
+export const isOpen = (id, open = false) => kept()[id] ?? open;
+export const section = (id, name, body, { open = false, look = '', note = '', now = isOpen(id, open) } = {}) =>
+	`<details class="card ${look}" data-section="${id}" ${now ? 'open' : ''}><summary><h2>${name}</h2>${note}</summary><div class="stack">${body}</div></details>`;
 // The page can be drawn again before a toggle event arrives, so go by the tap
 document.addEventListener('click', e => {
 	const box = e.target.closest('summary')?.parentElement, id = box?.dataset.section;

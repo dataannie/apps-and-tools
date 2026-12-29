@@ -38,6 +38,8 @@ export const codesOf = async (db, group) => Object.fromEntries((await db.prepare
 export async function firstCodes(db, env) {
 	const now = await codesOf(db, 'first');
 	if (now.member && now.organiser) return;
+	// The first group can be deleted like any other
+	if (!(await db.prepare("SELECT 1 FROM play_groups WHERE id = 'first'").first())) return;
 	const saved = Object.fromEntries((await db.prepare('SELECT key, value FROM settings').all()).results.map(r => [r.key, r.value]));
 	const start = { member: (saved.member_code ?? env.MEMBER_CODE ?? '').trim(), organiser: (saved.organiser_code ?? env.ORGANISER_CODE ?? '').trim() };
 	if (ROLES.some(role => start[role].length < 4) || keyOf(start.member) === keyOf(start.organiser)) throw new Oops(503, "The codes aren't set up yet");
@@ -53,8 +55,8 @@ const adminKey = env => {
 /* A sign-in keeps a hash of the code it used, so changing the secret ends it. '' if there is no code. */
 export const adminHash = async env => (adminKey(env) ? hash(adminKey(env)) : '');
 
-/* What a code opens, as { group, role } or { admin: true }, or null. A group's code comes first, so nobody becomes the super admin with one. */
+/* What a code opens, as { group, role, archived } or { admin: true }, or null. A group's code comes first, so nobody becomes the super admin with one. */
 export async function findCode(db, env, code) {
-	const key = keyOf(code), found = await db.prepare('SELECT group_id AS "group", role FROM group_codes WHERE key = ?').bind(key).first();
+	const key = keyOf(code), found = await db.prepare('SELECT c.group_id AS "group", c.role, g.archived FROM group_codes c JOIN play_groups g ON g.id = c.group_id WHERE c.key = ?').bind(key).first();
 	return found ?? (key && await hash(key) === await adminHash(env) ? { admin: true } : null);
 }

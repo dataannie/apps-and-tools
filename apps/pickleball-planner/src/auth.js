@@ -45,7 +45,8 @@ export async function signedIn(db, env, request) {
 	if (!raw) return null;
 	const token = await hash(raw);
 	const row = await db.prepare(
-		`SELECT s.role, s.group_id, s.admin, m.id, m.name, m.organiser FROM sign_ins s
+		`SELECT s.role, s.group_id, s.admin, COALESCE(g.archived, 1) AS closed, m.id, m.name, m.organiser FROM sign_ins s
+		LEFT JOIN play_groups g ON g.id = s.group_id
 		LEFT JOIN members m ON m.id = s.member_id AND m.group_id = s.group_id AND m.removed = 0 WHERE s.token = ?`,
 	).bind(token).first();
 	if (!row) return null;
@@ -56,6 +57,8 @@ export async function signedIn(db, env, request) {
 		}
 		return { token, role: 'organiser', admin: true, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : row.group_id ? outsider(env, row.group_id) : null };
 	}
+	// The group is archived, and the sign-in works again once it is restored. Or it was deleted.
+	if (row.closed) return null;
 	const who = { token, role: row.role, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : null };
 	// Someone who is no longer an organiser drops back to the member view
 	if (who.role === 'organiser' && who.me && !row.organiser) {
@@ -90,6 +93,10 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	await firstCodes(db, env);
 	const wait = await countTry(db, client, now), found = await findCode(db, env, code);
 	if (!found) throw new Oops(403, "That code doesn't match");
+	if (found.archived) {
+		await uncount(db, client, false, wait).run();
+		throw new Oops(403, 'This group is archived');
+	}
 	const { admin } = found, was = admin && await signedIn(db, env, request), role = found.role ?? 'organiser', group = found.group ?? (was?.group || '');
 	const me = was?.me ?? (group ? outsider(env, group) : null), member = me && !me.outside ? me.id : null;
 	const raw = crypto.randomUUID() + crypto.randomUUID(), token = await hash(raw), old = tokenIn(request);

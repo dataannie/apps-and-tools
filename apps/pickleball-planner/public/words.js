@@ -10,3 +10,8 @@ export const spots = s => [room(s), s.pending.length ? `${s.pending.length} pend
 /* The username a password manager saves a code under. Each type of code and each group has its own, so one never replaces another.
    The app's name is there because other apps share its address, and test links have their own so they can't replace a real code. */
 export const savedAs = S => `pickleball-planner-${S.test ? 'test-' : ''}${S.admin ? 'super-admin' : (S.role === 'member' ? 'player' : 'organiser') + (S.in?.name ? ` (${S.in.name})` : '')}`;
+
+/* A group's name, or what stands in for it */
+export const called = g => g.name || 'No name yet';
+/* Whether what is typed is the group's name. Capitals and extra spaces don't matter. */
+export const isCalled = (g, typed) => typeof typed === 'string' && typed.trim().replace(/\s+/g, ' ').toLowerCase() === called(g).toLowerCase();
