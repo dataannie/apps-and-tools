@@ -4,6 +4,7 @@ import { money, symbol, digits, toMinor, toMajor, CURRENCIES } from './money.js'
 import { press, evaluate } from './calc.js';
 import { splitEven } from './even.js';
 import { CATEGORIES } from './categories.js';
+import { paidBy } from './timeline.js';
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -152,12 +153,15 @@ function balancesTab() {
 	return `<section class="stack-lg">${statusCard()}${summary()}${body}${done}</section>`;
 }
 
+let payerFilter = { group: '', id: '' };
+const payerNow = () => (payerFilter.group === gid() && S.members.some(m => m.id === payerFilter.id) ? payerFilter.id : '');
 function timelineTab() {
+	const pid = payerNow();
+	if (!S.expenses.length && !S.settled.length) return '<section><p class="empty">No expenses yet.</p></section>';
 	const items = [
-		...S.expenses.map(e => ({ day: e.date, at: e.at ?? 0, e })),
-		...S.settled.map(p => ({ day: new Date(p.at - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), at: p.at, p })),
+		...paidBy(S.expenses, pid).map(e => ({ day: e.date, at: e.at ?? 0, e })),
+		...(pid ? [] : S.settled.map(p => ({ day: new Date(p.at - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), at: p.at, p }))),
 	].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : b.at - a.at));
-	if (!items.length) return '<section><p class="empty">No expenses yet.</p></section>';
 	const days = [];
 	for (const it of items) (days.at(-1)?.day === it.day ? days.at(-1) : days[days.push({ day: it.day, list: [] }) - 1]).list.push(it);
 	const entry = it => {
@@ -168,7 +172,10 @@ function timelineTab() {
 		const p = it.p;
 		return `<div class="item pdone"><span class="tile ok">${icon('check')}</span><span class="grow"><b>${esc(who(p.from))} paid ${esc(who(p.to, false))}</b></span><span class="end"><b>${money(p.amount, p.currency)}</b></span></div>`;
 	};
-	return `<section class="stack-lg"><div class="tl-bar">${act('alldays', 'Collapse all', 'ghost sm')}</div>${days.map(d => `<details class="sec day-sec" open><summary><span>${dayLabel(d.day)}<span class="n">${d.list.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${d.list.map(entry).join('')}</details>`).join('')}</section>`;
+	const opts = [`<option value=""${pid ? '' : ' selected'}>Paid by: Everyone</option>`, ...S.members.map(m => `<option value="${esc(m.id)}"${m.id === pid ? ' selected' : ''}>Paid by: ${esc(m.id === S.me.id ? 'You' : m.name)}</option>`)].join('');
+	const bar = `<div class="tl-bar"><select name="paidby" data-on="paidby" aria-label="Paid by">${opts}</select>${act('alldays', 'Collapse all', 'ghost sm')}</div>`;
+	const body = days.length ? days.map(d => `<details class="sec day-sec" open><summary><span>${dayLabel(d.day)}<span class="n">${d.list.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${d.list.map(entry).join('')}</details>`).join('') : `<p class="empty">No expenses paid by ${esc(nameOf(pid))}.</p>`;
+	return `<section class="stack-lg" id="timeline">${bar}${body}</section>`;
 }
 
 const linkOf = g => `${location.host}/#g/${g.id}`;
@@ -451,7 +458,7 @@ const ACTIONS = {
 	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><p class="dim">You can add them again later.</p><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
 	currencies: () => sheet(`<form data-form="currencies" class="stack"><h3>Currencies</h3><div class="chips">${CURRENCIES.filter(c => c !== S.group.currency).map(c => `<label class="chip"><input type="checkbox" name="cur" value="${c}"${S.group.currencies.includes(c) ? ' checked' : ''}><span>${c}</span></label>`).join('')}</div><button class="primary wide" type="submit">Save</button></form>`),
-	leave: async () => { await api(`g/${gid()}/members/leave`, {}); S = null; go(''); },
+	leave: async () => { await api(`g/${gid()}/members/leave`, {}); payerFilter = { group: '', id: '' }; S = null; go(''); },
 	pick: async id => { ME = await api('app/name', { id }); S = null; show(); },
 	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); ME = null; S = null; sheet(); go(''); show(); },
 };
@@ -502,6 +509,12 @@ const FORMS = {
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },
 };
 const INPUTS = {
+	paidby: el => {
+		payerFilter = { group: gid(), id: el.value };
+		$('#timeline').outerHTML = timelineTab();
+		$('[data-on=paidby]').focus();
+		syncAllDays();
+	},
 	title: el => { f.title = el.value; },
 	date: el => { f.date = el.value || today(); },
 	emoji: el => { oneEmoji(el); },
