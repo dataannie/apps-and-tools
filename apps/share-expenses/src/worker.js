@@ -28,7 +28,7 @@ function prepare(db) {
 /* Routes that need no sign-in */
 const OPEN = {
 	'GET /api/config': ({ env }) => json({ test: env.APP_ENV !== 'live', demo: env.APP_ENV === 'test' }),
-	'POST /api/app/code': async ({ db, env, request }) => json({ token: await enterCode(db, env, request, await readBody(request)) }),
+	'POST /api/app/code': async ({ db, env, request }) => json(await enterCode(db, env, request, await readBody(request))),
 };
 
 /* Routes for someone who has entered the app code, outside any one group */

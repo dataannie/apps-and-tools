@@ -49,7 +49,7 @@ export async function enterCode(db, env, request, { code }) {
 	await rightCode(db, client);
 	const raw = crypto.randomUUID() + crypto.randomUUID();
 	await db.prepare('INSERT INTO app_sign_ins (token, admin) VALUES (?, ?)').bind(await hash(raw), role === 'admin' ? 1 : 0).run();
-	return raw;
+	return { token: raw, admin: role === 'admin' };
 }
 
 /* Who is asking: { token, admin, person }. The person is empty until a name is picked. */

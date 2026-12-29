@@ -21,6 +21,12 @@ test('the app code opens the name list, in any case and with spaces around it', 
 	assert.equal((await kat.get('me')).person.name, 'Kat');
 });
 
+test('a right code says whether it was the admin code', async () => {
+	const env = setup();
+	assert.equal((await phone(env).post('app/code', { code: APP_CODE })).admin, false);
+	assert.equal((await phone(env, '2.2.2.2').post('app/code', { code: ADMIN_CODE })).admin, true);
+});
+
 test('pick a listed name, or add a new one, and the phone is signed in', async () => {
 	const env = setup(), jo = phone(env);
 	const r = await jo.signIn('Jo');
