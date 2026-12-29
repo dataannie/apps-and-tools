@@ -95,7 +95,7 @@ test('copies older than a week are removed when a new one is made', async () => 
 	assert.equal(await count(), 5);
 	await visitor(env, '2.2.2.2', 'Kat');
 	assert.equal(await count(), 5, 'the old five went, five new ones came');
-	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM expenses').first()).n, 17, 'their expenses went too');
+	assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM expenses').first()).n, 19, 'their expenses went too');
 	void old;
 });
 

@@ -29,17 +29,19 @@ const GROUPS = [
 		],
 	},
 	{
-		name: 'Beach house', emoji: '🏖️', currencies: [], people: 'ACD', done: 'ACD', paid: 1, expenses: [
+		name: 'Beach house', emoji: '🏖️', currencies: ['IDR'], people: 'ACD', done: 'ACD', paid: 1, expenses: [
 			{ title: 'House rental', category: 'Stay', ago: 40, by: 'A', amount: 90000 },
 			{ title: 'Groceries', category: 'Food', ago: 39, by: 'C', amount: 24350 },
 			{ title: 'Boat hire', category: 'Activities', ago: 38, by: 'D', amount: 15000, split: 'AD' },
 			{ title: 'Petrol', category: 'Transport', ago: 37, by: 'A', amount: 8620 },
+			{ title: 'Scooter hire', category: 'Transport', ago: 36, by: 'C', amount: 350000, currency: 'IDR', home: 3700, split: 'AC' },
 		],
 	},
 	{
-		name: 'Ski weekend', emoji: '🎿', currencies: [], people: 'ABC', done: 'ABC', paid: 'all', expenses: [
+		name: 'Ski weekend', emoji: '🎿', currencies: ['NZD'], people: 'ABC', done: 'ABC', paid: 'all', expenses: [
 			{ title: 'Lift passes', category: 'Activities', ago: 70, by: 'B', amount: 45000 },
 			{ title: 'Cabin', category: 'Stay', ago: 70, by: 'A', amount: 60000 },
+			{ title: 'Gondola tickets', category: 'Activities', ago: 69, by: 'A', amount: 12000, currency: 'NZD' },
 			{ title: 'Ski hire', category: 'Shopping', ago: 69, by: 'C', amount: 18000, exact: { A: 7000, B: 6000, C: 5000 } },
 		],
 	},
