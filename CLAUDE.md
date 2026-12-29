@@ -85,6 +85,23 @@ values in its own folder.
 - Popups and sheets close when the background is tapped.
 - Collapsible sections show their default state in the mockup.
 
+## Speed and data
+
+- Respond to every tap straight away. Show what the app already has, then update
+  it. If there's nothing to show yet, show a loading indicator.
+- Load a screen in as few trips to the server and database as possible. Combine
+  reads, and never run one query per row.
+- Read only the rows the screen needs, and index the columns used to find them.
+- Store each fact once. Keep a copy only when it must not change later, such as
+  the price at the time of a session, and note why.
+- Have the database refuse data that doesn't belong, such as rows that mix two
+  groups.
+- Don't drop or rebuild a table that others link to, because the linked rows can
+  be deleted with it.
+- Before asking Annie to test, load each changed screen with about six months of
+  sample data. Report the trips and rows read, and check they fit the hosting
+  plan's free limits.
+
 ## Conventions
 
 - Never commit secrets. Use `.env` files (gitignored) and document required
