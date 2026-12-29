@@ -2,6 +2,7 @@ import { btn, esc, toast } from './ui.js';
 import { icon } from './icons.js';
 import { app, send } from './state.js';
 import { placeBox } from './places.js';
+import { section } from './stats-table.js';
 import { box, number, openForm, removeButton, saveForm, secondTap, values } from './form.js';
 
 const venue = id => app.S.venues.find(v => v.id === id);
@@ -23,15 +24,17 @@ function bookingLink(text) {
 	const to = email ? 'mailto:' + text : /^https?:/i.test(text) ? text : 'https://' + text;
 	return `<a class="map" href="${esc(to)}" ${email ? '' : 'target="_blank" rel="noopener"'}>${email ? esc(text) : 'Book online'}</a>`;
 }
-/* What is known about a venue, under its address */
-const details = v => [v.booking && bookingLink(v.booking), `${money(v.rate)} per court hour`, v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`,
-	v.racquets && `Racquet hire: ${esc(v.racquets)}`, v.notes && `<span class="lines">${esc(v.notes)}</span>`].filter(Boolean).join('<br>');
+/* What is known about a venue, with a label for each. Blank ones are left out. */
+const facts = v => [
+	['Address', mapLink(v)], ['Booking', v.booking && bookingLink(v.booking)], ['Court hire', !SUB && `${money(v.rate)} per hour`],
+	['Cancelling', !SUB && v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice`], ['Racquet hire', esc(v.racquets)], ['Notes', v.notes && `<span class="lines">${esc(v.notes)}</span>`],
+].filter(([, value]) => value).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
+const SUB = location.search === '?b';
 
 export function venuesScreen() {
-	const list = app.S.venues.map(v => `<li><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}</span>
-		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}
-		<p class="venue-info soft">${details(v)}</p></li>`).join('');
-	return `<div class="card"><h2>Saved venues</h2>${btn('venue', 'Add a venue', 'go')}${list ? `<ul class="tall">${list}</ul>` : '<p class="soft">No venues yet</p>'}</div>`;
+	const cards = app.S.venues.map(v => section('venue-' + v.id, esc(v.name) + (SUB ? `<span class="under">${money(v.rate)} per hour${v.notice === null ? '' : `, ${v.notice} hours of notice`}</span>` : ''), `<dl class="facts">${facts(v)}</dl>
+		<div class="row">${btn('venue', 'Edit', 'grow', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</div>`)).join('');
+	return `${btn('venue', 'Add a venue', 'go')}${cards || '<p class="soft">No venues yet</p>'}`;
 }
 
 const noticeBox = (n, value) => number(n, 'Hours of notice', value, 'decimal', 'placeholder="Optional"');
