@@ -36,7 +36,10 @@ The app can hold several groups. Each one has one or more organisers and its own
 - The super admin goes by their own name in every group, including as the host and in recent changes. It's set with the app's hosting settings.
 - Someone who plays in two groups uses a code for each, one at a time.
 - If a second tab has switched to another group, a change made in the first tab isn't saved. The page updates and asks the person to try again.
-- Groups can be renamed. They can't be deleted in the app.
+- The super admin can rename, archive, restore and delete groups.
+- An archived group's codes and sign-ins don't work, and entering one of its codes says the group is archived. Nobody can open it, including the super admin. Restoring it brings back its codes, its sign-ins and everything in it.
+- Sessions in an archived group are still deleted 6 months after they are played.
+- Only an archived group can be deleted, and the super admin has to type its name. Its players, sessions, venues, costs, stats, codes and sign-ins are deleted for good.
 
 ## How a session runs
 
@@ -343,6 +346,7 @@ Free plan limits were checked on 24 December 2026.
 - [ ] Cutting a court after RSVPs close asks which late dropouts to let off.
 - [ ] A new group's organiser and players see none of another group's players, venues, sessions or stats.
 - [ ] Only the super admin code opens the Groups page.
+- [ ] An archived group's codes don't work until it is restored, and deleting a group leaves the others as they were.
 - [ ] A player without the organiser code cannot change a session or its cost.
 - [ ] Two people taking the last spot at once cannot both be confirmed.
 - [ ] Hosting a planner session starts with its courts and the players who are In.

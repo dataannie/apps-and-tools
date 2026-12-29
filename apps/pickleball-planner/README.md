@@ -43,7 +43,7 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 - **Copy player list.** Organisers can copy the names of everyone who is in, one per line, to paste into another app. Pending players are left out.
 - **Add to calendar.** The session downloads as a calendar file, which works with any calendar app. iPhones offer to add it straight away, and on other devices you open the file. An entry doesn't update itself, so add the session again if it changes.
 - **Home screen.** On Android, open the browser's menu and tap **Add to home screen** or **Install app**. On an iPhone, tap **Share**, then **Add to Home Screen**. The iPhone app may ask for the code again.
-- **Old sessions.** A session and its rounds are deleted 6 months after it is played.
+- **Old sessions.** A session and its rounds are deleted 6 months after it is played, including in an archived group.
 
 ### Groups
 
@@ -53,6 +53,8 @@ The super admin code opens the **Groups** page, which lists every group with its
 - **Codes.** A player code is two pickleball words and an everyday word, such as `dink-paddle-maple`. An organiser code has three pickleball words, such as `lob-kitchen-volley-tiger`. Capitals don't matter, and a space works the same as a hyphen. Tap a code to show it, or hold it to copy it.
 - **Finding a group.** Tap a group's name to open or close its details. The search box at the top finds a group by any word in its name.
 - **Switching group.** Tap **Open group** to see a group as an organiser. The group's name shows at the top right of every page. To change groups, tap your name and then **Switch group**.
+- **Archiving a group.** Tap **Archive group** in a group's details. Its codes stop working and its players can't open it. It moves to **Archived groups** at the bottom of the page. Tap **Restore** to bring it back as it was, with the same codes. Players on phones that were signed in don't need to enter the code again.
+- **Deleting a group.** Only an archived group can be deleted. Tap **Delete** in **Archived groups** and type the group's name. This deletes its players, sessions, venues, costs, stats and codes, and can't be undone.
 - **Playing in a group.** The super admin shows as Annie in every group, but isn't on its player list. To vote, RSVP or see your own stats, tap your name and then **Pick a player name**. The app remembers the name for each group on that phone.
 - **What the super admin sees.** Everything an organiser sees in every group, including names and who has paid.
 - **Links.** A link only opens for people in its group.
