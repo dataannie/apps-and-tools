@@ -66,7 +66,7 @@ export async function saveSession(db, who, body) {
 			db.prepare(`INSERT INTO sessions (venue_id, starts_at, hours, courts, player_limit, rate_cents, per_player, notice_hours, rsvp_by, id, status, group_id)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'on', ?)`).bind(...details, who.group),
 			db.prepare('INSERT INTO changes (session_id, description) VALUES (?, ?)').bind(id, `${who.me.name} created the session`),
-			...(who.me.outside ? [] : [db.prepare("INSERT INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'in')").bind(crypto.randomUUID(), id, who.me.id)]),
+			db.prepare("INSERT INTO rsvps (id, session_id, member_id, status) VALUES (?, ?, ?, 'in')").bind(crypto.randomUUID(), id, who.me.id),
 		]);
 		return id;
 	}

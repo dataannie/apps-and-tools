@@ -1,6 +1,5 @@
 import { Oops } from './http.js';
 import { adminHash, findCode, firstCodes, hash } from './codes.js';
-import { addOutsider, outsider } from './groups.js';
 
 const COOKIE = '__Host-planner';
 const YEAR = 365 * 24 * 60 * 60;
@@ -37,9 +36,10 @@ const uncount = (db, client, admin, wait) => (admin ? db.prepare('DELETE FROM co
 
 const tokenIn = request => (request.headers.get('Cookie') ?? '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
 
+const admin = (env, token) => ({ token, role: 'admin', admin: true, name: env.ADMIN_NAME || 'Super admin', group: '', me: null });
+
 /* Who is asking: { token, role, group, me }, or null before a code is accepted. group is the id of the group they're in.
-   The super admin also has admin, and has the organiser role in every group. Their group is blank until they open one,
-   and me.outside is set where they haven't picked a player's name. */
+   The super admin has admin and their own name, and is never in a group. */
 export async function signedIn(db, env, request) {
 	const raw = tokenIn(request);
 	if (!raw) return null;
@@ -52,10 +52,10 @@ export async function signedIn(db, env, request) {
 	if (!row) return null;
 	if (row.admin) {
 		if (row.admin !== await adminHash(env)) {
-			await db.batch([db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(token), db.prepare('DELETE FROM admin_names WHERE token = ?').bind(token)]);
+			await db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(token).run();
 			return null;
 		}
-		return { token, role: 'organiser', admin: true, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : row.group_id ? outsider(env, row.group_id) : null };
+		return admin(env, token);
 	}
 	// The group is archived, and the sign-in works again once it is restored. Or it was deleted.
 	if (row.closed) return null;
@@ -74,20 +74,17 @@ const noOrganiser = 'NOT EXISTS (SELECT 1 FROM members WHERE group_id = ? AND or
 export async function state(db, env, who) {
 	const base = { test: env.APP_ENV !== 'live', role: who?.role ?? '', me: who?.me ?? null };
 	if (!who) return base;
-	if (who.admin) base.admin = true;
-	if (!who.group) return base;
+	if (who.admin) return { ...base, admin: true, name: who.name };
 	const [open, { results }] = await Promise.all([
 		db.prepare('SELECT id, name FROM play_groups WHERE id = ?').bind(who.group).first(),
 		db.prepare(
-			`SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ${who.role === 'organiser' && !who.admin ? 'AND organiser = 1' : ''}`,
+			`SELECT id, name FROM members WHERE group_id = ? AND removed = 0 ${who.role === 'organiser' ? 'AND organiser = 1' : ''}`,
 		).bind(who.group).all(),
 	]);
-	return { ...base, in: open, names: results, first: who.role === 'organiser' && !who.admin && !results.length };
+	return { ...base, in: open, names: results, first: who.role === 'organiser' && !results.length };
 }
 
-const keepName = (db, token, group, member) => db.prepare('INSERT OR REPLACE INTO admin_names (token, group_id, member_id) VALUES (?, ?, ?)').bind(token, group, member);
-
-/* Check a code and start a sign-in. Returns the cookie to set. The super admin code keeps the group and name that were open. */
+/* Check a code and start a sign-in. Returns the cookie to set. */
 export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	const client = await hash(network(request.headers.get('CF-Connecting-IP') ?? 'local'));
 	await firstCodes(db, env);
@@ -97,18 +94,14 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 		await uncount(db, client, false, wait).run();
 		throw new Oops(403, 'This group is archived');
 	}
-	const { admin } = found, was = admin && await signedIn(db, env, request), role = found.role ?? 'organiser', group = found.group ?? (was?.group || '');
-	const me = was?.me ?? (group ? outsider(env, group) : null), member = me && !me.outside ? me.id : null;
 	const raw = crypto.randomUUID() + crypto.randomUUID(), token = await hash(raw), old = tokenIn(request);
 	await db.batch([
-		uncount(db, client, admin, wait),
+		uncount(db, client, found.admin, wait),
 		db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(old ? await hash(old) : ''),
-		db.prepare('DELETE FROM admin_names WHERE token = ?').bind(old ? await hash(old) : ''),
-		db.prepare('INSERT INTO sign_ins (token, role, group_id, member_id, admin) VALUES (?, ?, ?, ?, ?)').bind(token, role, group, admin ? member : null, admin ? await adminHash(env) : null),
-		...(admin && group ? [addOutsider(db, env, group)] : []),
-		...(admin && member ? [keepName(db, token, group, member)] : []),
+		// The database only takes the two group roles. A sign-in with admin set is the super admin's, whatever its role.
+		db.prepare('INSERT INTO sign_ins (token, role, group_id, admin) VALUES (?, ?, ?, ?)').bind(token, found.role ?? 'organiser', found.group ?? '', found.admin ? await adminHash(env) : null),
 	]);
-	return { who: { token, role, group, me: admin ? me : null, ...(admin && { admin }) }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
+	return { who: found.admin ? admin(env, token) : { token, role: found.role, group: found.group, me: null }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };
 }
 
 export const cleanName = name => {
@@ -120,19 +113,15 @@ export const cleanName = name => {
 
 /* Pick a name from the list by id, or add one by name */
 export async function pickName(db, who, { id, name }) {
-	if (!who) throw new Oops(401, 'Enter the code first');
+	if (!who || who.admin) throw new Oops(401, 'Enter a group code first');
 	let me;
-	if (who.admin && !who.group) throw new Oops(409, 'Open a group first');
-	if (id || who.admin) {
+	if (id) {
 		me = await db.prepare('SELECT id, name, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), who.group).first();
 		if (!me) throw new Oops(404, 'That name is no longer listed');
-		if (who.role === 'organiser' && !who.admin && !me.organiser) throw new Oops(403, 'Only organisers can use this code');
+		if (who.role === 'organiser' && !me.organiser) throw new Oops(403, 'Only organisers can use this code');
 	} else if (who.role === 'organiser') me = await firstOrganiser(db, who, cleanName(name));
 	else me = await addMember(db, who, name);
-	await db.batch([
-		db.prepare('UPDATE sign_ins SET member_id = ? WHERE token = ?').bind(me.id, who.token),
-		...(who.admin ? [keepName(db, who.token, who.group, me.id)] : []),
-	]);
+	await db.prepare('UPDATE sign_ins SET member_id = ? WHERE token = ?').bind(me.id, who.token).run();
 	return { ...who, me: { id: me.id, name: me.name } };
 }
 
