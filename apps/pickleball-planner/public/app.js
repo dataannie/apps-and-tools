@@ -47,7 +47,7 @@ const SCREENS = {
 
 function title(at) {
 	if (!at) return TABS.find(t => t[0] === app.tab)[1];
-	return at === 'groups' ? 'Groups' : !app.S.me ? 'Join' : at === 'code' ? 'Use another code' : app.S.me.outside ? 'Pick a name' : 'Switch player';
+	return at === 'groups' ? 'Groups admin' : !app.S.me && !app.S.admin ? 'Join' : at === 'code' ? 'Use another code' : 'Switch player';
 }
 
 /* On a wide screen the tabs are down the side, as icons only until the pane is opened */
@@ -62,6 +62,8 @@ function togglePane() {
 }
 
 app.render = () => {
+	// The super admin only has Groups admin, so nothing stays open from a group used before
+	if (app.S.admin) Object.assign(app, { tab: 'sessions', open: '', hosting: '', full: false });
 	const { S } = app, at = joining(), full = !at && app.full && !!app.hosting, menu = !at && !full;
 	// The other tabs need their own data, which switching player clears
 	if (app.tab !== 'sessions' && !S[app.tab]) app.tab = 'sessions';
@@ -73,10 +75,8 @@ app.render = () => {
 	$('title').hidden = page;
 	$('test').hidden = !S.test;
 	$('title').textContent = title(at);
-	$('in').hidden = !S.admin || !S.in?.name || !['', 'name'].includes(at);
-	$('in').textContent = S.in?.name ?? '';
-	$('who').hidden = !!at && !(at === 'groups' && S.me);
-	$('who').textContent = S.me ? S.me.name + (S.admin ? ' (super admin)' : organiser() ? ' (organiser)' : '') : '';
+	$('who').hidden = !!at && at !== 'groups';
+	$('who').textContent = S.admin ? `${S.name} (super admin)` : S.me ? S.me.name + (organiser() ? ' (organiser)' : '') : '';
 	$('nav').hidden = !menu;
 	document.body.classList.toggle('menu', menu);
 	$('nav').innerHTML = `<button data-a="pane" id="pane" aria-label="Side menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` + TABS.slice(0, organiser() ? TABS.length : 2).map(([id, name]) => `<button data-a="tab" data-i="${id}" ${app.tab === id ? 'class="on" aria-current="page"' : ''}>

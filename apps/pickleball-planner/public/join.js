@@ -4,10 +4,10 @@ import { follow } from './links.js';
 import { savedAs } from './words.js';
 import { app, joining, memberView, organiser, send } from './state.js';
 
-const inGroup = () => (app.S.in?.name && !app.S.admin ? `<p class="soft">${esc(app.S.in.name)}</p>` : '');
+const inGroup = () => (app.S.in?.name ? `<p class="soft">${esc(app.S.in.name)}</p>` : '');
 
 export function joinScreen() {
-	const { S } = app, cancel = S.me ? btn('cancel', 'Cancel', 'grow') : '', other = btn('recode', 'Use another code', 'link');
+	const { S } = app, cancel = S.me || S.admin ? btn('cancel', 'Cancel', 'grow') : '', other = btn('recode', 'Use another code', 'link');
 	if (joining() === 'code') {
 		return `<form class="card" data-f="code"><h2>Enter your code</h2><input class="unseen" type="text" name="username" id="username" autocomplete="username" tabindex="-1" aria-hidden="true">
 			<div class="secret"><label for="code">Code</label>
@@ -19,7 +19,7 @@ export function joinScreen() {
 		return `<form class="card" data-f="first">${inGroup()}<h2>Add your name</h2><label>Name<input id="first" autocomplete="off" maxlength="24"></label>
 			<p class="hint">You'll be the first organiser</p><div class="row"><button class="go grow">Continue</button></div>${other}</form>`;
 	}
-	return `<div class="card">${inGroup()}<h2>${S.admin ? 'Pick a player name' : 'Pick your name'}</h2>${combo('join', 'Name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
+	return `<div class="card">${inGroup()}<h2>Pick your name</h2>${combo('join', 'Name')}${cancel && `<div class="row">${cancel}</div>`}${other}</div>`;
 }
 
 lists.join = typed => {
@@ -68,7 +68,7 @@ export const actions = {
 	reveal: () => reveal($('code').type === 'password'),
 	recode: () => {
 		// Before a name is picked, going back to the code box needs no server call
-		if (!app.S.me) app.S = { test: app.S.test, role: '', me: null };
+		if (!app.S.me && !app.S.admin) app.S = { test: app.S.test, role: '', me: null };
 		go('code');
 	},
 	switch: async () => {
@@ -82,10 +82,9 @@ export const actions = {
 		toast(organiser() ? 'Organiser view' : 'Player view');
 	},
 	menu: () => {
-		$('menu').innerHTML = `<h2>${esc(app.S.me.name)}</h2>
-			${app.S.admin ? btn('groups', 'Switch group', 'go') : ''}
+		$('menu').innerHTML = `<h2>${esc(app.S.me?.name ?? app.S.name)}</h2>
 			${app.S.role === 'organiser' ? btn('view', `Switch to ${memberView() ? 'organiser' : 'player'} view`) : ''}
-			${btn('switch', app.S.me.outside ? 'Pick a player name' : 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel')}`;
+			${app.S.admin ? '' : btn('switch', 'Switch player')}${btn('recode', 'Use another code')}${btn('close', 'Cancel')}`;
 		$('menu').showModal();
 	},
 };
@@ -97,8 +96,7 @@ export const forms = {
 		reveal(false);
 		if (!(await send('code', { code: $('code').value }, codeError))) return;
 		$('username').value = savedAs(app.S);
-		// The super admin starts on the Groups page
-		app.step = app.S.admin ? 'groups' : '';
+		app.step = '';
 		app.render();
 		// Tells password managers that the code worked. The state is what the Back button goes by, so it stays.
 		history.replaceState(history.state, '', location.href);
