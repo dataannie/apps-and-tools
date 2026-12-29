@@ -34,7 +34,6 @@ export function phone(env, ip = '1.1.1.1') {
 			if (!token) await self.signIn(name);
 			return send('POST', 'groups/create', body);
 		},
-		join: body => send('POST', 'groups/join', body),
 		/* Calls inside a group */
 		in: (id, name) => send('GET', `g/${id}/${name}`),
 		do: (id, name, body = {}) => send('POST', `g/${id}/${name}`, body),
@@ -46,14 +45,16 @@ export function phone(env, ip = '1.1.1.1') {
 export async function group() {
 	const env = setup(), jo = phone(env);
 	const { id } = await jo.create();
-	const { group } = await jo.in(id, 'state');
-	return { env, jo, id, code: group.code };
+	// Nobody joins with a code any more, so code is just the group's id, which the helpers below take
+	return { env, jo, id, code: id };
 }
 
-/* Someone who signs in as this name and joins with the group's code */
-export async function joined(env, code, name) {
+/* Someone who is added to the group by name, then signs in as that name. An admin adds them, since an admin acts as an organiser in every group. */
+export async function joined(env, id, name) {
+	const boss = phone(env, '3.3.3.3');
+	await boss.signIn('Annie', ADMIN_CODE);
+	await boss.do(id, 'members/add', { name });
 	const p = phone(env, '2.2.2.2');
 	await p.signIn(name);
-	const r = await p.join({ code });
-	return Object.assign(p, { gid: r.id });
+	return Object.assign(p, { gid: id });
 }

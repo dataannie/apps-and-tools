@@ -3,8 +3,8 @@ import { CURRENCIES } from '../public/money.js';
 import { readBooks } from './books.js';
 import { owing } from './settle.js';
 import { linesOf, undoable } from './convert.js';
-import { isArchived, statusOf } from './status.js';
-import { checkWait, clientOf, needOrganiser, needPerson, rightCode, wrongCode } from './auth.js';
+import { statusOf } from './status.js';
+import { needOrganiser, needPerson } from './auth.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -40,7 +40,6 @@ export const currenciesOf = row => {
 };
 
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => LETTERS[b % LETTERS.length]).join('');
-export const cleanCode = code => (typeof code === 'string' ? code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 
 /* Make a group. The person making it is its first organiser. */
 export async function createGroup(db, who, { name, currency, currencies, emoji }) {
@@ -63,55 +62,20 @@ export async function createGroup(db, who, { name, currency, currencies, emoji }
 	return { id };
 }
 
-/* The group a code opens. Wrong codes slow the person down. */
-async function byCode(db, request, code) {
-	const client = await clientOf(request);
-	await checkWait(db, client);
-	const group = await db.prepare('SELECT id, name, emoji, currency FROM groups WHERE code = ?').bind(cleanCode(code)).first();
-	if (!group) await wrongCode(db, client);
-	await rightCode(db, client);
-	return group;
-}
-
-/* The group a link opens. The id is long and random, so it can't be guessed and needs no limit on tries. */
-async function byId(db, id) {
-	const group = typeof id === 'string' && await db.prepare('SELECT id, name, emoji, currency FROM groups WHERE id = ?').bind(id).first();
-	if (!group) throw new Oops(404, 'That link is not valid');
-	return group;
-}
-const find = (db, request, { code, group }) => (group !== undefined ? byId(db, group) : byCode(db, request, code));
-
-/* Join with a group's code or link. Someone already listed under your name, here or added by an organiser, becomes you. */
-export async function join(db, who, request, { code, group: link }) {
-	const person = needPerson(who), group = await find(db, request, { code, group: link });
-	if (await isArchived(db, group.id)) throw new Oops(409, 'This group is archived');
-	const here = await db.prepare('SELECT id FROM members WHERE group_id = ? AND person_id = ? AND removed = 0').bind(group.id, person.id).first();
-	if (!here) {
-		const { meta } = await db.prepare(
-			`UPDATE members SET person_id = ?1 WHERE group_id = ?2 AND name = ?3 COLLATE NOCASE AND removed = 0 AND person_id IS NULL`,
-		).bind(person.id, group.id, person.name).run();
-		if (!meta.changes) {
-			const added = await db.prepare('INSERT OR IGNORE INTO members (id, group_id, name, person_id) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), group.id, person.name, person.id).run();
-			if (!added.meta.changes) throw new Oops(409, 'That name is already listed in this group');
-		}
-	}
-	return { id: group.id };
-}
-
 /* Everything the group page shows, for a member. One trip to the database reads it all. The person's own name and role are taken from
    the list read here, so a change they just made shows straight away. */
 export async function groupState(db, id, who) {
 	const { extra: [[row], rows], expenses, settled, conversions: conv } = await readBooks(db, id, [
-		db.prepare('SELECT id, name, emoji, currency, currencies, code, archived FROM groups WHERE id = ?').bind(id),
+		db.prepare('SELECT id, name, emoji, currency, currencies, archived, deleted_at FROM groups WHERE id = ?').bind(id),
 		db.prepare('SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(id),
 	]);
-	const { currencies: _, archived: __, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
+	const { currencies: _, archived: __, deleted_at: ___, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
 	const members = rows.map(m => ({ id: m.id, name: m.name, organiser: !!m.organiser }));
 	const mine = who?.id && rows.find(m => m.id === who.id);
 	const me = mine ? { ...who, name: mine.name, organiser: !!mine.organiser || !!who.admin } : who;
 	const owed = owing(expenses, settled, linesOf(conv));
 	const last = conv.at(-1)?.at ?? 0;
-	const status = statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments });
+	const status = row.deleted_at ? 'deleted' : statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments });
 	// Items entered before the newest conversion can't change until it is undone
 	const locked = x => ({ ...x, locked: x.at < last });
 	const conversions = conv.map(({ lines, ...c }) => ({ ...c, undo: undoable(c, conv, settled) }));

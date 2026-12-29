@@ -82,12 +82,3 @@ test('only an organiser archives, and an archived group is read-only', async () 
 	assert.equal((await jo.in(id, 'state')).body.status, 'archived');
 	assert.equal((await jo.do(id, 'status/archive', { archived: false })).body.status, 'active');
 });
-
-test('an archived group cannot be joined', async () => {
-	const { env, jo, id, code } = await pair();
-	await jo.do(id, 'status/archive', { archived: true });
-	const late = (await import('./phone.js')).phone(env, '9.9.9.9');
-	await late.signIn('Kat');
-	const r = await late.join({ code });
-	assert.equal(r.status, 409);
-});
