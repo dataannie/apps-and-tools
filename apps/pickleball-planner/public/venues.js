@@ -16,6 +16,15 @@ export const venueLink = v => mapTo(v, 'map play-at', `${icon('pin')}<u>${esc(v.
 export const locationCard = (v, booked = '', note = '') => `<div class="location">${mapTo(v, 'at', `<span class="pin">${icon('pin')}</span><span><b>${esc(v.name)}</b> <u>${esc(v.address)}</u></span>`)}
 	${booked && `<div class="booked"><span class="pin">${icon('court')}</span><p><b>${booked}</b>${note && `<br>${note}`}</p></div>`}</div>`;
 
+/* Opens the booking website, or an email to the venue. There is no link if it's neither. */
+export function bookingLink({ name, booking }) {
+	const email = /^[^\s@/:?]+@[^\s@/:?]+\.[^\s@/:?]+$/.test(booking), site = /^(https?:\/\/)?[^\s@/:]+\.[^\s@/:]+([/?#:]\S*)?$/i.test(booking);
+	if (!email && !site) return '';
+	const to = email ? 'mailto:' + booking : /^https?:/i.test(booking) ? booking : 'https://' + booking;
+	const B = location.search === '?b';
+	return `${B ? '<br>' : ' · '}<a class="map ${B ? 'play-at' : ''}" href="${esc(to)}" ${email ? '' : 'target="_blank" rel="noopener"'} aria-label="${email ? 'Email' : 'Book'} ${esc(name)}">${B ? icon(email ? 'mail' : 'book') + `<u>${email ? 'Email to book' : 'Book online'}</u>` : email ? 'Email' : 'Book'}</a>`;
+}
+
 /* What is typed in the search can start any word of a venue's name or address */
 let typed = '';
 const found = text => ` ${text}`.toLowerCase().includes(` ${typed.trim().toLowerCase()}`);
@@ -30,7 +39,7 @@ document.addEventListener('input', e => {
 export function venuesScreen() {
 	const about = v => `${v.name} ${v.address}`, any = app.S.venues.some(v => found(about(v)));
 	const list = app.S.venues.map(v => `<li data-venue="${esc(about(v))}" ${found(about(v)) ? '' : 'hidden'}><span class="grow"><b>${esc(v.name)}</b><br>${mapLink(v)}<br>
-		<span class="soft">${money(v.rate)} per court hour${v.notice === null ? '' : `<br>${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`}</span></span>
+		<span class="soft">${money(v.rate)} per court hour${location.search === '?b' ? '' : bookingLink(v)}${v.notice === null ? '' : `<br>${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`}${location.search === '?b' ? bookingLink(v) : ''}</span></span>
 		${btn('venue', 'Edit', '', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</li>`).join('');
 	return `${list && `<label>Search venues<input id="find-venue" type="search" autocomplete="off" maxlength="60" value="${esc(typed)}"></label>`}<div class="card"><h2>Saved venues</h2>${btn('venue', 'Add a venue', 'go')}${list ? `<ul class="tall">${list}</ul><p id="no-venue" class="soft" role="status">${any ? '' : 'No match'}</p>` : '<p class="soft">No venues yet</p>'}</div>`;
 }
