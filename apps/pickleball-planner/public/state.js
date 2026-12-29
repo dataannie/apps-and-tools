@@ -17,13 +17,14 @@ const statsPath = () => (organiser() && app.statsOf === 'everyone' ? `stats?${ne
 export const dataFor = tab => ({ group: 'group', stats: statsPath() })[tab] ?? 'me';
 export const joining = () => (!app.S.role ? 'code' : app.S.me ? app.step : app.S.admin ? 'groups' : 'name');
 
-/* Ask the server for something and keep its reply. Returns false, with a message, if it refuses.
+/* Ask the server for something and keep its reply. Returns false, with a message, if it refuses. A form that shows its own
+   message gives fail, and stays as it is.
    Changes are sent one at a time, so a double tap counts once. */
 let busy = false;
 /* How many times the server has been asked, so an older reply never replaces a newer one */
 let asks = 0;
 export const sending = () => busy;
-export async function send(path, body) {
+export async function send(path, body, fail) {
 	if (busy) return false;
 	busy = true;
 	asks++;
@@ -31,6 +32,10 @@ export async function send(path, body) {
 		app.S = await api(path, body);
 		return true;
 	} catch (err) {
+		if (fail) {
+			fail(err.message);
+			return false;
+		}
 		toast(err.message);
 		// The code changed, or this person is no longer an organiser
 		if (app.S?.me && [401, 403, 412].includes(err.status)) await refresh();
