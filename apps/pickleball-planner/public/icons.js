@@ -2,7 +2,6 @@ import { app } from './state.js';
 
 const PATHS = {
 	pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM14.5 9.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
-	map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
 	book: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
 	mail: 'M3 5h18v14H3zM3 7l9 6 9-6',
 	court: 'M4 4h16v16H4zM12 4v16M4 12h16',

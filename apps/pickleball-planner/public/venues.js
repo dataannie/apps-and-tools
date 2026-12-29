@@ -1,9 +1,8 @@
-import { btn, esc, toast } from './ui.js';
+import { $, btn, esc, toast } from './ui.js';
 import { icon } from './icons.js';
 import { app, send } from './state.js';
 import { placeBox } from './places.js';
-import { section } from './stats-table.js';
-import { box, number, openForm, removeButton, saveForm, secondTap, values } from './form.js';
+import { box, number, openForm, saveForm, values } from './form.js';
 
 const venue = id => app.S.venues.find(v => v.id === id);
 export const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
@@ -17,23 +16,22 @@ export const locationCard = (v, booked = '', note = '') => `<div class="location
 	${booked && `<div class="booked"><span class="pin">${icon('court')}</span><p><b>${booked}</b>${note && `<br>${note}`}</p></div>`}</div>`;
 
 /* Where to book: a website or an email address. Anything else shows as it was typed. */
-function bookingLink(text) {
+export function bookingLink(text) {
 	const email = /^[^\s@/:?]+@[^\s@/:?]+\.[^\s@/:?]+$/.test(text), site = /^(https?:\/\/)?[^\s@/:]+\.[^\s@/:]+([/?#:]\S*)?$/i.test(text);
-	if (!email && !site) return esc(text);
+	if (!email && !site) return `<span>${esc(text)}</span>`;
 	const to = email ? 'mailto:' + text : /^https?:/i.test(text) ? text : 'https://' + text;
 	return `<a class="map play-at" href="${esc(to)}" ${email ? '' : 'target="_blank" rel="noopener"'}>${icon(email ? 'mail' : 'book')}<u>${email ? 'Email to book' : 'Book online'}</u></a>`;
 }
-/* What is known about a venue, with a label for each. Blank ones are left out. */
-const facts = v => [
-	['Court hire', `${money(v.rate)} per hour`],
-	['Cancelling', v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice`], ['Racquet hire', esc(v.racquets)], ['Notes', v.notes && `<span class="lines">${esc(v.notes)}</span>`],
-].filter(([, value]) => value).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
+/* An open venue. Blank details are left out. */
+const details = v => `<div class="details" id="venue-${esc(v.id)}"><div class="links">${v.booking && bookingLink(v.booking)}${btn('venue', 'Edit', 'link', v.id, `Edit ${v.name}`)}</div>
+	<p>${[`${money(v.rate)} per court hour`, v.notice !== null && `${v.notice} hour${v.notice === 1 ? '' : 's'} of notice to cancel`, v.racquets && `Racquet hire: ${esc(v.racquets)}`, esc(v.notes)].filter(Boolean).join('\n')}</p></div>`;
 
+/* The venues tapped open */
+const opened = new Set();
 export function venuesScreen() {
-	const cards = app.S.venues.map(v => section('venue-' + v.id, `${esc(v.name)}<span class="under">${icon('pin')}<span>${esc(v.address)}</span></span>`, `<div class="venue-links">${mapTo(v, 'map play-at', `${icon('map')}<u>Open map</u>`)}${v.booking && bookingLink(v.booking)}</div>
-		<dl class="facts">${facts(v)}</dl>
-		<div class="row">${btn('venue', 'Edit', 'grow', v.id, `Edit ${v.name}`)}${removeButton('archive', v.id, v.name)}</div>`)).join('');
-	return `${btn('venue', 'Add a venue', 'go')}${cards || '<p class="soft">No venues yet</p>'}`;
+	const row = (v, open = opened.has(v.id)) => `<li><div class="top"><h2><button type="button" data-a="venueOpen" data-i="${esc(v.id)}" aria-expanded="${open}">${esc(v.name)}</button></h2>
+		${mapTo(v, 'play-at', `${icon('pin')}<u>${esc(v.address)}</u>`)}</div>${open ? details(v) : ''}</li>`;
+	return `${btn('venue', 'Add a venue', 'go')}${app.S.venues.length ? `<ul class="venues">${app.S.venues.map(v => row(v)).join('')}</ul>` : '<p class="soft">No venues yet</p>'}`;
 }
 
 const noticeBox = (n, value) => number(n, 'Hours of notice', value, 'decimal', 'placeholder="Optional"');
@@ -47,18 +45,32 @@ export const actions = {
 	venue: id => {
 		editing = id;
 		const v = id ? venue(id) : {};
-		openForm('venue', id ? 'Edit venue' : 'Add a venue', `${placeBox('name', v.name)}
+		openForm('venue', id ? 'Edit venue' : 'Add a venue', `${id && btn('archive', 'Remove', 'link hot remove', id, `Remove ${v.name}`)}${placeBox('name', v.name)}
 			${box('address', 'Address', v.address, 'autocomplete="off" maxlength="120"')}
 			<div class="pair">${number('rate', '$ per court hour', v.rate)}${noticeBox('notice', v.notice)}</div>
 			${box('booking', 'Booking website or email', v.booking, 'type="email" autocomplete="off" maxlength="300"')}
 			${box('racquets', 'Racquet hire', v.racquets, 'autocomplete="off" maxlength="120"')}
 			<label>Notes<textarea name="notes" rows="3" autocomplete="off" maxlength="1000">${esc(v.notes)}</textarea></label>`);
 	},
-	archive: async id => {
-		if (!secondTap(id)) return;
-		const { name } = venue(id);
-		if (await send('venues/archive', { id })) toast(`${name} removed`);
+	venueOpen: id => {
+		if (!opened.delete(id)) opened.add(id);
 		app.render();
+		document.querySelector(`[data-a=venueOpen][data-i="${id}"]`).focus({ preventScroll: true });
+	},
+	/* Needs a second tap within a few seconds. The form isn't drawn again, so what is typed stays. */
+	archive: async id => {
+		const button = $('form').querySelector('.remove'), { name } = venue(id);
+		if (!button.classList.contains('armed')) {
+			const label = (armed, text, what) => {
+				button.classList.toggle('armed', armed);
+				button.textContent = text;
+				button.setAttribute('aria-label', what);
+			};
+			label(true, 'Remove?', `Tap again to remove ${name}`);
+			setTimeout(label, 3500, false, 'Remove', `Remove ${name}`);
+			return;
+		}
+		return saveForm('venues/archive', { id }, `${name} removed`);
 	},
 };
 export const forms = {

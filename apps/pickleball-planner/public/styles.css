@@ -87,16 +87,24 @@ main>.stack{gap:16px}
 /* Two in a row, or one when the text is too big for that. The other grids below work the same way. */
 .pair{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(calc(7.5*var(--unit)),50% - 4px)),1fr));gap:12px 8px;align-items:end}
 .map{color:var(--court);display:inline-block;padding:10px 0;margin:-10px 0}
-/* A venue's details, each beside its label, or below it when the text is too big for that */
-.facts{display:grid;gap:8px;margin:0}
-.facts div{display:flex;flex-wrap:wrap;gap:0 8px}
-.facts dt{flex:0 0 calc(6.5*var(--unit));color:var(--soft)}
-.facts dd{flex:1 1 calc(9*var(--unit));margin:0;overflow-wrap:anywhere}
-.venue-links{display:flex;flex-wrap:wrap;gap:20px 24px}
-.under{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:var(--small);font-weight:400;color:var(--soft)}
-.under .icon{flex:none;width:16px;height:16px}
-/* Text typed with line breaks */
-.lines{white-space:pre-line}
+/* Saved venues. A tap anywhere on the top of a row opens it, apart from the address, which opens the map. */
+.venues{padding:0 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow-wrap:anywhere}
+.venues li{display:block;padding:0}
+.venues .top{position:relative;padding:12px 32px 0 0}
+.venues h2 button{display:block;min-height:0;padding:0;border:0;border-radius:0;background:none;text-align:left;overflow-wrap:anywhere}
+.venues h2 button::before{content:"";position:absolute;inset:0 -16px}
+.venues h2 button::after{content:"";position:absolute;right:4px;top:calc(50% - 7px);width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.venues [aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
+.venues h2 button:focus-visible{outline:0}
+.venues h2 button:focus-visible::before{outline:3px solid var(--court);outline-offset:-3px;border-radius:16px}
+.venues .top a{position:relative;min-height:44px;padding:4px 0 8px;color:var(--court)}
+.venues .details{margin-top:-4px;padding-bottom:12px}
+.venues .details p{white-space:pre-line}
+.venues .links{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
+.venues .links>*{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;font-size:var(--text)}
+/* At the top right of a form, across from its title */
+.remove{position:absolute;top:5px;right:16px;margin:0;color:var(--hot);text-align:right}
+.remove.armed{padding:4px 12px;color:#fff;background:var(--hot);text-decoration:none}
 /* The venue of one time in a vote. A long name wraps beside its icon. */
 .play-at{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 .play-at .icon{flex:none}
