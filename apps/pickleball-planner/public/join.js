@@ -3,7 +3,7 @@ import { combo, lists } from './combo.js';
 import { follow } from './links.js';
 import { app, joining, memberView, organiser, send } from './state.js';
 
-const inGroup = () => (app.S.in?.name ? `<p class="soft">${esc(app.S.in.name)}</p>` : '');
+const inGroup = () => (app.S.in?.name && !app.S.admin ? `<p class="soft">${esc(app.S.in.name)}</p>` : '');
 
 export function joinScreen() {
 	const { S } = app, cancel = S.me ? btn('cancel', 'Cancel', 'grow') : '', other = btn('recode', 'Use another code', 'link');

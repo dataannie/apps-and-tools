@@ -54,7 +54,7 @@ export async function signedIn(db, env, request) {
 			await db.batch([db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(token), db.prepare('DELETE FROM admin_names WHERE token = ?').bind(token)]);
 			return null;
 		}
-		return { token, role: 'organiser', admin: true, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : row.group_id ? outsider(row.group_id) : null };
+		return { token, role: 'organiser', admin: true, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : row.group_id ? outsider(env, row.group_id) : null };
 	}
 	const who = { token, role: row.role, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : null };
 	// Someone who is no longer an organiser drops back to the member view
@@ -89,14 +89,14 @@ export async function enterCode(db, env, request, { code }, now = Date.now()) {
 	const wait = await countTry(db, client, now), found = await findCode(db, env, code);
 	if (!found) throw new Oops(403, "That code doesn't match");
 	const { admin } = found, was = admin && await signedIn(db, env, request), role = found.role ?? 'organiser', group = found.group ?? (was?.group || '');
-	const me = was?.me ?? (group ? outsider(group) : null), member = me && !me.outside ? me.id : null;
+	const me = was?.me ?? (group ? outsider(env, group) : null), member = me && !me.outside ? me.id : null;
 	const raw = crypto.randomUUID() + crypto.randomUUID(), token = await hash(raw), old = tokenIn(request);
 	await db.batch([
 		uncount(db, client, admin, wait),
 		db.prepare('DELETE FROM sign_ins WHERE token = ?').bind(old ? await hash(old) : ''),
 		db.prepare('DELETE FROM admin_names WHERE token = ?').bind(old ? await hash(old) : ''),
 		db.prepare('INSERT INTO sign_ins (token, role, group_id, member_id, admin) VALUES (?, ?, ?, ?, ?)').bind(token, role, group, admin ? member : null, admin ? await adminHash(env) : null),
-		...(admin && group ? [addOutsider(db, group)] : []),
+		...(admin && group ? [addOutsider(db, env, group)] : []),
 		...(admin && member ? [keepName(db, token, group, member)] : []),
 	]);
 	return { who: { token, role, group, me: admin ? me : null, ...(admin && { admin }) }, cookie: `${COOKIE}=${raw}; Path=/; Max-Age=${YEAR}; Secure; HttpOnly; SameSite=Lax` };

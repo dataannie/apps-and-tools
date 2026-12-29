@@ -37,6 +37,8 @@ button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radi
 .hot{color:var(--hot)}
 .soft,.hint{color:var(--soft)}
 label,.label,.hint{font-size:var(--small)}
+/* On its own line above the back button and title */
+#in{flex:1 0 100%;margin-bottom:-8px;text-align:right;overflow-wrap:anywhere}
 #who{flex:1 1 calc(7*var(--unit));max-width:max-content;margin-left:auto;overflow-wrap:anywhere}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:76px}
 .card,form,dialog[open]{display:grid;gap:12px}
@@ -182,6 +184,9 @@ details.card{display:block}
 /* The whole card opens it */
 summary{display:flex;justify-content:space-between;align-items:center;font-weight:700;list-style:none;cursor:pointer;margin:-16px;padding:16px 20px 16px 16px}
 summary::-webkit-details-marker{display:none}
+summary h2{flex:1;overflow-wrap:anywhere}
+summary .pill{margin-right:12px}
+#no-group:empty{display:none}
 [open]>summary::after{transform:translateY(4px) rotate(225deg)}
 details[open]>summary{margin-bottom:-4px}
 #clock{width:min(330px,calc(100vw - 24px))}

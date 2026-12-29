@@ -33,7 +33,7 @@ The app can hold several groups. Each one has one or more organisers and its own
 - Codes ignore capitals, and a space counts as a hyphen. A group keeps the codes it has until an organiser makes a new one.
 - A new group starts empty. The first person to use its organiser code becomes the first organiser.
 - The super admin has the organiser view in every group. They aren't on a group's player list, and can't vote or RSVP until they pick a player name there. The phone remembers that name for each group.
-- A session the super admin hosts without a player name shows "Super admin" as the host.
+- The super admin goes by their own name in every group, including as the host and in recent changes. It's set with the app's hosting settings.
 - Someone who plays in two groups uses a code for each, one at a time.
 - If a second tab has switched to another group, a change made in the first tab isn't saved. The page updates and asks the person to try again.
 - Groups can be renamed. They can't be deleted in the app.
@@ -206,7 +206,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
 | My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers pick a player to view it as, or switch to Everyone |
 | Everyone's stats (organiser) | A session picker, totals, the games in one session, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
-| Groups (super admin) | Every group with its name, number of players and organisers, and both codes, hidden until tapped. The open group is marked | Add, rename or open a group, show a code, copy an organiser invite (app link and organiser code) |
+| Groups (super admin) | Every group with its name, number of players and organisers, and both codes, hidden until tapped. Each one opens and closes by its heading, and starts closed unless it's new. The phone remembers which are open. The group in use is marked | Search by the start of any word in a name, add, rename or open a group, show a code, copy an organiser invite (app link and organiser code) |
 | Venues (organiser) | Saved venues with address, price and cancellation notice | Add, edit or archive a venue |
 | Group (organiser) | The group's name, with the current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Show or hide either code, make a new one, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away makes a new organiser code |
 
@@ -217,7 +217,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
 - Four text sizes: page titles (36px), the round, timer, court numbers and a page's venue name (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits and am/pm buttons, the card with your own court and full screen have their own sizes.
 - Text grows with the text size set on the phone. On Android it stays one step smaller than the setting, and never goes below the sizes above. Rows wrap to make room, and wide tables scroll sideways. Page titles, the bottom menu, the calendar and full screen buttons grow less.
-- The super admin sees the open group's name in small text above the page title.
+- The super admin sees the open group's name in small text at the top right of every page in it, on its own line above the back button and page title.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
 - The location on a session or vote is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.

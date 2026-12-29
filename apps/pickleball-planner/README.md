@@ -49,8 +49,9 @@ The super admin code opens the **Groups** page, which lists every group with its
 
 - **Adding a group.** Tap **New group** and give it a name. The app makes a player code and an organiser code. Tap **Copy organiser invite** and send it to whoever will run the group. The first person to use the organiser code becomes its first organiser.
 - **Codes.** A player code is two pickleball words and an everyday word, such as `dink-paddle-maple`. An organiser code has three pickleball words, such as `lob-kitchen-volley-tiger`. Capitals don't matter, and a space works the same as a hyphen.
-- **Switching group.** Tap **Open group** to see a group as an organiser. The group's name shows above the page title. To change groups, tap your name and then **Switch group**.
-- **Playing in a group.** The super admin isn't on a group's player list. To vote, RSVP or see your own stats, tap your name and then **Pick a player name**. The app remembers the name for each group on that phone.
+- **Finding a group.** Tap a group's name to open or close its details. The search box at the top finds a group by any word in its name.
+- **Switching group.** Tap **Open group** to see a group as an organiser. The group's name shows at the top right of every page. To change groups, tap your name and then **Switch group**.
+- **Playing in a group.** The super admin shows as Annie in every group, but isn't on its player list. To vote, RSVP or see your own stats, tap your name and then **Pick a player name**. The app remembers the name for each group on that phone.
 - **What the super admin sees.** Everything an organiser sees in every group, including names and who has paid.
 - **Links.** A link only opens for people in its group.
 
@@ -173,6 +174,8 @@ Cloudflare fills in the repository's name, so change it to `pickleball-planner`.
 The player and organiser codes need at least 4 characters each, and the two must differ. The super admin code needs at least 12. Make it long and hard to guess, because it opens every group. Capitals don't matter. Don't reuse a password.
 
 The app copies the player and organiser codes to its database the first time someone enters one. After that, change them in the Group tab. Changing those two secrets does nothing.
+
+The super admin's name is `ADMIN_NAME` in [`wrangler.jsonc`](wrangler.jsonc). It isn't a secret.
 
 The super admin code is never copied to the database or shown in the app. To change it, change the secret and deploy. Everyone who used the old one is signed out. Without this secret, the Groups page can't be opened and the groups work as usual.
 
