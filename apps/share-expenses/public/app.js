@@ -80,14 +80,13 @@ const cog = () => profileBtn();
 const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label="${name === 'close' ? 'Close' : 'Back'}">${icon(name)}</a>`;
 
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived', deleted: 'Deleted' };
-const RANK = { active: 0, ready: 1, settled: 2, archived: 3, deleted: 4 };
 const adminBar = tab => (ME?.admin ? `<nav class="bar two" aria-label="Admin"><a href="#"${tab === 'groups' ? ' aria-current="page"' : ''}>${icon('groups')}Groups</a><a href="#people"${tab === 'people' ? ' aria-current="page"' : ''}>${icon('people')}People</a></nav>` : '');
 let homeFilter = 'all', homeQuery = '', homeStates = [], homeLoaded = false, DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeList() {
 	const q = homeQuery.trim().toLowerCase();
-	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name))
-		.filter(st => (homeFilter === 'all' || st.status === homeFilter) && st.group.name.toLowerCase().includes(q));
+	// The server sends the groups newest activity first, and the order stays through search and the filter
+	const list = homeStates.filter(st => (homeFilter === 'all' || st.status === homeFilter) && st.group.name.toLowerCase().includes(q));
 	if (list.length) return list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('');
 	if (!homeStates.length) return `<p class="dim">No groups yet.</p>${DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`;
 	return '<p class="dim">No groups match.</p>';

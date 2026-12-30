@@ -3,6 +3,7 @@ import { needOrganiser } from './auth.js';
 import { digits } from '../public/money.js';
 import { balances } from '../public/balances.js';
 import { currenciesOf } from './groups.js';
+import { touch } from './status.js';
 
 /* Convert all: an organiser moves every balance that isn't in one currency into it, at rates they confirm.
    The conversion is a record of its own. Expenses and payments are never rewritten, so undoing it only removes the record. */
@@ -66,6 +67,7 @@ export async function convertAll(db, groupId, who, { currency, rates }, { expens
 	await db.batch([
 		db.prepare('INSERT INTO conversions (id, group_id, currency, rates, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, groupId, currency, JSON.stringify(used), who.id, at),
 		...lines.map(l => db.prepare('INSERT INTO conversion_lines (conversion_id, member_id, currency, amount, to_amount) VALUES (?, ?, ?, ?, ?)').bind(id, l.member, l.currency, l.amount, l.toAmount)),
+		touch(db, groupId),
 	]);
 }
 
@@ -79,5 +81,5 @@ export async function undoConversion(db, groupId, who, { id }, { settled, conver
 	if (!c) throw new Oops(404, 'That conversion is no longer listed');
 	if (c.id !== conversions.at(-1).id) throw new Oops(409, 'Undo the newest conversion first');
 	if (!undoable(c, conversions, settled)) throw new Oops(409, 'Undo the payments made since first');
-	await db.prepare('DELETE FROM conversions WHERE id = ?').bind(c.id).run();
+	await db.batch([db.prepare('DELETE FROM conversions WHERE id = ?').bind(c.id), touch(db, groupId)]);
 }

@@ -101,6 +101,8 @@ async function makeGroup(db, def, viewer, others) {
 		await db.batch(made.map((p, i) => db.prepare('INSERT INTO settled (id, group_id, from_member, to_member, currency, amount, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
 			.bind(crypto.randomUUID(), id, p.from, p.to, p.currency, p.amount, p.from, addedAt(Math.max(1, last - 1 - i)))));
 	}
+	// The newest thing that happened, as when a real group is used
+	await db.prepare('UPDATE groups SET active_at = (SELECT MAX(t) FROM (SELECT MAX(created_at) AS t FROM expenses WHERE group_id = ?1 UNION ALL SELECT MAX(created_at) FROM settled WHERE group_id = ?1)) WHERE id = ?1').bind(id).run();
 	return { id, name: def.name, emoji: def.emoji };
 }
 

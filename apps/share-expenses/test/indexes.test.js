@@ -5,6 +5,8 @@ import { fakeD1 } from './d1.js';
 
 const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_versions' ORDER BY name`;
 
+const plain = rows => rows.map(r => ({ ...r }));
+
 /* Every row of every table, so two databases can be compared */
 async function snapshot(db) {
 	const out = {};
@@ -30,18 +32,16 @@ async function before() {
 	return db;
 }
 
-test('the newest migration loses nothing, and new columns start empty', async () => {
+test('the newest migration loses nothing, and a group starts from its latest expense, payment or conversion', async () => {
 	const db = await before(), backup = await snapshot(db);
 	assert.ok(Object.values(backup).every(rows => rows.length > 0), 'every table has rows to lose');
 	assert.equal(await migrate(db), MIGRATIONS.length);
 	const after = await snapshot(db);
 	// Only the new columns differ, and they are empty
-	for (const [table, extra] of [['people', ['deleted_at']], ['groups', ['deleted_at', 'deleted_by']]]) {
-		after[table] = after[table].map(r => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(r)).filter(([k]) => !extra.includes(k)))));
-		for (const r of (await db.prepare(`SELECT ${extra.join(', ')} FROM ${table}`).all()).results) assert.ok(Object.values(r).every(v => v === null));
-		after[table].sort();
-	}
+	after.groups = after.groups.map(r => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(r)).filter(([k]) => k !== 'active_at')))).sort();
 	assert.deepEqual(after, backup);
+	// The one new column holds the newest time saved for the group: the expense, payment and conversion above were all saved at 1
+	assert.deepEqual(plain((await db.prepare('SELECT id, active_at FROM groups').all()).results), [{ id: 'g1', active_at: 1 }]);
 	assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, []);
 	assert.equal((await db.prepare('PRAGMA integrity_check').first()).integrity_check, 'ok');
 });
@@ -68,4 +68,21 @@ test('running the migrations again changes nothing', async () => {
 	const done = await snapshot(db);
 	await migrate(db);
 	assert.deepEqual(await snapshot(db), done);
+});
+
+test('the newest migration takes the latest time of any kind, and leaves a group with none empty', async () => {
+	const db = fakeD1();
+	await migrate(db, MIGRATIONS.slice(0, -1));
+	const run = sql => db.prepare(sql).run();
+	await run("INSERT INTO people (id, name) VALUES ('p1', 'Jo')");
+	for (const g of ['g1', 'g2', 'g3', 'g4']) await run(`INSERT INTO groups (id, name, code, currency) VALUES ('${g}', '${g}', '${g}${g}${g}', 'AUD')`);
+	for (const g of ['g1', 'g2', 'g3']) await run(`INSERT INTO members (id, group_id, name, person_id) VALUES ('m${g}', '${g}', 'Jo', 'p1')`);
+	await run("INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, created_at) VALUES ('e1', 'g1', 'x', 'Food', '2026-01-01', 'mg1', 'mg1', 1, 'AUD', 'AUD', 1, 10)");
+	await run("INSERT INTO settled (id, group_id, from_member, to_member, currency, amount, created_by, created_at) VALUES ('s1', 'g1', 'mg1', 'mg1', 'AUD', 1, 'mg1', 30)");
+	await run("INSERT INTO conversions (id, group_id, currency, rates, created_by, created_at) VALUES ('c1', 'g2', 'AUD', '{}', 'mg2', 20)");
+	await run("INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, created_at) VALUES ('e2', 'g3', 'x', 'Food', '2026-01-01', 'mg3', 'mg3', 1, 'AUD', 'AUD', 1, 5)");
+	await migrate(db);
+	assert.deepEqual(plain((await db.prepare('SELECT id, active_at FROM groups ORDER BY id').all()).results), [
+		{ id: 'g1', active_at: 30 }, { id: 'g2', active_at: 20 }, { id: 'g3', active_at: 5 }, { id: 'g4', active_at: null },
+	]);
 });

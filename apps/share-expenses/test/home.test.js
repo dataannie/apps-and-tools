@@ -18,9 +18,11 @@ test('home lists each group with the status the group page shows', async () => {
 	for (const g of home.groups) assert.equal(g.status, (await jo.in(g.id, 'state')).body.status, g.name);
 	assert.deepEqual(new Set(home.groups.map(g => g.status)), new Set(['active', 'ready', 'settled', 'archived']));
 	assert.deepEqual(Object.keys(home.groups[0]).sort(), ['emoji', 'id', 'name', 'status']);
-	// The names stay sorted like the old list
-	const names = home.groups.map(g => g.name);
-	assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
+	// Newest activity first
+	const order = (await env.DB.prepare('SELECT name FROM groups ORDER BY active_at IS NULL, active_at DESC, name COLLATE NOCASE, id').all()).results.map(r => r.name);
+	assert.deepEqual(home.groups.map(g => g.name), order);
+	const times = (await env.DB.prepare('SELECT active_at AS t FROM groups').all()).results.map(r => r.t);
+	assert.ok(new Set(times.filter(Boolean)).size > 1, 'sample groups have different activity times');
 });
 
 test('home shows someone only their own groups, and an admin every group', async () => {

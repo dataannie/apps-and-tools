@@ -3,7 +3,7 @@ import { CATEGORIES } from '../public/categories.js';
 import { shares } from './split.js';
 import { CURRENCIES, digits } from '../public/money.js';
 import { currenciesOf } from './groups.js';
-import { clearDone } from './status.js';
+import { clearDone, touch } from './status.js';
 import { mustBeUnlocked } from './convert.js';
 
 const MAX = 1e12;
@@ -74,7 +74,7 @@ export async function saveExpense(db, groupId, who, body) {
 			.bind((id = key ?? crypto.randomUUID()), groupId, title, body.category, body.date, body.paidBy, who.id, body.amount, currency, bucket, bucketAmount, rate, Date.now()),
 	];
 	// Changing an expense means everyone has to check again, so the done marks clear in the same batch
-	await db.batch([...make, ...split.map(s => db.prepare('INSERT INTO shares (expense_id, member_id, amount) VALUES (?, ?, ?)').bind(id, s.member, s.amount)), clearDone(db, groupId)]);
+	await db.batch([...make, ...split.map(s => db.prepare('INSERT INTO shares (expense_id, member_id, amount) VALUES (?, ?, ?)').bind(id, s.member, s.amount)), clearDone(db, groupId), touch(db, groupId)]);
 	return id;
 }
 
@@ -83,7 +83,7 @@ export async function deleteExpense(db, groupId, who, { id }) {
 	if (!old) throw new Oops(404, 'That expense is no longer listed');
 	if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can delete it');
 	await mustBeUnlocked(db, groupId, old.at);
-	await db.batch([db.prepare('DELETE FROM expenses WHERE id = ?').bind(String(id)), clearDone(db, groupId)]);
+	await db.batch([db.prepare('DELETE FROM expenses WHERE id = ?').bind(String(id)), clearDone(db, groupId), touch(db, groupId)]);
 }
 
 export const hasExpenses = async (db, memberId) => !!(await db.prepare(
