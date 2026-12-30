@@ -593,8 +593,9 @@ const ACTIONS = {
 		const { rows } = shareRows(), typed = Object.keys(f.fixed).length;
 		const split = typed ? { type: 'exact', shares: Object.fromEntries(rows.filter(r => r.on).map(r => [r.id, r.amount])) } : { type: 'even', members: rows.filter(r => r.on).map(r => r.id) };
 		S = await api(`g/${gid()}/expenses/save`, { id: f.id, key: f.key, title: f.title.trim(), category: f.category, date: f.date, paidBy: f.paidBy, amount: amt(), currency: f.currency, convert: converting(), homeAmount: converting() ? total() : undefined, split });
+		const edited = !!f.id;
 		f = null; entry = '';
-		go(`g/${gid()}/timeline`);
+		go(edited ? `g/${gid()}/timeline` : `g/${gid()}`);
 	},
 	open: id => {
 		const e = S.expenses.find(x => x.id === id), mayChange = (e.createdBy === S.me.id || S.me.organiser) && !ro() && !e.locked;
