@@ -290,9 +290,11 @@ function infoScreen() {
 	const end = gone ? act('restoregroup', 'Restore group', 'ghost wide mt')
 		: `${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${S.me.organiser && ro() ? act('ask-delgroup', 'Delete group', 'danger wide') : ''}${act('leave', 'Leave group', 'danger wide')}`;
 	return `<main class="screen">${head(backTo(`#g/${g.id}`), 'Group', cog())}
+		${org ? act('editgroup', `<span class="tile">${esc(g.emoji || '💸')}</span><b>${esc(g.name)}</b>${icon('more')}`, 'row-card', '', 'Rename group or change icon') : ''}
+		<h3>Members</h3>
 		${org ? `<form data-form="addmember" class="inline-form"><input name="name" aria-label="Add a member" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
-		<h3>Members</h3><div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
-		<h3>Currencies</h3><div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>${org ? act('currencies', 'Change currencies', 'ghost sm mt') : ''}
+		<div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
+		<h3>Currencies</h3>${org ? act('currencies', 'Change currencies', 'ghost sm') : ''}<div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>
 		${end}</main>`;
 }
 
@@ -676,6 +678,11 @@ const ACTIONS = {
 		sheet(`<h3>${esc(m.name)}</h3><div class="stack"><form data-form="rename" data-id="${esc(id)}" class="inline-form"><input name="name" value="${esc(m.name)}" maxlength="24" required><button class="primary" type="submit">Rename</button></form>
 			${org ? act('toggle-org', m.organiser ? 'Remove as organiser' : 'Make organiser', 'ghost wide', id) + act('ask-remove', 'Remove from group', 'danger wide', id) : ''}</div>`);
 	},
+	editgroup: () => {
+		lastEmoji = S.group.emoji || DEFAULT_EMOJI;
+		sheet(`<form data-form="editgroup" class="stack"><div class="namerow"><label class="iconfield"><span class="lbl">Icon</span><input class="emoji" name="emoji" data-on="emoji" value="${esc(lastEmoji)}" autocomplete="off" inputmode="text" spellcheck="false" aria-label="Icon, any emoji"></label>
+			<label class="grow">Group name<input name="name" value="${esc(S.group.name)}" maxlength="24" required autocomplete="off" enterkeyhint="done" autofocus></label></div><button class="primary wide" type="submit">Save</button></form>`);
+	},
 	'toggle-org': async id => { const m = S.members.find(x => x.id === id); S = await api(`g/${gid()}/members/organiser`, { id, organiser: !m.organiser }); sheet(); show(); },
 	'ask-remove': id => sheet(`<h3>Remove ${esc(S.members.find(x => x.id === id).name)}?</h3><div class="duo">${act('remove', 'Remove', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
 	remove: async id => { S = await api(`g/${gid()}/members/remove`, { id }); sheet(); show(); },
@@ -767,6 +774,7 @@ const FORMS = {
 		show();
 	},
 
+	editgroup: async b => { S = await api(`g/${gid()}/group/save`, { name: b.name, emoji: b.emoji }); sheet(); show(); },
 	addmember: async b => { S = await api(`g/${gid()}/members/add`, { name: b.name }); show(); },
 	rename: async (b, form) => { S = await api(`g/${gid()}/members/rename`, { id: form.dataset.id, name: b.name }); sheet(); show(); },
 	convertall: async () => {

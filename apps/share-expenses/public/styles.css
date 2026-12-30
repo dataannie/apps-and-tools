@@ -2,7 +2,7 @@
    the text-scale tag in index.html, one step (1.15 times) behind it. An iPhone needs its own body font, which is 17px at the normal setting. */
 :root{--unit:clamp(16px,calc(1rem/1.15),32px);--small:calc(.875*var(--unit));--body:var(--unit);--title:calc(1.75*var(--unit));--big:calc(3*var(--unit))}
 @supports(font:-apple-system-body){@media(pointer:coarse){html{font:-apple-system-body}:root{--unit:clamp(16px,calc(16rem/17),32px)}}}
-/* Type: Inter, 400 and 700 only. Five sizes: 15 labels and hints, 17 body, 20 titles and amounts, 28 screen titles, 40 the big number.
+/* Type: Inter, 400 and 700 only. Sizes as multiples of --unit (16px, or 17px on an iPhone): .875 labels and hints, 1 body, 1.25 the group title in the header, 1.75 titles and amounts (--title), 3 the big number.
    Colour: one ink, one tint for surfaces, green and terracotta for money only. No borders on cards. */
 @font-face{font-family:Inter;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
@@ -20,7 +20,7 @@ b,strong{font-weight:700}
 /* Layout on an 8px grid: 16 page edge, 16 between blocks, 8 between buttons; 4px steps only inside components */
 .screen{max-width:520px;margin:0 auto;padding:0 16px 112px;display:flex;flex-direction:column;gap:16px;min-height:calc(100dvh - 36px)}
 .hd{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;min-height:64px;position:sticky;top:0;background:var(--bg);z-index:5;padding:0}
-.hd h2{font-size:var(--body);font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd h2{font-size:calc(1.25*var(--unit));font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd h2:empty{display:none}
 .hd .right{display:flex;justify-content:flex-end}
 .flow .hd{grid-template-columns:48px 1fr auto}
@@ -28,7 +28,7 @@ b,strong{font-weight:700}
 .hd .right .ib{margin-right:-14px}
 .hd.home{grid-template-columns:1fr auto}
 .hd.home h1{font-size:var(--title);line-height:1.15;font-weight:700;text-align:left}
-.hd .title{margin:0 auto;background:none;border:0;font-size:var(--body);font-weight:700;text-align:center;min-height:48px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hd .title{margin:0 auto;background:none;border:0;font-size:calc(1.25*var(--unit));line-height:1.15;font-weight:700;text-align:center;min-height:48px;padding:6px 4px;max-width:100%;min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .ib{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:0;background:none}
 .ic{width:24px;height:24px}
 .dim{color:var(--dim)}.small{font-size:var(--small)}.pos{color:var(--pos)}.neg{color:var(--neg)}

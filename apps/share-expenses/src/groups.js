@@ -91,3 +91,9 @@ export async function saveCurrencies(db, groupId, who, { currencies }) {
 	if (used) throw new Oops(409, `Some expenses use ${used.currency}`);
 	await db.prepare('UPDATE groups SET currencies = ? WHERE id = ?').bind(JSON.stringify(want), groupId).run();
 }
+
+/* An organiser renames the group or changes its icon */
+export async function saveGroup(db, groupId, who, { name, emoji }) {
+	needOrganiser(who);
+	await db.prepare('UPDATE groups SET name = ?, emoji = ? WHERE id = ?').bind(cleanName(name, 'group name'), cleanEmoji(emoji), groupId).run();
+}
