@@ -82,16 +82,23 @@ const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived', deleted: 'Deleted' };
 const RANK = { active: 0, ready: 1, settled: 2, archived: 3, deleted: 4 };
 const adminBar = tab => (ME?.admin ? `<nav class="bar two" aria-label="Admin"><a href="#"${tab === 'groups' ? ' aria-current="page"' : ''}>${icon('groups')}Groups</a><a href="#people"${tab === 'people' ? ' aria-current="page"' : ''}>${icon('people')}People</a></nav>` : '');
-let homeFilter = 'all', homeStates = [], homeLoaded = false, DEMO = false;
+let homeFilter = 'all', homeQuery = '', homeStates = [], homeLoaded = false, DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
+function homeList() {
+	const q = homeQuery.trim().toLowerCase();
+	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name))
+		.filter(st => (homeFilter === 'all' || st.status === homeFilter) && st.group.name.toLowerCase().includes(q));
+	if (list.length) return list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('');
+	if (!homeStates.length) return `<p class="dim">No groups yet.</p>${DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`;
+	return '<p class="dim">No groups match.</p>';
+}
 function homeScreen() {
-	// The Deleted chip only shows while a group is deleted, so the filter can't stay on it
+	// The Deleted option only shows while a group is deleted, so the filter can't stay on it
 	if (homeFilter === 'deleted' && !homeStates.some(x => x.status === 'deleted')) homeFilter = 'all';
-	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
-	const chips = ['all', ...Object.keys(STATUS).filter(k => k !== 'deleted' || homeStates.some(x => x.status === 'deleted'))].map(k => act('filter', k === 'all' ? 'All' : k === 'ready' ? 'Ready' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
+	const opts = ['all', ...Object.keys(STATUS).filter(k => k !== 'deleted' || homeStates.some(x => x.status === 'deleted'))].map(k => `<option value="${k}"${homeFilter === k ? ' selected' : ''}>${k === 'all' ? 'All' : k === 'ready' ? 'Ready' : STATUS[k]}</option>`).join('');
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
-		${chips && homeStates.length ? `<div class="chips filters" role="group" aria-label="Filter">${chips}</div>` : ''}
-		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>${!homeStates.length && DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`}</div>
+		${homeStates.length ? `<div class="tools"><input type="search" class="search" data-on="hsearch" placeholder="Search groups" aria-label="Search groups" autocomplete="off" enterkeyhint="search" value="${esc(homeQuery)}"><select data-on="hfilter" aria-label="Show">${opts}</select></div>` : ''}
+		<div class="stack" id="hlist">${homeList()}</div>
 		<a class="ghost wide" href="#new">New group</a></main>${adminBar('groups')}`;
 }
 
@@ -159,7 +166,7 @@ const peopleList = () => {
 	const q = pq.trim().toLowerCase(), list = PEOPLE.people.filter(p => p.name.toLowerCase().includes(q));
 	return list.length ? `<div class="card">${list.map(p => prow(p, 'person')).join('')}</div>` : '<p class="dim">No one matches.</p>';
 };
-const peopleScreen = () => `<main class="screen">${head('<span></span>', 'People', cog())}
+const peopleScreen = () => `<main class="screen"><header class="hd home"><h1>People</h1><div class="right">${cog()}</div></header>
 	<input type="search" data-on="psearch" placeholder="Search people" aria-label="Search people" autocomplete="off" enterkeyhint="search" value="${esc(pq)}">
 	<div id="plist">${peopleList()}</div>
 	${PEOPLE.deleted.length ? `<details class="sec"><summary><span>Deleted<span class="n">${PEOPLE.deleted.length}</span></span>${CHEVRON}</summary><div class="card">${PEOPLE.deleted.map(p => prow(p, 'person')).join('')}</div></details>` : ''}</main>${adminBar('people')}`;
@@ -408,7 +415,7 @@ const age = x => {
 };
 const fetchState = async g => stamp(await api(`g/${g}/state`));
 const forgetHome = () => { homeStates = []; homeLoaded = false; homeAt = 0; };
-const forgetAll = () => { epoch++; PEOPLE = null; pq = ''; invite = ''; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
+const forgetAll = () => { epoch++; PEOPLE = null; pq = ''; homeQuery = ''; homeFilter = 'all'; invite = ''; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
 const route = () => location.hash.slice(1).split('/');
 const onGroup = g => { const p = route(); return p[0] === 'g' && p[1] === g && p[2] !== 'add'; };
 const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && $('#app').contains(document.activeElement);
@@ -610,7 +617,6 @@ const ACTIONS = {
 
 	close: () => sheet(),
 
-	filter: k => { homeFilter = k; $('#app').innerHTML = homeScreen(); },
 
 
 	done: async () => { S = await api(`g/${gid()}/status/done`, { done: !S.done.includes(S.me.id) }); show(); },
@@ -787,6 +793,8 @@ const INPUTS = {
 		r.value = v > 0 && v < 1e9 ? v : null; r.typed = true;
 		$('#cvgo').disabled = !cvReady();
 	},
+	hsearch: el => { homeQuery = el.value; $('#hlist').innerHTML = homeList(); },
+	hfilter: el => { homeFilter = el.value; $('#hlist').innerHTML = homeList(); },
 	psearch: el => { pq = el.value; $('#plist').innerHTML = peopleList(); },
 	title: el => { f.title = el.value; },
 	date: el => { f.date = el.value || today(); },
