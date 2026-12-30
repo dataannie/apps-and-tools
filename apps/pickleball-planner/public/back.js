@@ -11,7 +11,7 @@ import { address } from './links.js';
 let depth = 0, ours = false, timer;
 
 const calendar = () => $('form').open && at.box;
-const layers = () => (app.S?.me && (app.step || app.open || app.tab !== 'sessions') ? 1 : 0)
+const layers = () => ((app.S?.me || app.S?.admin) && (app.step || app.open || app.tab !== 'sessions') ? 1 : 0)
 	+ (app.hosting || (app.open && app.tab !== 'sessions') ? 1 : 0) + (app.full ? 1 : 0)
 	+ ($('form').open || $('menu').open ? 1 : 0) + ($('clock').open || calendar() ? 1 : 0);
 
@@ -44,7 +44,7 @@ function sync() {
 		return;
 	}
 	// Someone who hasn't joined yet keeps the link they came with
-	const hash = app.S?.me ? address() : location.hash;
+	const hash = app.S?.me || app.S?.admin ? address() : location.hash;
 	if (hash !== location.hash) history.replaceState({ depth }, '', location.pathname + hash);
 }
 

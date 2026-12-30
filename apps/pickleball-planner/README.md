@@ -47,16 +47,15 @@ People join with a code, vote on times and RSVP. Organisers look after the sessi
 
 ### Groups
 
-The super admin code opens the **Groups** page, which lists every group with its codes and number of players. Only the super admin sees it.
+The super admin code opens the **Groups admin** page, which lists every group with its codes and number of players. It's only for adding and changing groups, and only the super admin sees it.
 
 - **Adding a group.** Tap **New group** and give it a name. The app makes a player code and an organiser code. Tap **Copy organiser invite** and send it to whoever will run the group. The first person to use the organiser code becomes its first organiser.
 - **Codes.** A player code is two pickleball words and an everyday word, such as `dink-paddle-maple`. An organiser code has three pickleball words, such as `lob-kitchen-volley-tiger`. Capitals don't matter, and a space works the same as a hyphen. Tap a code to show it, or hold it to copy it.
 - **Finding a group.** Tap a group's name to open or close its details. The search box at the top finds a group by any word in its name.
-- **Switching group.** Tap **Open group** to see a group as an organiser. The group's name shows at the top right of every page. To change groups, tap your name and then **Switch group**.
 - **Archiving a group.** Tap **Archive group** in a group's details. Its codes stop working and its players can't open it. It moves to **Archived groups** at the bottom of the page. Tap **Restore** to bring it back as it was, with the same codes. Players on phones that were signed in don't need to enter the code again.
 - **Deleting a group.** Only an archived group can be deleted. Tap **Delete** in **Archived groups** and type the group's name. This deletes its players, sessions, venues, costs, stats and codes, and can't be undone.
-- **Playing in a group.** The super admin shows as Annie in every group, but isn't on its player list. To vote, RSVP or see your own stats, tap your name and then **Pick a player name**. The app remembers the name for each group on that phone.
-- **What the super admin sees.** Everything an organiser sees in every group, including names and who has paid.
+- **Running or playing in a group.** The super admin can't open a group. Tap your name and then **Use another code**, enter that group's code and pick your name. The organiser code only lists organisers, so an organiser has to add you as one first, unless the group has none yet.
+- **What the super admin sees.** Each group's name, codes, and how many players and organisers it has. Its sessions, player names and payments don't show.
 - **Links.** A link only opens for people in its group.
 
 ### Host mode
@@ -81,7 +80,7 @@ An organiser runs the rounds from their phone, and everyone else sees their cour
 - **Scores from players.** A player taps **I won**, **I lost** or **Tie**, then the score, such as 11-7. **Different score** changes the winners' points, or both teams' points for a tie. Anyone who played the game can change or clear its score later, including one the host entered. If two people score a game at the same time, the first one saved stays. A score the host enters without reception replaces a player's.
 - **Ending a session.** Tap **End session** at the bottom of the Rounds tab. The session leaves the top of the Sessions tab, and its page says it has ended. Everyone can still see the rounds and add scores. Tap **Resume session** to carry on.
 - **Cloning a session.** Tap **Clone session** at the bottom of the Rounds tab to start a new ad hoc session with the same players, courts and settings. Everyone starts ticked, and rounds and scores aren't copied. The original session doesn't change.
-- **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back. If the super admin has switched to another group, they are sent when the first group is open again.
+- **Without reception.** The hosting phone keeps its own copy, so the host can carry on and even reopen the app. Changes are sent once reception is back. If the phone has since used another code, they are sent when it's back in the first group.
 - **Changing hosts.** One phone hosts at a time. Another organiser can open the session and tap **Host from this phone**.
 
 ### Stats
@@ -173,16 +172,16 @@ Cloudflare fills in the repository's name, so change it to `pickleball-planner`.
 |---|---|
 | `MEMBER_CODE` | The first group's first player code |
 | `ORGANISER_CODE` | The first group's first organiser code |
-| `ADMIN_CODE` | The super admin code, which opens the Groups page |
+| `ADMIN_CODE` | The super admin code, which opens the Groups admin page |
 | `GOOGLE_PLACES_KEY` | Optional. A Google key for venue suggestions |
 
-The player and organiser codes need at least 4 characters each, and the two must differ. The super admin code needs at least 12. Make it long and hard to guess, because it opens every group. Capitals don't matter. Don't reuse a password.
+The player and organiser codes need at least 4 characters each, and the two must differ. The super admin code needs at least 12. Make it long and hard to guess, because it shows every group's codes. Capitals don't matter. Don't reuse a password.
 
 The app copies the player and organiser codes to its database the first time someone enters one. After that, change them in the Group tab. Changing those two secrets does nothing.
 
 The super admin's name is `ADMIN_NAME` in [`wrangler.jsonc`](wrangler.jsonc). It isn't a secret.
 
-The super admin code is never copied to the database or shown in the app. To change it, change the secret and deploy. Everyone who used the old one is signed out. Without this secret, the Groups page can't be opened and the groups work as usual.
+The super admin code is never copied to the database or shown in the app. To change it, change the secret and deploy. Everyone who used the old one is signed out. Without this secret, the Groups admin page can't be opened and the groups work as usual.
 
 Test links use the sample codes `dink`, `smash` and `grand-slam-champion`, so only put made-up names and sessions in them. Database IDs aren't secret, so they are kept in `wrangler.jsonc`.
 

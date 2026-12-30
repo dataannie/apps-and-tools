@@ -2,11 +2,10 @@ import { $, btn, esc, toast } from './ui.js';
 import { app, send } from './state.js';
 import { box, openForm, saveForm, values } from './form.js';
 import { copy } from './share.js';
-import { follow } from './links.js';
 import { called, isCalled, plural } from './words.js';
 import { isOpen, section } from './stats-table.js';
 
-/* The super admin's Groups page. shown has the codes tapped to show, as group:which, fresh is the group just made, and typed is the search. */
+/* The super admin's Groups admin page. shown has the codes tapped to show, as group:which, fresh is the group just made, and typed is the search. */
 const shown = new Set();
 let fresh = '', editing = '', typed = '';
 export const hideCodes = () => {
@@ -41,24 +40,17 @@ function card(g) {
 	};
 	return `<div data-group="${esc(called(g))}" ${found(called(g)) ? '' : 'hidden'}>${section('group-' + g.id, `${esc(called(g))}${g.id === fresh ? ' is ready' : ''}`, `<div class="ends"><span class="soft">${plural(g.players, 'player')}, ${plural(g.organisers, 'organiser')}</span>${btn('groupName', 'Rename', 'link', g.id, `Rename ${called(g)}`)}</div>
 		<ul>${code('member', 'Player')}${code('organiser', 'Organiser')}</ul>
-		${btn('groupInvite', 'Copy organiser invite', g.id === fresh ? 'go' : '', g.id)}${btn('groupOpen', 'Open group', '', g.id, `Open ${called(g)}`)}${btn('groupArchive', 'Archive group', 'hot', g.id, `Archive group ${called(g)}`)}`, { open: g.id === fresh, note: app.S.in?.id === g.id ? '<span class="pill yes">Open now</span>' : '' })}</div>`;
+		${btn('groupInvite', 'Copy organiser invite', g.id === fresh ? 'go' : '', g.id)}${btn('groupArchive', 'Archive group', 'hot', g.id, `Archive group ${called(g)}`)}`, { open: g.id === fresh })}</div>`;
 }
 
 export function groupsScreen() {
 	const { groups } = app.S, old = groups.filter(g => g.archived), now = groups.filter(g => !g.archived), first = now.filter(g => g.id === fresh);
-	return `<label>Search groups<input id="find-group" type="search" autocomplete="off" maxlength="40" value="${esc(typed)}"></label>${btn('groupNew', 'New group', fresh ? '' : 'go')}${[...first, ...now.filter(g => g.id !== fresh)].map(card).join('')}${old.length ? oldCard(old) : ''}<p id="no-group" class="soft" role="status">${!typed.trim() || groups.some(g => found(called(g))) ? '' : 'No match'}</p>${btn('recode', 'Use another code', 'link')}`;
+	return `<label>Search groups<input id="find-group" type="search" autocomplete="off" maxlength="40" value="${esc(typed)}"></label>${btn('groupNew', 'New group', fresh ? '' : 'go')}${[...first, ...now.filter(g => g.id !== fresh)].map(card).join('')}${old.length ? oldCard(old) : ''}<p id="no-group" class="soft" role="status">${!typed.trim() || groups.some(g => found(called(g))) ? '' : 'No match'}</p>`;
 }
 
 const nameForm = (title, name, save) => openForm('group', title, box('name', 'Group name', name, 'autocomplete="off" maxlength="40"'), save);
 
 export const actions = {
-	groups: async () => {
-		if (!(await send('groups'))) return;
-		$('menu').close();
-		app.step = 'groups';
-		app.render();
-		scrollTo(0, 0);
-	},
 	groupCode: key => {
 		if (!shown.delete(key)) shown.add(key);
 		app.render();
@@ -88,18 +80,6 @@ export const actions = {
 			${box('name', 'Type the group name to delete it', '', 'autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40"')}`, 'Delete group', { keep: 'Keep', look: 'hot' });
 	},
 	groupInvite: id => copy(`Your pickleball group is ready: ${location.origin}\nCode: ${find(id).codes.organiser}\nKeep this code for organisers.`, 'Invite copied'),
-	groupOpen: async id => {
-		const first = !app.S.me, again = app.S.in?.id === id;
-		if (!(await send('groups/open', { id }))) return;
-		app.step = '';
-		if (!again) {
-			localStorage.removeItem('view');
-			Object.assign(app, { tab: 'sessions', open: '', hosting: '', full: false, statsFor: '', statsAs: '', statsOf: app.S.me.outside ? 'everyone' : 'mine' });
-		}
-		app.render();
-		scrollTo(0, 0);
-		if (first) follow();
-	},
 };
 /* Tapping outside the archive or delete form closes it. The gap inside its edge is part of the form. */
 document.addEventListener('click', e => {

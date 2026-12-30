@@ -200,6 +200,11 @@ export const MIGRATIONS = [
 		// 1 while a group is archived. Its codes and sign-ins are kept but don't work until it's restored.
 		'ALTER TABLE play_groups ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
 	],
+	[
+		// The super admin only manages groups, so their sign-in no longer has a group open or a name picked in one
+		'DROP TABLE admin_names',
+		"UPDATE sign_ins SET group_id = '', member_id = NULL WHERE admin IS NOT NULL",
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

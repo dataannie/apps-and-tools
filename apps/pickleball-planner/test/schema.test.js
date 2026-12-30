@@ -10,7 +10,7 @@ test('an empty database gets every table', async () => {
 	const db = fakeD1();
 	assert.equal(await migrate(db), MIGRATIONS.length);
 	assert.deepEqual(await tables(db), [
-		'admin_names', 'changes', 'code_tries', 'group_codes', 'hosted', 'hosted_scores', 'members', 'place_searches', 'play_groups', 'rsvps', 'schema_versions', 'sessions', 'settings', 'sign_ins', 'time_options', 'venues', 'votes',
+		'changes', 'code_tries', 'group_codes', 'hosted', 'hosted_scores', 'members', 'place_searches', 'play_groups', 'rsvps', 'schema_versions', 'sessions', 'settings', 'sign_ins', 'time_options', 'venues', 'votes',
 	]);
 });
 
@@ -78,4 +78,18 @@ test('open votes give their venue to each of their times', async () => {
 	await migrate(db);
 	assert.deepEqual((await db.prepare('SELECT venue_id FROM time_options ORDER BY id').all()).results.map(t => t.venue_id), ['v1', 'v1', null]);
 	assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM votes').first()).n, 1);
+});
+
+test("a super admin's open group and names are cleared, and their past sessions still show their name", async () => {
+	const db = fakeD1(), before = MIGRATIONS.findIndex(m => m.includes('DROP TABLE admin_names'));
+	await migrate(db, MIGRATIONS.slice(0, before));
+	for (const sql of [
+		"INSERT INTO members (id, name, removed, group_id) VALUES ('admin-first', 'Annie', 1, 'first'), ('m1', 'Jo', 0, 'first')",
+		"INSERT INTO hosted (id, starts_at, host_id, device, state, group_id) VALUES ('h1', '2026-12-01T09:00', 'admin-first', 'phone', '{}', 'first')",
+		"INSERT INTO sign_ins (token, role, member_id, group_id, admin) VALUES ('a', 'organiser', 'm1', 'first', 'hash'), ('b', 'organiser', 'm1', 'first', NULL)",
+		"INSERT INTO admin_names (token, group_id, member_id) VALUES ('a', 'first', 'm1')",
+	]) await db.prepare(sql).run();
+	await migrate(db);
+	assert.deepEqual((await db.prepare('SELECT token, group_id, member_id FROM sign_ins ORDER BY token').all()).results.map(r => ({ ...r })), [{ token: 'a', group_id: '', member_id: null }, { token: 'b', group_id: 'first', member_id: 'm1' }]);
+	assert.equal((await db.prepare('SELECT m.name FROM hosted h JOIN members m ON m.id = h.host_id').first()).name, 'Annie');
 });

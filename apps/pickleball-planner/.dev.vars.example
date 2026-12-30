@@ -2,9 +2,9 @@
 APP_ENV=test
 MEMBER_CODE=dink
 ORGANISER_CODE=smash
-# Opens the Groups page. At least 12 characters.
+# Opens the Groups admin page. At least 12 characters.
 ADMIN_CODE=grand-slam-champion
-# The name the super admin goes by in every group
+# The super admin's name
 ADMIN_NAME=Annie
 # Optional. Turns on venue suggestions from Google Maps.
 # GOOGLE_PLACES_KEY=

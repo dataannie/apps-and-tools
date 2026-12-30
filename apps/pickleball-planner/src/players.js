@@ -67,7 +67,6 @@ const withGuests = n => (n > 2 ? ' with their guests' : n > 1 ? ' with their gue
 /* Answer In or Out, or clear the answer with ''. A late dropout stays out, so clearing never hides a share they owe. */
 export async function rsvp(db, who, { session, answer }) {
 	needName(who);
-	if (who.me.outside) throw new Oops(409, 'Pick a player name first');
 	if (!['in', 'out', ''].includes(answer)) throw new Oops(400, 'Answer In or Out');
 	const s = await openSession(db, who, session), { me } = who;
 	if (answer === 'in') {
