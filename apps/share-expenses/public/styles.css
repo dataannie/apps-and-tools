@@ -198,7 +198,6 @@ select{appearance:none;-webkit-appearance:none;padding-right:44px;text-overflow:
 .bar{width:min(22rem,calc(100% - 32px))}
 .bar a{white-space:nowrap}
 .tile{width:2.25rem;height:2.25rem}.face{width:2.25rem;height:2.25rem}.face.xs{width:var(--title);height:var(--title)}
-.bar a{font-size:min(var(--small),20px)}
 .chips:not(.nowrap) .chip{max-width:100%;min-width:0;flex:0 1 auto}
 .chips:not(.nowrap) .chip>span,.chips:not(.nowrap) button.chip{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}
 .textbtn{align-self:flex-start;background:none;border:0;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:48px;padding:0 4px}
@@ -231,3 +230,4 @@ input[aria-invalid=true]{border-color:var(--err)}
 /* Consistency pass: one size for text inside boxes, labels and buttons; every box 48 high */
 label,.lbl{font-size:var(--small)}
 .namerow{align-items:flex-start}.iconfield{width:64px}.emoji{width:64px;height:48px;font-size:var(--title);padding:0 4px;line-height:1}
+.bar a{font-size:var(--body)}
