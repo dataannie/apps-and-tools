@@ -80,26 +80,32 @@ const cog = () => profileBtn();
 const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label="${name === 'close' ? 'Close' : 'Back'}">${icon(name)}</a>`;
 
 const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived', deleted: 'Deleted' };
-const RANK = { active: 0, ready: 1, settled: 2, archived: 3, deleted: 4 };
 const adminBar = tab => (ME?.admin ? `<nav class="bar two" aria-label="Admin"><a href="#"${tab === 'groups' ? ' aria-current="page"' : ''}>${icon('groups')}Groups</a><a href="#people"${tab === 'people' ? ' aria-current="page"' : ''}>${icon('people')}People</a></nav>` : '');
 let homeFilter = 'all', homeQuery = '', homeStates = [], homeLoaded = false, DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
+let homeTailOpen = false;
+const row = st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`;
+const isTail = st => st.status === 'archived' || st.status === 'deleted';
 function homeList() {
 	const q = homeQuery.trim().toLowerCase();
-	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name))
-		.filter(st => (homeFilter === 'all' || st.status === homeFilter) && st.group.name.toLowerCase().includes(q));
-	if (list.length) return list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('');
+	// The server sends the groups newest activity first, and the order stays through search and the filter
+	const list = homeStates.filter(st => (homeFilter === 'all' || st.status === homeFilter) && st.group.name.toLowerCase().includes(q));
 	if (!homeStates.length) return `<p class="dim">No groups yet.</p>${DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`;
-	return '<p class="dim">No groups match.</p>';
+	if (!list.length) return '<p class="dim">No groups match.</p>';
+	// Archived and deleted groups sit in a closed section. It opens by itself when a search matches one, or when nothing else is left.
+	const main = homeFilter === 'all' ? list.filter(st => !isTail(st)) : list, tail = homeFilter === 'all' ? list.filter(isTail) : [];
+	const title = homeStates.some(st => st.status === 'deleted') ? 'Archived and deleted' : 'Archived';
+	const forced = !!q || !main.length, open = homeTailOpen || forced;
+	return main.map(row).join('') + (tail.length ? `<details class="sec" id="htail"${forced ? ' data-forced' : ''}${open ? ' open' : ''}><summary><span>${title}<span class="n">${tail.length}</span></span>${CHEVRON}</summary><div class="stack">${tail.map(row).join('')}</div></details>` : '');
 }
 function homeScreen() {
 	// The Deleted option only shows while a group is deleted, so the filter can't stay on it
 	if (homeFilter === 'deleted' && !homeStates.some(x => x.status === 'deleted')) homeFilter = 'all';
 	const opts = ['all', ...Object.keys(STATUS).filter(k => k !== 'deleted' || homeStates.some(x => x.status === 'deleted'))].map(k => `<option value="${k}"${homeFilter === k ? ' selected' : ''}>${k === 'all' ? 'All' : k === 'ready' ? 'Ready' : STATUS[k]}</option>`).join('');
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
+		<a class="primary wide" href="#new">New group</a>
 		${homeStates.length ? `<div class="tools"><input type="search" class="search" data-on="hsearch" placeholder="Search groups" aria-label="Search groups" autocomplete="off" enterkeyhint="search" value="${esc(homeQuery)}"><select data-on="hfilter" aria-label="Show">${opts}</select></div>` : ''}
-		<div class="stack" id="hlist">${homeList()}</div>
-		<a class="ghost wide" href="#new">New group</a></main>${adminBar('groups')}`;
+		<div class="stack" id="hlist">${homeList()}</div></main>${adminBar('groups')}`;
 }
 
 const currencyChips = main => CURRENCIES.filter(c => c !== main).map(c => `<label class="chip"><input type="checkbox" name="others" value="${c}"><span>${c}</span></label>`).join('');
@@ -727,7 +733,7 @@ const syncAllDays = () => {
 	const b = document.querySelector('[data-a=alldays]');
 	if (b) b.textContent = [...document.querySelectorAll('.day-sec')].every(d => d.open) ? 'Collapse all' : 'Expand all';
 };
-document.addEventListener('toggle', e => { if (e.target.classList?.contains('day-sec')) syncAllDays(); }, true);
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('day-sec')) syncAllDays(); if (e.target.id === 'htail' && !e.target.hasAttribute('data-forced')) homeTailOpen = e.target.open; }, true);
 document.addEventListener('focusin', e => { if (e.target.classList?.contains('emoji')) e.target.select(); });
 /* Sign-in errors sit under the field they belong to */
 const INLINE = new Set(['code', 'newname']);

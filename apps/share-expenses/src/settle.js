@@ -1,6 +1,7 @@
 import { Oops } from './http.js';
 import { balances, payments } from '../public/balances.js';
 import { mustBeUnlocked } from './convert.js';
+import { touch } from './status.js';
 
 export const settledRead = (db, groupId) => db.prepare(
 	'SELECT id, from_member AS "from", to_member AS "to", currency, amount, created_by AS createdBy, created_at AS at FROM settled WHERE group_id = ? ORDER BY created_at DESC, id',
@@ -19,8 +20,11 @@ export async function markSettled(db, groupId, who, { from, to, currency, amount
 	const p = owing(expenses, settled, lines).payments.find(x => x.from === from && x.to === to && x.currency === currency && x.amount === amount);
 	if (!p) throw new Oops(409, 'That payment has changed. Check the list.');
 	if (!involved(who, p)) throw new Oops(403, 'Only the people in a payment, or an organiser, can settle it');
-	await db.prepare('INSERT INTO settled (id, group_id, from_member, to_member, currency, amount, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-		.bind(crypto.randomUUID(), groupId, p.from, p.to, p.currency, p.amount, who.id, Date.now()).run();
+	await db.batch([
+		db.prepare('INSERT INTO settled (id, group_id, from_member, to_member, currency, amount, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+			.bind(crypto.randomUUID(), groupId, p.from, p.to, p.currency, p.amount, who.id, Date.now()),
+		touch(db, groupId),
+	]);
 }
 
 export async function undoSettled(db, groupId, who, { id }) {
@@ -28,5 +32,5 @@ export async function undoSettled(db, groupId, who, { id }) {
 	if (!p) throw new Oops(404, 'That payment is no longer listed');
 	if (!involved(who, p)) throw new Oops(403, 'Only the people in a payment, or an organiser, can undo it');
 	await mustBeUnlocked(db, groupId, p.at);
-	await db.prepare('DELETE FROM settled WHERE id = ?').bind(String(id)).run();
+	await db.batch([db.prepare('DELETE FROM settled WHERE id = ?').bind(String(id)), touch(db, groupId)]);
 }

@@ -51,7 +51,7 @@ export async function createGroup(db, who, { name, currency, currencies, emoji }
 		const code = newCode();
 		try {
 			await db.batch([
-				db.prepare('INSERT INTO groups (id, name, code, currency, emoji, currencies) VALUES (?, ?, ?, ?, ?, ?)').bind(id, groupName, code, currency, icon, all),
+				db.prepare('INSERT INTO groups (id, name, code, currency, emoji, currencies, active_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, groupName, code, currency, icon, all, Date.now()),
 				db.prepare('INSERT INTO members (id, group_id, name, organiser, person_id) VALUES (?, ?, ?, 1, ?)').bind(crypto.randomUUID(), id, person.name, person.id),
 			]);
 			break;

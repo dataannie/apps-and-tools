@@ -41,7 +41,7 @@ Everyone opens the app with one shared app code and picks their name from the li
 - **Status.** Each group is Active, Ready to settle, Settled or Archived. It is Active until it has an expense and everyone is done, then Ready to settle, then Settled once nothing is left to pay. Changing an expense clears the done marks, so the group goes back to Active.
 - **Archiving.** An organiser can archive a group and unarchive it later from the group details. An archived group is read-only.
 - **Deleting groups.** An organiser can delete an archived group. It disappears for everyone, but nothing is erased: an admin sees it under the Deleted filter on Home and can restore it, and the server records who deleted it. Nothing removes deleted groups automatically yet.
-- **Filters.** The home page lists every group with its status. Tap a status to show only those groups.
+- **Order and filters.** The home page lists every group with its status, newest activity first. Activity is adding, changing or deleting an expense, marking or undoing a payment, converting or undoing a conversion, and making the group. Groups with no activity come last, by name. Search and the status filter keep that order. Tap a status to show only those groups. Archived groups, and deleted ones for an admin, sit in a closed section at the bottom. A search that matches one opens it, and so does a page with nothing else on it. **New group** is the black button at the top.
 
 ## Exchange rates
 

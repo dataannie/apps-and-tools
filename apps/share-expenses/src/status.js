@@ -13,6 +13,8 @@ export const setDone = (db, groupId, who, { done }) =>
 	db.prepare('UPDATE members SET done = ? WHERE id = ?').bind(done ? 1 : 0, who.id).run();
 
 /* Any change to the expenses means everyone has to check again. This is a statement to add to the batch that makes the change. */
+/* Note that something just happened in the group. Put it in the same batch as the change. */
+export const touch = (db, groupId) => db.prepare('UPDATE groups SET active_at = ? WHERE id = ?').bind(Date.now(), groupId);
 export const clearDone = (db, groupId) => db.prepare('UPDATE members SET done = 0 WHERE group_id = ?').bind(groupId);
 
 export async function setArchived(db, groupId, who, { archived }) {

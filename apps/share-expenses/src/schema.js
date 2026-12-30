@@ -144,6 +144,15 @@ export const MIGRATIONS = [
 		// Finding what refers to a person before erasing them
 		`CREATE INDEX IF NOT EXISTS settled_created_by ON settled (created_by)`,
 	],
+	[
+		// When someone last did something in the group (added, changed or deleted an expense, marked or undid a payment, converted or undid a conversion, or made the group), so the front page can list the newest first.
+		// Kept on the group so the front page reads one column, and set in the same batch as the change itself. Older groups start from their latest expense, payment or conversion, and are empty if they have none.
+		`ALTER TABLE groups ADD COLUMN active_at INTEGER`,
+		`UPDATE groups SET active_at = (SELECT MAX(t) FROM (
+			SELECT MAX(created_at) AS t FROM expenses WHERE group_id = groups.id
+			UNION ALL SELECT MAX(created_at) FROM settled WHERE group_id = groups.id
+			UNION ALL SELECT MAX(created_at) FROM conversions WHERE group_id = groups.id))`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;
