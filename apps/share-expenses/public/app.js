@@ -12,6 +12,7 @@ const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const ICONS = {
 	back: '<path d="M15 5l-7 7 7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
 	cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+	groups: '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>',
 	people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3 3 0 010 5.6M18 14c1.8.6 3 2.2 3 5"/>',
 	pie: '<path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 119 3.5"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
 	swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
@@ -63,7 +64,7 @@ const themePicker = () => `<div class="stack"><h3>Theme</h3><div class="seg" rol
 
 
 /* ---------- state ---------- */
-let invite = '', ME = null, S = null, f = null, entry = '', entryHome = '', pad = null, fresh1 = false;
+let PEOPLE = null, pq = '', invite = '', ME = null, S = null, f = null, entry = '', entryHome = '', pad = null, fresh1 = false;
 const gid = () => location.hash.split('/')[1];
 const go = path => { if (location.hash.slice(1) === path) show(); else location.hash = path; };
 const nameOf = id => S.members.find(m => m.id === id)?.name ?? 'Someone';
@@ -78,17 +79,20 @@ const profileBtn = () => act('profile', icon('cog'), 'ib', '', 'Settings');
 const cog = () => profileBtn();
 const backTo = (href, name = 'back') => `<a class="ib" href="${href}" aria-label="${name === 'close' ? 'Close' : 'Back'}">${icon(name)}</a>`;
 
-const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived' };
-const RANK = { active: 0, ready: 1, settled: 2, archived: 3 };
+const STATUS = { active: 'Active', ready: 'Ready to settle', settled: 'Settled', archived: 'Archived', deleted: 'Deleted' };
+const RANK = { active: 0, ready: 1, settled: 2, archived: 3, deleted: 4 };
+const adminBar = tab => (ME?.admin ? `<nav class="bar two" aria-label="Admin"><a href="#"${tab === 'groups' ? ' aria-current="page"' : ''}>${icon('groups')}Groups</a><a href="#people"${tab === 'people' ? ' aria-current="page"' : ''}>${icon('people')}People</a></nav>` : '');
 let homeFilter = 'all', homeStates = [], homeLoaded = false, DEMO = false;
 const pill = st => `<span class="status st-${st}">${STATUS[st]}</span>`;
 function homeScreen() {
+	// The Deleted chip only shows while a group is deleted, so the filter can't stay on it
+	if (homeFilter === 'deleted' && !homeStates.some(x => x.status === 'deleted')) homeFilter = 'all';
 	const list = [...homeStates].sort((a, b) => RANK[a.status] - RANK[b.status] || a.group.name.localeCompare(b.group.name)).filter(st => homeFilter === 'all' || st.status === homeFilter);
-	const chips = ['all', ...Object.keys(STATUS)].map(k => act('filter', k === 'all' ? 'All' : k === 'ready' ? 'Ready' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
+	const chips = ['all', ...Object.keys(STATUS).filter(k => k !== 'deleted' || homeStates.some(x => x.status === 'deleted'))].map(k => act('filter', k === 'all' ? 'All' : k === 'ready' ? 'Ready' : STATUS[k], `chip${homeFilter === k ? ' on' : ''}`, k)).join('');
 	return `<main class="screen"><header class="hd home"><h1>Share expenses</h1><div class="right">${cog()}</div></header>
 		${chips && homeStates.length ? `<div class="chips filters" role="group" aria-label="Filter">${chips}</div>` : ''}
 		<div class="stack">${list.length ? list.map(st => `<a class="row-card" href="#g/${esc(st.group.id)}"><span class="tile">${esc(st.group.emoji || '💸')}</span><b>${esc(st.group.name)}</b>${pill(st.status)}</a>`).join('') : `<p class="dim">${homeStates.length ? `No ${STATUS[homeFilter].toLowerCase()} groups.` : 'No groups yet.'}</p>${!homeStates.length && DEMO ? act('demo', 'Try with sample groups', 'primary wide') : ''}`}</div>
-		<div class="duo"><a class="ghost" href="#new">New group</a><a class="ghost" href="#join">Join with code</a></div></main>`;
+		<a class="ghost wide" href="#new">New group</a></main>${adminBar('groups')}`;
 }
 
 const currencyChips = main => CURRENCIES.filter(c => c !== main).map(c => `<label class="chip"><input type="checkbox" name="others" value="${c}"><span>${c}</span></label>`).join('');
@@ -100,8 +104,6 @@ const createScreen = () => (lastEmoji = DEFAULT_EMOJI, `<main class="screen">${h
 		<details class="more"><summary>Other currencies</summary><div class="chips" id="others">${currencyChips('AUD')}</div></details>
 		<button class="primary wide" type="submit">Create group</button></form></main>`);
 
-const joinScreen = () => `<main class="screen">${head(backTo('#'), 'Join a group')}
-	<form data-form="join" class="stack"><label>Group code<input name="code" autocomplete="off" autocapitalize="characters" required placeholder="JAPAN7"></label><button class="primary wide" type="submit">Continue</button></form></main>`;
 /* Before anyone is signed in: the app code, then who they are */
 const codeScreen = () => `<main class="screen"><header class="hd home"><h1>Share expenses</h1></header>
 	<form data-form="code" class="stack">
@@ -146,13 +148,38 @@ function bar(tab) {
 		${ro() ? '<span></span>' : `<a class="add" href="#g/${g}/add/1" aria-label="Add expense">${icon('plus')}</a>`}
 		<a href="#g/${g}/timeline"${tab === 'timeline' ? ' aria-current="page"' : ''}>Timeline</a></nav>`;
 }
-const ro = () => S.status === 'archived';
+/* ---------- People, for an admin ---------- */
+const inGroups = p => p.groups.filter(g => !g.gone);
+const counts = p => {
+	const gs = inGroups(p), o = gs.filter(g => g.organiser).length;
+	return gs.length ? [o ? `Organiser of ${o}` : '', `Member of ${gs.length}`].filter(Boolean).join(' · ') : p.groups.length ? 'Only in a deleted group' : 'Not in a group';
+};
+const prow = (p, a) => `<button type="button" class="person prow" data-a="${a}" data-i="${esc(p.id)}"><b>${esc(p.name)}</b><span class="grow dim small">${counts(p)}</span></button>`;
+const peopleList = () => {
+	const q = pq.trim().toLowerCase(), list = PEOPLE.people.filter(p => p.name.toLowerCase().includes(q));
+	return list.length ? `<div class="card">${list.map(p => prow(p, 'person')).join('')}</div>` : '<p class="dim">No one matches.</p>';
+};
+const peopleScreen = () => `<main class="screen">${head('<span></span>', 'People', cog())}
+	<input type="search" data-on="psearch" placeholder="Search people" aria-label="Search people" autocomplete="off" enterkeyhint="search" value="${esc(pq)}">
+	<div id="plist">${peopleList()}</div>
+	${PEOPLE.deleted.length ? `<details class="sec"><summary><span>Deleted<span class="n">${PEOPLE.deleted.length}</span></span>${CHEVRON}</summary><div class="card">${PEOPLE.deleted.map(p => prow(p, 'person')).join('')}</div></details>` : ''}</main>${adminBar('people')}`;
+const repaintPeople = () => { if (route()[0] === 'people') $('#app').innerHTML = peopleScreen(); };
+const personOf = id => [...PEOPLE.people, ...PEOPLE.deleted].find(x => x.id === id);
+function personSheet(p) {
+	if (p.deleted) return sheet(`<h3>${esc(p.name)}</h3><p class="dim small">Deleted. Their expenses and balances are kept.</p>${act('restoreperson', 'Restore', 'primary wide', p.id)}${p.groups.length ? '' : act('ask-delperson', 'Delete for good', 'danger wide', p.id)}`);
+	const gs = inGroups(p);
+	sheet(`<h3>${esc(p.name)}</h3><p class="dim small">${counts(p)}</p>
+		${gs.length ? `<h3>Organiser of</h3><div class="card">${gs.map(g => `<div class="person slim"><b class="grow">${esc(g.name)}</b>${act('porg', g.organiser ? `${icon('check')}On` : 'Off', `chip tog${g.organiser ? ' on' : ''}`, `${p.id}|${g.id}`, `${g.name}: organiser ${g.organiser ? 'on' : 'off'}`)}</div>`).join('')}</div>` : ''}
+		${act('ask-delperson', 'Delete user', 'danger wide', p.id)}`);
+}
+const ro = () => S.status === 'archived' || S.status === 'deleted';
 
 const first = list => list.map(m => (m.id === S.me.id ? 'you' : m.name)).join(', ');
 function statusCard() {
 	const waiting = S.members.filter(m => !S.done.includes(m.id)), iDone = S.done.includes(S.me.id);
 	let detail = '', button = '';
-	if (S.status === 'archived') { button = S.me.organiser ? act('archive', 'Unarchive', 'ghost sm') : ''; }
+	if (S.status === 'deleted') button = '';
+	else if (S.status === 'archived') { button = S.me.organiser ? act('archive', 'Unarchive', 'ghost sm') : ''; }
 	else if (!S.expenses.length) detail = '';
 	else if (S.status === 'active') { detail = `Waiting on ${first(waiting)}.`; button = iDone ? act('done', 'Undo', 'ghost sm') : act('done', 'I&rsquo;m done adding', 'primary sm'); }
 	else { button = act('done', 'Undo', 'ghost sm'); }
@@ -250,15 +277,16 @@ function timelineTab() {
 	return `<section class="stack-lg" id="timeline">${bar}${body}</section>`;
 }
 
-const linkOf = g => `${location.host}/#g/${g.id}`;
+const notInScreen = () => `<main class="screen">${head(backTo('#'), 'Group')}<p><b>You&rsquo;re not in this group.</b></p><p class="dim">Ask an organiser to add you.</p></main>`;
 function infoScreen() {
-	const org = S.me.organiser && !ro(), g = S.group;
+	const org = S.me.organiser && !ro(), g = S.group, gone = S.status === 'deleted';
+	const end = gone ? act('restoregroup', 'Restore group', 'ghost wide mt')
+		: `${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${S.me.organiser && ro() ? act('ask-delgroup', 'Delete group', 'danger wide') : ''}${act('leave', 'Leave group', 'danger wide')}`;
 	return `<main class="screen">${head(backTo(`#g/${g.id}`), 'Group', cog())}
+		${org ? `<form data-form="addmember" class="inline-form"><input name="name" aria-label="Add a member" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
 		<h3>Members</h3><div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
-		${org ? `<form data-form="addmember" class="inline-form"><input name="name" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
-		<h3>Invite</h3>${`<div class="card invite"><div class="duo">${act('share', 'Share link', 'primary')}${act('copylink', 'Copy link', 'ghost')}</div><p class="dim small">Code <b>${esc(g.code)}</b> ${act('copy', 'Copy', 'ghost sm')}</p></div>`}
 		<h3>Currencies</h3><div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>${org ? act('currencies', 'Change currencies', 'ghost sm mt') : ''}
-		${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${act('leave', 'Leave group', 'danger wide')}</main>`;
+		${end}</main>`;
 }
 
 
@@ -380,7 +408,7 @@ const age = x => {
 };
 const fetchState = async g => stamp(await api(`g/${g}/state`));
 const forgetHome = () => { homeStates = []; homeLoaded = false; homeAt = 0; };
-const forgetAll = () => { epoch++; invite = ''; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
+const forgetAll = () => { epoch++; PEOPLE = null; pq = ''; invite = ''; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
 const route = () => location.hash.slice(1).split('/');
 const onGroup = g => { const p = route(); return p[0] === 'g' && p[1] === g && p[2] !== 'add'; };
 const typing = () => /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') && $('#app').contains(document.activeElement);
@@ -451,22 +479,23 @@ async function show() {
 	let later;
 	try {
 		let html = '', after;
-		const isHome = !['new', 'j', 'join', 'g'].includes(p[0]);
+		const isHome = !['new', 'j', 'g', 'people'].includes(p[0]);
 		if (!ME) await loadMe(isHome);
 		if (!ME) { $('#app').innerHTML = codeScreen(); return; }
 		if (!ME.person) { $('#app').innerHTML = whoScreen(); return; }
 		// The invite needs the app code, which the phone only asks for once it knows who this is
 		if (!invite) api('invite').then(r => { invite = r.code; }, () => {});
 		if (p[0] === 'new') html = createScreen();
-		else if (p[0] === 'j') { await api('groups/join', { group: p[1] }); forgetHome(); return location.replace(`#g/${p[1]}`); }
-		else if (p[0] === 'join') html = joinScreen();
+		// Old group links open the group for its members. Anyone else is told they are not in it.
+		else if (p[0] === 'j') return location.replace(`#g/${p[1]}`);
+		else if (p[0] === 'people') { if (!ME.admin) return go(''); PEOPLE = await api('people'); html = peopleScreen(); }
 		else if (p[0] === 'g') {
 			// A group already in memory opens at once. Past a few seconds old, it is checked in the background.
 			if (S?.group.id !== p[1]) S = await fetchState(p[1]);
 			else if (p[2] !== 'add' && age(S) > STALE) later = () => refreshGroup(p[1]);
 			if (p[2] === 'add') {
 				const n = Number(p[3]) || 1;
-				if (S.status === 'archived') return go(`g/${p[1]}`);
+				if (ro()) return go(`g/${p[1]}`);
 				if (!f) { f = fresh(); entry = ''; }
 				if (n > 1 && !(Number(f.amount) > 0)) return go(`g/${p[1]}/add/1`);
 				html = [step1, step2, step3][n - 1]();
@@ -488,8 +517,7 @@ async function show() {
 		later?.();
 	} catch (err) {
 		if (err.status === 401) { forgetAll(); return show(); }
-		if (err.status === 403 && p[0] === 'g') return go(`j/${p[1]}`);
-		if (p[0] === 'j') { toast(err.message); return go(''); }
+		if (err.status === 403 && p[0] === 'g') { S = null; $('#app').innerHTML = notInScreen(); return; }
 		toast(err.message);
 	}
 }
@@ -588,9 +616,29 @@ const ACTIONS = {
 	archive: async () => { S = await api(`g/${gid()}/status/archive`, { archived: !ro() }); show(); },
 
 
-	share: async () => { const url = `${location.origin}/#g/${S.group.id}`; try { if (navigator.share) return await navigator.share({ title: S.group.name, url }); } catch { return; } return ACTIONS.copylink(); },
-	copylink: async () => { try { await navigator.clipboard.writeText(`${location.origin}/#g/${S.group.id}`); toast('Link copied'); } catch { toast(`Link: ${linkOf(S.group)}`); } },
 
+	person: id => personSheet(personOf(id)),
+	porg: async key => {
+		const [person, group] = key.split('|'), now = personOf(person).groups.find(g => g.id === group).organiser;
+		PEOPLE = await api('people/organiser', { person, group, organiser: !now });
+		personSheet(personOf(person));
+		repaintPeople();
+	},
+	'ask-delperson': id => {
+		const p = personOf(id);
+		sheet(p.groups.length
+			? `<h3>Delete ${esc(p.name)}?</h3><p>${esc(p.name)} can&rsquo;t sign in or be added to groups. Their expenses, payments and balances stay as they are.</p><p class="dim small">Restore any time from Deleted.</p><div class="duo">${act('delperson', 'Delete', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`
+			: `<h3>Delete ${esc(p.name)} for good?</h3><p>${esc(p.name)} isn&rsquo;t in any group. The name is free for anyone to use. This can&rsquo;t be undone.</p><div class="duo">${act('delperson', 'Delete for good', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`);
+	},
+	delperson: async id => {
+		const r = await api('people/delete', { person: id });
+		PEOPLE = r; sheet(); repaintPeople();
+		toast(r.erased ? 'Deleted for good' : r.hiddenOnly ? 'Still has expenses, so the name stays hidden' : 'Deleted');
+	},
+	restoreperson: async id => { PEOPLE = await api('people/restore', { person: id }); sheet(); repaintPeople(); toast('Restored'); },
+	'ask-delgroup': () => sheet(`<h3>Delete ${esc(S.group.name)}?</h3><p>Everyone loses access. Expenses and balances are kept, and an admin can restore it within 30 days.</p><div class="duo">${act('delgroup', 'Delete', 'danger')}${act('close', 'Keep', 'ghost')}</div>`),
+	delgroup: async () => { await api(`g/${gid()}/status/delete`, {}); S = null; forgetHome(); sheet(); go(''); toast('Group deleted'); },
+	restoregroup: async () => { S = await api(`g/${gid()}/status/restore`, {}); forgetHome(); show(); },
 	info: () => go(`g/${gid()}/info`),
 
 	profile: async () => {
@@ -616,7 +664,6 @@ const ACTIONS = {
 	editrate: c => { cv.rates[c].edit = true; cvPaint(); document.querySelector(`[data-c="${c}"]`)?.focus(); },
 	demo: () => loadDemo(),
 	'demo-reset': () => loadDemo(),
-	copy: async () => { try { await navigator.clipboard.writeText(`${S.group.code}`); toast('Code copied'); } catch { toast(`Code: ${S.group.code}`); } },
 	member: id => {
 		const m = S.members.find(x => x.id === id), org = S.me.organiser;
 		sheet(`<h3>${esc(m.name)}</h3><div class="stack"><form data-form="rename" data-id="${esc(id)}" class="inline-form"><input name="name" value="${esc(m.name)}" maxlength="24" required><button class="primary" type="submit">Rename</button></form>
@@ -704,7 +751,6 @@ const FORMS = {
 		const r = await api('app/name', same ? { id: same.id } : { name: typed });
 		forgetAll(); ME = r; show();
 	},
-	join: async b => { const t = await api('groups/join', { code: b.code }); S = null; forgetHome(); go(`g/${t.id}`); },
 
 	myname: async b => {
 		const r = await api('app/rename', { name: b.name });
@@ -740,6 +786,7 @@ const INPUTS = {
 		r.value = v > 0 && v < 1e9 ? v : null; r.typed = true;
 		$('#cvgo').disabled = !cvReady();
 	},
+	psearch: el => { pq = el.value; $('#plist').innerHTML = peopleList(); },
 	title: el => { f.title = el.value; },
 	date: el => { f.date = el.value || today(); },
 	emoji: el => { oneEmoji(el); },
@@ -751,7 +798,7 @@ const INPUTS = {
 	convert: el => { f.convert = el.checked; f.home = ''; f.homeEdited = false; f.active = 'orig'; entryHome = ''; paint1(); if (f.convert) getRate(); },
 };
 
-const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'toggle-org', 'joinas']);
+const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'toggle-org', 'delgroup', 'restoregroup', 'porg', 'delperson', 'restoreperson']);
 document.addEventListener('click', async e => {
 	const el = e.target.closest('[data-a]');
 	if (!el) return;
