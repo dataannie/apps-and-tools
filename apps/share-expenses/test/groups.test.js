@@ -52,3 +52,18 @@ test('a group is only open to its own members', async () => {
 	assert.equal((await other.in(id, 'state')).status, 403);
 	assert.equal((await jo.in(otherId, 'state')).status, 403);
 });
+
+test('an organiser renames the group and changes its icon, but a member cannot', async () => {
+	const { env, jo, id } = await group();
+	assert.equal((await jo.do(id, 'group/save', { name: 'Okinawa trip', emoji: '🏖️' })).status, 200);
+	const g = (await jo.in(id, 'state')).group;
+	assert.equal(g.name, 'Okinawa trip');
+	assert.equal(g.emoji, '🏖️');
+	assert.equal((await jo.do(id, 'group/save', { name: '', emoji: '🏖️' })).status, 400);
+	assert.equal((await jo.do(id, 'group/save', { name: 'Trip', emoji: 'x' })).status, 400);
+	await jo.do(id, 'members/add', { name: 'Sam' });
+	const sam = phone(env, '2.2.2.2');
+	await sam.signIn('Sam');
+	assert.equal((await sam.do(id, 'group/save', { name: 'Mine', emoji: '🏖️' })).status, 403);
+	assert.equal((await jo.in(id, 'state')).group.name, 'Okinawa trip');
+});
