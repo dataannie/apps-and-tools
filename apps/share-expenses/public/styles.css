@@ -1,7 +1,7 @@
 /* Type scale, from the pickleball planner. --unit is 16px, and more with larger text set on the phone. Android follows the phone's setting through
    the text-scale tag in index.html, one step (1.15 times) behind it. An iPhone needs its own body font, which is 17px at the normal setting. */
-:root{--unit:clamp(14px,calc(1rem/1.3),32px);--small:calc(.9*var(--unit));--body:var(--unit);--title:calc(1.75*var(--unit));--big:calc(3*var(--unit))}
-@supports(font:-apple-system-body){@media(pointer:coarse){html{font:-apple-system-body}:root{--unit:clamp(14px,calc(16rem/19.5),32px)}}}
+:root{--unit:clamp(16px,calc(1rem/1.15),32px);--small:calc(.875*var(--unit));--body:var(--unit);--title:calc(1.75*var(--unit));--big:calc(3*var(--unit))}
+@supports(font:-apple-system-body){@media(pointer:coarse){html{font:-apple-system-body}:root{--unit:clamp(16px,calc(16rem/17),32px)}}}
 /* Type: Inter, 400 and 700 only. Five sizes: 15 labels and hints, 17 body, 20 titles and amounts, 28 screen titles, 40 the big number.
    Colour: one ink, one tint for surfaces, green and terracotta for money only. No borders on cards. */
 @font-face{font-family:Inter;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
