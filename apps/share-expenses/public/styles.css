@@ -230,3 +230,4 @@ input[aria-invalid=true]{border-color:var(--err)}
 
 /* Consistency pass: one size for text inside boxes, labels and buttons; every box 48 high */
 label,.lbl{font-size:var(--small)}
+.namerow{align-items:flex-start}.iconfield{width:64px}.emoji{width:64px;height:48px;font-size:var(--title);padding:0 4px;line-height:1}
