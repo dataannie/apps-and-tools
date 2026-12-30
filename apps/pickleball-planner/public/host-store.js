@@ -27,7 +27,7 @@ let live = null;
 const copies = new Map(Object.keys(localStorage).filter(k => k.startsWith('host:')).map(k => [k.slice(5), read(k)]).filter(([, c]) => c?.state));
 export let offline = false;
 /* Changes only go to the group that the copy is from. Those from before there were several groups are the first one's. */
-const here = copy => (copy.group ?? 'first') === (app.S.in?.id ?? 'first');
+const here = copy => !app.S.admin && (copy.group ?? 'first') === (app.S.in?.id ?? 'first');
 
 export const shown = () => (live?.id === app.hosting ? live : null);
 /* The session if this phone can change it */

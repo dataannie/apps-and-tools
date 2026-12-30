@@ -17,9 +17,6 @@ test('each type of code and each group is saved under its own name', async () =>
 		'pickleball-planner-player (Weekend club)',
 		'pickleball-planner-organiser (Weekend club)',
 	]);
-	// A group that is open doesn't change the super admin's
-	await admin.post('groups/open', { id: 'first' });
-	assert.equal(savedAs(await admin.code('grand-slam-champion')), 'pickleball-planner-super-admin');
 });
 
 test('test links use other names than the real app', () => {

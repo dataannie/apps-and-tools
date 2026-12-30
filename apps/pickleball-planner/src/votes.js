@@ -77,7 +77,6 @@ export async function saveVote(db, who, body) {
 /* Answer yes or no for one time, or clear the answer */
 export async function answer(db, who, body) {
 	if (!who?.me) throw new Oops(401, 'Enter the code again');
-	if (who.me.outside) throw new Oops(409, 'Pick a player name first');
 	const option = String(body.time);
 	const open = await db.prepare("SELECT o.id FROM time_options o JOIN sessions s ON s.id = o.session_id WHERE o.id = ? AND s.group_id = ? AND s.status = 'vote'").bind(option, who.group).first();
 	if (!open) throw new Oops(404, 'That time is no longer open for votes');

@@ -39,7 +39,7 @@ function peopleCard(games, one) {
 function viewAs() {
 	if (!organiser()) return '';
 	const { me, stats } = app.S, others = sortedBy(stats.players.filter(p => p.id !== me.id), { key: 'name' });
-	return `<span class="arrow"><select id="stats-as" aria-label="View as">${option('', me.outside ? 'Pick a player' : `${me.name} (me)`, app.statsAs)}${others.map(p => option(p.id, p.name, app.statsAs)).join('')}</select></span>`;
+	return `<span class="arrow"><select id="stats-as" aria-label="View as">${option('', `${me.name} (me)`, app.statsAs)}${others.map(p => option(p.id, p.name, app.statsAs)).join('')}</select></span>`;
 }
 
 /* Shows all sessions if this person didn't play in the one picked. It stays picked, so Everyone still opens on it. */

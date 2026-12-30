@@ -13,7 +13,7 @@ import { now, today } from '../public/dates.js';
 import { myStats, stats } from './stats.js';
 import { tidy } from './tidy.js';
 import { together } from './together.js';
-import { archiveGroup, createGroup, deleteGroup, groups, needAdmin, openGroup, renameGroup, restoreGroup } from './groups.js';
+import { archiveGroup, createGroup, deleteGroup, groups, needAdmin, renameGroup, restoreGroup } from './groups.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -47,8 +47,8 @@ async function all(db, env, who, more = {}) {
 	const read = together(db), names = Object.keys(parts);
 	const [reply, page, ...found] = await Promise.all([
 		state(read, env, who),
-		// With no group open, there is only the Groups page to show
-		who?.admin && !who.group ? groups(db, env) : null,
+		// All the super admin has is the Groups admin page
+		who?.admin ? groups(db, env) : null,
 		...names.map(name => parts[name](read, who)),
 	]);
 	names.forEach((name, i) => (reply[name] = found[i]));
@@ -72,14 +72,11 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, who: after }) : json({ ...(await all(db, env, after)), saved });
 };
 
-/* A change only the super admin can make. Every one goes back to the Groups page, except opening a group. */
-const manage = (run, page = true) => async ({ db, env, request, who }) => {
+/* A change only the super admin can make */
+const manage = run => async ({ db, env, request, who }) => {
 	needAdmin(who);
-	const saved = await run(db, who, await readBody(request), env), after = await signedIn(db, env, request);
-	const reply = await all(db, env, after);
-	// With no group open, the reply already has the Groups page
-	if (page) reply.groups ??= await groups(db, env);
-	return json({ ...reply, saved });
+	const saved = await run(db, await readBody(request));
+	return json({ ...(await all(db, env, who)), saved });
 };
 
 /* Only organisers can search for venues */
@@ -126,20 +123,15 @@ const ROUTES = {
 	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
-		return json({ ...(await all(db, env, who)), ...(who.admin && { groups: await groups(db, env) }) }, 200, { 'Set-Cookie': cookie });
+		return json(await all(db, env, who), 200, { 'Set-Cookie': cookie });
 	},
 	'POST /api/name': async ({ db, env, request, who }) => json(await all(db, env, await pickName(db, who, await readBody(request)))),
 	'GET /api/group': showGroup,
-	'GET /api/groups': async ({ db, env, who }) => {
-		needAdmin(who);
-		return json({ ...(await all(db, env, who)), groups: await groups(db, env) });
-	},
-	'POST /api/groups/create': manage((db, who, body) => createGroup(db, body)),
-	'POST /api/groups/rename': manage((db, who, body) => renameGroup(db, body)),
-	'POST /api/groups/archive': manage((db, who, body) => archiveGroup(db, body)),
-	'POST /api/groups/restore': manage((db, who, body) => restoreGroup(db, body)),
-	'POST /api/groups/delete': manage((db, who, body) => deleteGroup(db, body)),
-	'POST /api/groups/open': manage(openGroup, false),
+	'POST /api/groups/create': manage(createGroup),
+	'POST /api/groups/rename': manage(renameGroup),
+	'POST /api/groups/archive': manage(archiveGroup),
+	'POST /api/groups/restore': manage(restoreGroup),
+	'POST /api/groups/delete': manage(deleteGroup),
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);
 		const session = new URL(request.url).searchParams.get('session') ?? '';
@@ -186,7 +178,7 @@ export default {
 			await prepare(env.DB);
 			const who = await signedIn(env.DB, env, request), page = request.headers.get('X-Group');
 			// A page from before another group was opened would change the wrong one
-			if (page && who?.group && page !== who.group && !/^\/api\/(code|me|groups(\/.*)?)$/.test(pathname)) throw new Oops(412, 'Another group is open now. Try again.');
+			if (page && who?.group && page !== who.group && !/^\/api\/(code|me)$/.test(pathname)) throw new Oops(412, 'Another group is open now. Try again.');
 			const reply = await route({ db: env.DB, env, request, who }), tidying = tidyDaily(env.DB);
 			// The tests have no ctx
 			ctx?.waitUntil(tidying);

@@ -6,7 +6,7 @@ A small web app for groups of any size to vote on times, see who is playing, man
 
 ## Scope
 
-The app can hold several groups. Each one has one or more organisers and its own codes, players, venues, sessions, costs and stats, and can't see anything of another group's. A super admin adds the groups and can open any of them. A group has no minimum or maximum size, and players can be added or removed at any time.
+The app can hold several groups. Each one has one or more organisers and its own codes, players, venues, sessions, costs and stats, and can't see anything of another group's. A super admin adds and manages the groups, but can't open them. A group has no minimum or maximum size, and players can be added or removed at any time.
 
 **In version 1**
 
@@ -28,16 +28,16 @@ The app can hold several groups. Each one has one or more organisers and its own
 
 ## Groups
 
-- The super admin code opens the Groups page. It isn't any group's organiser code, and only the person who runs the app has it.
+- The super admin code opens the Groups admin page, which is all it does. It isn't any group's organiser code, and only the person who runs the app has it.
 - The app makes every code, so two groups can't end up with the same one. A player code is two pickleball words and an everyday word, such as dink-paddle-maple. An organiser code has three pickleball words and an everyday word, such as lob-kitchen-volley-tiger.
 - Codes ignore capitals, and a space counts as a hyphen. A group keeps the codes it has until an organiser makes a new one.
 - A new group starts empty. The first person to use its organiser code becomes the first organiser.
-- The super admin has the organiser view in every group. They aren't on a group's player list, and can't vote or RSVP until they pick a player name there. The phone remembers that name for each group.
-- The super admin goes by their own name in every group, including as the host and in recent changes. It's set with the app's hosting settings.
+- The super admin can't open a group, or use the organiser or player view. To run or play in a group, they use its code and pick their name like anyone else.
+- The super admin's name is set with the app's hosting settings. Sessions they created or hosted when they could open groups still show it.
 - Someone who plays in two groups uses a code for each, one at a time.
 - If a second tab has switched to another group, a change made in the first tab isn't saved. The page updates and asks the person to try again.
 - The super admin can rename, archive, restore and delete groups.
-- An archived group's codes and sign-ins don't work, and entering one of its codes says the group is archived. Nobody can open it, including the super admin. Restoring it brings back its codes, its sign-ins and everything in it.
+- An archived group's codes and sign-ins don't work, and entering one of its codes says the group is archived. Nobody can open it. Restoring it brings back its codes, its sign-ins and everything in it.
 - Sessions in an archived group are still deleted 6 months after they are played.
 - Only an archived group can be deleted, and the super admin has to type its name. Its players, sessions, venues, costs, stats, codes and sign-ins are deleted for good.
 
@@ -211,7 +211,7 @@ The app is designed for phones first, with the main action on each screen reacha
 | Full screen | Every court with names as large as fit, the timer and who is resting | The host's controls are always showing. Tapping New round twice quickly draws one round. Players see only Exit |
 | My stats | A session picker, wins and losses, win rate and points. All sessions lists each session's result, and one session lists its games and rests. Results with each partner and against each opponent | Pick a session, switch between partners and opponents, sort the table by its headings. Organisers pick a player to view it as, or switch to Everyone |
 | Everyone's stats (organiser) | A session picker, totals, the games in one session, rankings, games and rests, and one player's pairings | Pick a session or a player, rank by adjusted, wins or points, sort a table by its headings |
-| Groups (super admin) | Every group with its name, number of players and organisers, and both codes, hidden until tapped. Each one opens and closes by its heading, and starts closed unless it's new. The phone remembers which are open. The group in use is marked | Search by the start of any word in a name, add, rename or open a group, tap a code to show it or hold it to copy it, copy an organiser invite (app link and organiser code) |
+| Groups admin (super admin) | Every group with its name, number of players and organisers, and both codes, hidden until tapped. Each one opens and closes by its heading, and starts closed unless it's new. The phone remembers which are open. | Search by the start of any word in a name, add, rename, archive, restore or delete a group, tap a code to show it or hold it to copy it, copy an organiser invite (app link and organiser code) |
 | Venues (organiser) | Saved venues with address, price, cancellation notice and a booking link. Racquet hire and notes are only in the venue's form | Search by the start of any word in a name or address, open the map, book online or by email, add, edit or archive a venue |
 | Group (organiser) | The group's name, with the current player and organiser codes at the top, hidden until tapped, then player names with organisers ticked | Tap either code to show or hide it, hold it to copy it, make a new one, copy an invite (app link and player code), add, rename or remove a player, make someone an organiser. Removing another organiser or taking the role away makes a new organiser code |
 
@@ -222,7 +222,7 @@ The app is designed for phones first, with the main action on each screen reacha
 - Colours: background #EFF6F1, cards #FFFFFF, court green #0B5D52, ball yellow #D6E832 with text #525900, main text #14241F, soft text #566861, lines #D7E4DD, owing and warnings #B83A26 on #F9E4DF. Light theme only.
 - Four text sizes: page titles (36px), the round, timer, court numbers and a page's venue name (22px), normal text (16px, bold for headings, card first lines and main buttons), and hints, labels, court names and small buttons (14px). The clock picker's digits and am/pm buttons, the card with your own court and full screen have their own sizes.
 - Text grows with the text size set on the phone. On Android it stays one step smaller than the setting, and never goes below the sizes above. Rows wrap to make room, and wide tables scroll sideways. Page titles, the bottom menu, the calendar and full screen buttons grow less.
-- The super admin sees the open group's name in small text at the top right of every page in it, on its own line above the back button and page title.
+- The menu on the Groups admin page only has Use another code and Cancel.
 - Every card starts with a bold heading. A session's card starts with its date instead.
 - Buttons with text have no icon, except in full screen.
 - The location on a session is a white card with a green map pin, the venue name in bold and the address underlined. Tapping them opens Google Maps. On a session, the hours and courts booked are below in bold, and organisers also see the last day to call the venue.
@@ -345,7 +345,8 @@ Free plan limits were checked on 24 December 2026.
 - [ ] The organiser code does not work for someone who is not marked as an organiser.
 - [ ] Cutting a court after RSVPs close asks which late dropouts to let off.
 - [ ] A new group's organiser and players see none of another group's players, venues, sessions or stats.
-- [ ] Only the super admin code opens the Groups page.
+- [ ] Only the super admin code opens the Groups admin page, and refreshing stays there.
+- [ ] The super admin can't open a group or use anything in it.
 - [ ] An archived group's codes don't work until it is restored, and deleting a group leaves the others as they were.
 - [ ] A player without the organiser code cannot change a session or its cost.
 - [ ] Two people taking the last spot at once cannot both be confirmed.
