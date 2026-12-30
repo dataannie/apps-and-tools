@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MIGRATIONS, migrate } from '../src/schema.js';
-import { startDemo } from '../src/demo.js';
 import { fakeD1 } from './d1.js';
 
 const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_versions' ORDER BY name`;
@@ -13,25 +12,36 @@ async function snapshot(db) {
 	return out;
 }
 
-/* A database as it was before the indexes, holding sample groups with expenses, payments and a conversion */
+/* A database as it was before the newest change, holding a group with expenses, payments and a conversion, and a row in every table */
 async function before() {
 	const db = fakeD1();
 	await migrate(db, MIGRATIONS.slice(0, -1));
-	await db.prepare('INSERT INTO people (id, name) VALUES (?, ?)').bind('p1', 'Jo').run();
-	await startDemo(db, { APP_ENV: 'test' }, { person: { id: 'p1', name: 'Jo' } });
-	const g = (await db.prepare(`SELECT id FROM groups WHERE name = 'Japan trip'`).first()).id, m = (await db.prepare('SELECT id FROM members WHERE group_id = ? LIMIT 1').bind(g).first()).id;
-	await db.prepare(`INSERT INTO conversions (id, group_id, currency, rates, created_by, created_at) VALUES ('c1', ?, 'AUD', '{}', ?, 1)`).bind(g, m).run();
-	await db.prepare(`INSERT INTO conversion_lines (conversion_id, member_id, currency, amount, to_amount) VALUES ('c1', ?, 'JPY', 1000, 10)`).bind(m).run();
-	await db.prepare(`INSERT INTO app_sign_ins (token, person_id, admin) VALUES ('t1', 'p1', 0)`).run();
-	await db.prepare(`INSERT INTO code_tries (client, wrong, last_at, wait_until) VALUES ('c', 1, ?, 0)`).bind(Date.now()).run();
+	const run = (sql, ...v) => db.prepare(sql).bind(...v).run();
+	await run('INSERT INTO people (id, name) VALUES (?, ?), (?, ?)', 'p1', 'Jo', 'p2', 'Sam');
+	await run("INSERT INTO groups (id, name, code, currency, emoji, currencies) VALUES ('g1', 'Japan trip', 'ABCDEF', 'AUD', '🇯🇵', '[\"AUD\",\"JPY\"]')");
+	await run("INSERT INTO members (id, group_id, name, organiser, person_id) VALUES ('m1', 'g1', 'Jo', 1, 'p1'), ('m2', 'g1', 'Sam', 0, 'p2')");
+	await run("INSERT INTO expenses (id, group_id, title, category, date, paid_by, created_by, amount, currency, bucket, bucket_amount, created_at) VALUES ('e1', 'g1', 'Ramen', 'Food', '2026-01-01', 'm1', 'm1', 3000, 'JPY', 'JPY', 3000, 1)");
+	await run("INSERT INTO shares (expense_id, member_id, amount) VALUES ('e1', 'm1', 1500), ('e1', 'm2', 1500)");
+	await run("INSERT INTO settled (id, group_id, from_member, to_member, currency, amount, created_by, created_at) VALUES ('s1', 'g1', 'm2', 'm1', 'JPY', 500, 'm2', 1)");
+	await run("INSERT INTO conversions (id, group_id, currency, rates, created_by, created_at) VALUES ('c1', 'g1', 'AUD', '{}', 'm1', 1)");
+	await run("INSERT INTO conversion_lines (conversion_id, member_id, currency, amount, to_amount) VALUES ('c1', 'm1', 'JPY', 1000, 10)");
+	await run("INSERT INTO app_sign_ins (token, person_id, admin) VALUES ('t1', 'p1', 0)");
+	await run('INSERT INTO code_tries (client, wrong, last_at, wait_until) VALUES (?, 1, ?, 0)', 'c', Date.now());
 	return db;
 }
 
-test('adding the indexes loses nothing', async () => {
+test('the newest migration loses nothing, and new columns start empty', async () => {
 	const db = await before(), backup = await snapshot(db);
 	assert.ok(Object.values(backup).every(rows => rows.length > 0), 'every table has rows to lose');
 	assert.equal(await migrate(db), MIGRATIONS.length);
-	assert.deepEqual(await snapshot(db), backup);
+	const after = await snapshot(db);
+	// Only the new columns differ, and they are empty
+	for (const [table, extra] of [['people', ['deleted_at']], ['groups', ['deleted_at', 'deleted_by']]]) {
+		after[table] = after[table].map(r => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(r)).filter(([k]) => !extra.includes(k)))));
+		for (const r of (await db.prepare(`SELECT ${extra.join(', ')} FROM ${table}`).all()).results) assert.ok(Object.values(r).every(v => v === null));
+		after[table].sort();
+	}
+	assert.deepEqual(after, backup);
 	assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, []);
 	assert.equal((await db.prepare('PRAGMA integrity_check').first()).integrity_check, 'ok');
 });

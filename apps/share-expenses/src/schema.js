@@ -135,6 +135,15 @@ export const MIGRATIONS = [
 		`CREATE INDEX IF NOT EXISTS conversion_lines_member ON conversion_lines (member_id)`,
 		`CREATE INDEX IF NOT EXISTS conversions_created_by ON conversions (created_by)`,
 	],
+	[
+		// An admin can hide a person: deleted_at says when. A person in no group can be erased for good instead, which frees the name.
+		// An organiser can delete a group, which hides it for everyone. Only an admin can bring it back. Nothing is erased.
+		`ALTER TABLE people ADD COLUMN deleted_at INTEGER`,
+		`ALTER TABLE groups ADD COLUMN deleted_at INTEGER`,
+		`ALTER TABLE groups ADD COLUMN deleted_by TEXT`,
+		// Finding what refers to a person before erasing them
+		`CREATE INDEX IF NOT EXISTS settled_created_by ON settled (created_by)`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

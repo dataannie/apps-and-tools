@@ -8,7 +8,7 @@ test('nothing works before the app code', async () => {
 	const env = setup(), p = phone(env);
 	assert.equal((await p.get('me')).status, 401);
 	assert.equal((await p.post('groups/create', { name: 'Trip', currency: 'AUD' })).status, 401);
-	assert.equal((await p.post('groups/join', { code: 'ABC' })).status, 401);
+	assert.equal((await p.post('groups/create', { name: 'x', currency: 'AUD' })).status, 401);
 	assert.equal((await p.post('app/code', { code: 'wrong' })).status, 403);
 	assert.equal((await p.get('me')).status, 401);
 });
@@ -129,7 +129,7 @@ test('only the admin code gives admin rights', async () => {
 	await kat.signIn('Kat');
 	assert.equal((await kat.get('me')).admin, false);
 	assert.equal((await kat.in(id, 'state')).status, 403);
-	assert.equal((await kat.post('groups/join', { code: 'x' })).status, 403);
+	assert.equal((await kat.get('people')).status, 403, 'nor the People page');
 });
 
 test('creating a group makes its maker the organiser, under their own name', async () => {
@@ -165,7 +165,6 @@ test('leaving a group', async () => {
 	assert.equal((await kat.do(id, 'members/leave')).status, 200);
 	assert.deepEqual((await kat.get('me')).groups, []);
 	assert.equal((await kat.in(id, 'state')).status, 403);
-	assert.equal((await kat.join({ code })).status, 200, 'and can join again');
 });
 
 test('older groups keep their members, and each name becomes a person', async () => {

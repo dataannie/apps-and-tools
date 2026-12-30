@@ -5,8 +5,9 @@ The look is calm and plain. Text and amounts do the work, and colour is kept for
 ## Type
 
 - Inter, regular and bold only.
-- Sizes are in rem so they follow the phone's or browser's text size: 1rem for labels and hints, 1.125rem for body text, 1.75rem for screen titles, 3rem for the big amount.
-- Nothing is smaller than 1rem.
+- Sizes come from one unit, from the pickleball planner: 16px, or more when the phone's text size is larger. Labels and hints are 0.875 of it, body text is 1, screen titles are 1.75, and the big amount is 3.
+- Android Chrome follows the phone's text size through the `text-scale` tag in `index.html`, one step (1.15 times) behind it. iPhone gets `-apple-system-body` as its base font.
+- Nothing is smaller than 14px at the normal setting.
 - Money uses tabular figures so columns line up.
 
 ## Layout

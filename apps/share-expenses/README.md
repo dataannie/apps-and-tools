@@ -11,21 +11,22 @@
 
 ## What it does
 
-Everyone opens the app with one shared app code and picks their name from the list, or adds it. There are no accounts and no PINs, so anyone with the app code can pick any name. Signed-in people can create groups and join them, and see only their own groups. A separate admin code sees every group and can do what an organiser can in each. The app follows the phone's light or dark setting.
+Everyone opens the app with one shared app code and picks their name from the list, or adds it. There are no accounts and no PINs, so anyone with the app code can pick any name. Signed-in people can create groups, and see only the groups they're in. An organiser adds the people. A separate admin code sees every group, can do what an organiser can in each, and has a People tab. The app follows the phone's light or dark setting.
 
 - **App code.** The first screen asks for the app code. It is a password field with a **Show** button, so a password manager can fill and save it. The app code and the admin code save as two entries, named `app` and `admin`. The phone keeps the sign-in until someone taps **Sign out** in the cog menu.
 - **Your name.** After the code, tap the **Name** box to open the list of names, and tap yours, or type a new one and tap **Add**. The list closes when you pick, tap outside it or press Escape. It filters as you type, ignoring capitals and extra spaces, and **Add** only shows when no name matches exactly. **Use another code** goes back to the code screen. The same name in two groups is the same person. Change it from the cog at the top right. That renames you in every group you're in, unless a group already has someone with that name.
 - **Copy invite.** Settings has a button that copies "Join Share expenses", the app's address and the app code, to paste into a chat. Anyone signed in with a name can use it. The admin code is never in it.
-- **Admin.** The admin code works like the app code and also lists every group. The admin can do what an organiser can in any group. To add expenses or mark payments, the admin adds their own name to the group first.
+- **Admin.** The admin code works like the app code and also lists every group. The admin can do what an organiser can in any group, and sees Groups and People tabs at the bottom. To add expenses or mark payments, the admin adds their own name to the group first. Admin isn't a role on a name, so there's no way to make someone else an admin in the app.
+- **People.** The admin's second tab lists everyone, with a search box. Each row shows "Organiser of 3 · Member of 5". Tap a name to switch them on or off as organiser of each group they're in, or to delete them. A group always keeps one organiser. Someone in a group is hidden: they can't sign in or be added, but their expenses, payments and balances stay exactly as they were, and they can be restored from the Deleted list. Someone in no group is erased for good, and the name can be used again. If anything still refers to them, they're hidden instead. The only organiser of a group can't be deleted until someone else is organiser.
 - **Theme.** The cog also sets System, Light or Dark. It is remembered on the phone.
+- **Text size.** Text follows the phone's text size. It starts from the sizes in the pickleball planner. Chrome on Android needs the `text-scale` tag in `index.html`, and an iPhone uses its own body font.
 - **Groups.** Creating a group takes a name, an icon and a main currency. The icon is any emoji, typed or picked from the phone's emoji keyboard. You become the group's organiser.
 - **Currencies.** Pick the other currencies members can use. An organiser can change them later, except one that an expense already uses.
-- **Group link.** Every group has its own link that can't be guessed. **Share link** and **Copy link** are in the group details. Opening it takes a member to the group, and anyone else to the join step. The code still works too.
-- **Joining.** Enter the group's code or open its link. You join under your own name, and if an organiser already added that name you become that member.
-- **Code tries.** After 5 wrong app, admin or group codes, each further try has to wait longer. A right code clears the count.
-- **Members.** Organisers can add, rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
-- **Your groups.** The home page lists the groups you made or joined, on any phone you sign in on. **Leave group** takes you out of the group, unless you're its last organiser or have expenses in it.
-- **Adding an expense.** Tap **+** and type the amount on the calculator. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
+- **No joining.** Organisers add members by name, from the box at the top of the group details. If you've been added, you're in the group once you pick your name. An old group link opens the group for its members. For anyone else it says they're not in the group, and nothing is added. The group codes aren't used any more.
+- **Code tries.** After 5 wrong app or admin codes, each further try has to wait longer. A right code clears the count.
+- **Members.** Organisers can add (the box is at the top), rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
+- **Your groups.** The home page lists the groups you made or were added to, on any phone you sign in on. **Leave group** takes you out of the group, unless you're its last organiser or have expenses in it.
+- **Adding an expense.** Tap **+** and type the amount on the calculator. Saving opens Balances. Editing an expense goes back to the Timeline. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
 - **Splitting.** The split is even by default. Untick people to leave them out, or tap an amount to type an exact share. The shares must add up to the total. Odd cents go to the first people in the list.
 - **Reset.** Once the split has been changed, Reset puts everyone back in with an equal share.
 - **Changing an expense.** Whoever added it, or an organiser, can edit or delete it from the Timeline. Everyone else can see it.
@@ -37,7 +38,8 @@ Everyone opens the app with one shared app code and picks their name from the li
 - **Timeline.** Expenses and payments by day. Each day is a section that starts open, and one button closes or opens them all. A **Paid by** menu shows only what one person paid and hides the payments. It resets to Everyone when you leave the group.
 - **Done marks.** Tap **I'm done adding** when you've added all your expenses, and **Undo** to take it back. The group page shows who it is still waiting on.
 - **Status.** Each group is Active, Ready to settle, Settled or Archived. It is Active until it has an expense and everyone is done, then Ready to settle, then Settled once nothing is left to pay. Changing an expense clears the done marks, so the group goes back to Active.
-- **Archiving.** An organiser can archive a group and unarchive it later from the group details. An archived group is read-only and can't be joined.
+- **Archiving.** An organiser can archive a group and unarchive it later from the group details. An archived group is read-only.
+- **Deleting groups.** An organiser can delete an archived group. It disappears for everyone, but nothing is erased: an admin sees it under the Deleted filter on Home and can restore it, and the server records who deleted it. Nothing removes deleted groups automatically yet.
 - **Filters.** The home page lists every group with its status. Tap a status to show only those groups.
 
 ## Exchange rates

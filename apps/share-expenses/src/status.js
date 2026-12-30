@@ -1,5 +1,5 @@
 import { Oops } from './http.js';
-import { needOrganiser } from './auth.js';
+import { needAdmin, needOrganiser } from './auth.js';
 
 /* Active until the group has an expense and every member is done. Then Ready to settle, and Settled once nothing is left to pay. */
 export function statusOf({ archived, expenses, members, payments }) {
@@ -24,4 +24,18 @@ export const isArchived = async (db, groupId) => !!(await db.prepare('SELECT arc
 
 export async function mustBeOpen(db, groupId) {
 	if (await isArchived(db, groupId)) throw new Oops(409, 'This group is archived. Unarchive it to change it.');
+}
+
+/* An organiser deletes a group that has been archived. Nothing is erased: the group is hidden from everyone but an admin, who can restore it.
+   deleted_by is the name used, so a delete under someone else's name can be traced. */
+export async function deleteGroup(db, groupId, who) {
+	needOrganiser(who);
+	const g = await db.prepare('SELECT archived FROM groups WHERE id = ?').bind(groupId).first();
+	if (!g?.archived) throw new Oops(409, 'Archive the group first');
+	await db.prepare('UPDATE groups SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL').bind(Date.now(), who.name, groupId).run();
+}
+
+export async function restoreGroup(db, groupId, who) {
+	needAdmin(who);
+	await db.prepare('UPDATE groups SET deleted_at = NULL, deleted_by = NULL WHERE id = ?').bind(groupId).run();
 }

@@ -1,16 +1,16 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { enterCode, inviteCode, needMember, session, signedIn } from './auth.js';
-import { createGroup, groupState, join, saveCurrencies } from './groups.js';
+import { createGroup, groupState, saveCurrencies } from './groups.js';
 import { home } from './home.js';
-import { me, pickName, renamePerson, signOut } from './people.js';
+import { deletePerson, me, people, pickName, renamePerson, restorePerson, setPersonOrganiser, signOut } from './people.js';
 import { deleteExpense, saveExpense } from './expenses.js';
 import { readBooks } from './books.js';
 import { markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
 import { convertAll, linesOf, undoConversion } from './convert.js';
 import { startDemo } from './demo.js';
-import { mustBeOpen, setArchived, setDone } from './status.js';
+import { deleteGroup, mustBeOpen, restoreGroup, setArchived, setDone } from './status.js';
 import { addMember, leaveGroup, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -41,7 +41,14 @@ const APP = {
 	'POST /api/app/rename': async ({ db, who, request }) => json(await renamePerson(db, who, await readBody(request))),
 	'POST /api/app/signout': async ({ db, who }) => json(await signOut(db, who)),
 	'POST /api/groups/create': async ({ db, who, request }) => json(await createGroup(db, who, await readBody(request))),
-	'POST /api/groups/join': async ({ db, who, request }) => json(await join(db, who, request, await readBody(request))),
+	// The People page. All of these are for an admin.
+	'GET /api/people': async ({ db, who }) => json(await people(db, who)),
+	'POST /api/people/organiser': async ({ db, who, request }) => (await setPersonOrganiser(db, who, await readBody(request)), json(await people(db, who))),
+	'POST /api/people/delete': async ({ db, who, request }) => {
+		const r = await deletePerson(db, who, await readBody(request));
+		return json({ ...r, ...(await people(db, who)) });
+	},
+	'POST /api/people/restore': async ({ db, who, request }) => (await restorePerson(db, who, await readBody(request)), json(await people(db, who))),
 	// Sample data. It only runs when the app says it is a test version, so the live app can't load it.
 	'POST /api/demo/start': async ({ db, env, who }) => json(await startDemo(db, env, who)),
 };
@@ -75,6 +82,8 @@ const INSIDE = {
 	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), json({})),
 	'POST status/done': change(member(body(setDone))),
 	'POST status/archive': change(body(setArchived)),
+	'POST status/delete': change(async ctx => deleteGroup(ctx.db, ctx.groupId, ctx.who)),
+	'POST status/restore': change(async ctx => restoreGroup(ctx.db, ctx.groupId, ctx.who)),
 	'POST currencies/save': change(body(saveCurrencies)),
 	'POST expenses/save': change(member(body(saveExpense))),
 	'POST expenses/delete': change(body(deleteExpense)),
@@ -84,8 +93,10 @@ const INSIDE = {
 	'POST payments/undo': change(body(undoSettled)),
 };
 
-/* An archived group can only be unarchived, and people can still rename themselves */
-const STILL_ALLOWED = ['status/archive', 'members/rename'];
+/* An archived group can only be unarchived or deleted, and people can still rename themselves */
+const STILL_ALLOWED = ['status/archive', 'status/delete', 'members/rename'];
+/* A deleted group can only be restored, by an admin */
+const WHEN_DELETED = ['status/restore'];
 
 const has = (table, key) => Object.hasOwn(table, key) && table[key];
 
@@ -106,7 +117,10 @@ export default {
 			if (app) return await app({ db: env.DB, env, request, who: await session(env.DB, request) });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
 			ctx.who = await signedIn(env.DB, request, ctx.groupId);
-			if (request.method === 'POST' && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);
+			if (request.method === 'POST') {
+				if (ctx.who.deleted && !WHEN_DELETED.includes(inside[2])) throw new Oops(409, 'This group was deleted. An admin can restore it.');
+				if (!ctx.who.deleted && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);
+			}
 			return await route(ctx);
 		} catch (err) {
 			if (err instanceof Oops) return json({ error: err.message }, err.status);
