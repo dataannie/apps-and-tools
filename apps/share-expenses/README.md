@@ -24,6 +24,7 @@ Everyone opens the app with one shared app code and picks their name from the li
 - **Currencies.** Pick the other currencies members can use. An organiser can change them later, except one that an expense already uses.
 - **No joining.** Organisers add members by name, from the box at the top of the group details. If you've been added, you're in the group once you pick your name. An old group link opens the group for its members. For anyone else it says they're not in the group, and nothing is added. The group codes aren't used any more.
 - **Code tries.** After 5 wrong app or admin codes, each further try has to wait longer. A right code clears the count.
+- **Group name and icon.** Organisers can rename the group and change its icon from the row at the top of the group details.
 - **Members.** Organisers can add (the box is at the top), rename and remove members, and make others organisers. Anyone can rename themselves. A group always keeps one organiser. Someone with expenses or payments can't be removed.
 - **Your groups.** The home page lists the groups you made or were added to, on any phone you sign in on. **Leave group** takes you out of the group, unless you're its last organiser or have expenses in it.
 - **Adding an expense.** Tap **+** and type the amount on the calculator. Saving opens Balances. Editing an expense goes back to the Timeline. It does `+`, `−`, `×` and `÷`, and shows the total as you go. The arrow key moves to the next step. Then add a title, category and who paid. The date is the day it is added.
