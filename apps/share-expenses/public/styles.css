@@ -20,7 +20,7 @@ b,strong{font-weight:700}
 /* Layout on an 8px grid: 16 page edge, 16 between blocks, 8 between buttons; 4px steps only inside components */
 .screen{max-width:520px;margin:0 auto;padding:0 16px 112px;display:flex;flex-direction:column;gap:16px;min-height:calc(100dvh - 36px)}
 .hd{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;min-height:64px;position:sticky;top:0;background:var(--bg);z-index:5;padding:0}
-.hd h2{font-size:var(--body);font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd h2{font-size:calc(1.25*var(--unit));font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd h2:empty{display:none}
 .hd .right{display:flex;justify-content:flex-end}
 .flow .hd{grid-template-columns:48px 1fr auto}
