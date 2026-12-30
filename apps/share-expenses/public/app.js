@@ -291,9 +291,10 @@ function infoScreen() {
 		: `${S.me.organiser ? act('archive', ro() ? 'Unarchive group' : 'Archive group', 'ghost wide mt') : ''}${S.me.organiser && ro() ? act('ask-delgroup', 'Delete group', 'danger wide') : ''}${act('leave', 'Leave group', 'danger wide')}`;
 	return `<main class="screen">${head(backTo(`#g/${g.id}`), 'Group', cog())}
 		${org ? act('editgroup', `<span class="tile">${esc(g.emoji || '💸')}</span><b>${esc(g.name)}</b>${icon('more')}`, 'row-card', '', 'Rename group or change icon') : ''}
+		<h3>Members</h3>
 		${org ? `<form data-form="addmember" class="inline-form"><input name="name" aria-label="Add a member" enterkeyhint="done" maxlength="24" placeholder="Add a member" required autocomplete="off"><button class="primary" type="submit">Add</button></form>` : ''}
-		<h3>Members</h3><div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
-		<h3>Currencies</h3><div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>${org ? act('currencies', 'Change currencies', 'ghost sm mt') : ''}
+		<div class="card">${S.members.map(m => `<div class="person slim"><b class="grow">${esc(m.id === S.me.id ? `${m.name} (you)` : m.name)}</b>${m.organiser ? '<span class="tag">Organiser</span>' : ''}${(org || m.id === S.me.id) && !ro() ? act('member', icon('more'), 'ib', m.id, 'Member options') : ''}</div>`).join('')}</div>
+		<h3>Currencies</h3>${org ? act('currencies', 'Change currencies', 'ghost sm') : ''}<div class="chips">${g.currencies.map(c => `<span class="chip fixed on"><span>${c}${c === g.currency ? ' · main' : ''}</span></span>`).join('')}</div>
 		${end}</main>`;
 }
 
