@@ -60,14 +60,14 @@ test('changing an expense back to the home currency clears its conversion', asyn
 test('the rate comes from the rate service', async t => {
 	const { jo, id } = await trip();
 	const calls = [];
-	t.mock.method(globalThis, 'fetch', async url => (calls.push(String(url)), Response.json({ date: '2027-01-02', rates: { AUD: 0.0102 } })));
+	t.mock.method(globalThis, 'fetch', async url => (calls.push(String(url)), Response.json({ date: '2027-01-02', base: 'JPY', quote: 'AUD', rate: 0.0102 })));
 	assert.deepEqual(await jo.in(id, 'rate?from=JPY&to=AUD'), { status: 200, rate: 0.0102, date: '2027-01-02' });
-	assert.match(calls[0], /base=JPY&symbols=AUD/);
+	assert.match(calls[0], /v2\/rate\/JPY\/AUD/);
 });
 
 test('a missing rate says so, so the amount can be typed', async t => {
 	const { jo, id } = await trip();
-	t.mock.method(globalThis, 'fetch', async () => Response.json({ rates: {} }));
+	t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 422, message: 'invalid currency' }, { status: 422 }));
 	assert.equal((await jo.in(id, 'rate?from=VND&to=AUD')).status, 502);
 	t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline'); });
 	assert.equal((await jo.in(id, 'rate?from=JPY&to=AUD')).status, 502);

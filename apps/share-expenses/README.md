@@ -42,7 +42,7 @@ Everyone opens the app with one shared app code and picks their name from the li
 
 ## Exchange rates
 
-Rates come from [Frankfurter](https://frankfurter.dev), which uses European Central Bank data. It doesn't cover every currency, such as VND, AED and FJD. For those, type the converted amount by hand, or the rate when converting all.
+Rates come from [Frankfurter](https://frankfurter.dev) v2, which blends rates from many central banks. It needs no key and updates once a day, so a rate can be a day old. It covers every currency in the app, including VND, AED and FJD. If a lookup fails, type the converted amount by hand, or the rate when converting all. A rate is saved with each expense and conversion, so later changes don't touch it.
 
 ## How to run
 
