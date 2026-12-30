@@ -799,7 +799,7 @@ const INPUTS = {
 	convert: el => { f.convert = el.checked; f.home = ''; f.homeEdited = false; f.active = 'orig'; entryHome = ''; paint1(); if (f.convert) getRate(); },
 };
 
-const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'toggle-org', 'delgroup', 'restoregroup', 'porg', 'delperson', 'restoreperson']);
+const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'toggle-org', 'delgroup', 'restoregroup', 'porg', 'delperson', 'restoreperson', 'demo', 'demo-reset']);
 document.addEventListener('click', async e => {
 	const el = e.target.closest('[data-a]');
 	if (!el) return;

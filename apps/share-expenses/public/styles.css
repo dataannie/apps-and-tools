@@ -11,7 +11,7 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#141311;--panel:#1F1D1A;--panel2:#2D2A25;--line:#2D2A25;--edge:#7C7566;--text:#F2EFE8;--dim:#ABA495;--accent:#F2EFE8;--on-accent:#141311;--pos:#7CC79A;--neg:#F2EFE8;--err:#F2B8B5;--s-active:#F2EFE8;--s-ready:#E6C46A;--s-settled:#7CC79A;--s-archived:#ABA495;--danger-bg:#3A2620;--danger-fg:#F2B49B;--shadow:#000000AA}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:var(--text)/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:var(--text);line-height:1.45;font-variant-numeric:tabular-nums}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 a{color:inherit;text-decoration:none;touch-action:manipulation}
