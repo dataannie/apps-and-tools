@@ -166,7 +166,7 @@ const peopleList = () => {
 	const q = pq.trim().toLowerCase(), list = PEOPLE.people.filter(p => p.name.toLowerCase().includes(q));
 	return list.length ? `<div class="card">${list.map(p => prow(p, 'person')).join('')}</div>` : '<p class="dim">No one matches.</p>';
 };
-const peopleScreen = () => `<main class="screen">${head('<span></span>', 'People', cog())}
+const peopleScreen = () => `<main class="screen"><header class="hd home"><h1>People</h1><div class="right">${cog()}</div></header>
 	<input type="search" data-on="psearch" placeholder="Search people" aria-label="Search people" autocomplete="off" enterkeyhint="search" value="${esc(pq)}">
 	<div id="plist">${peopleList()}</div>
 	${PEOPLE.deleted.length ? `<details class="sec"><summary><span>Deleted<span class="n">${PEOPLE.deleted.length}</span></span>${CHEVRON}</summary><div class="card">${PEOPLE.deleted.map(p => prow(p, 'person')).join('')}</div></details>` : ''}</main>${adminBar('people')}`;

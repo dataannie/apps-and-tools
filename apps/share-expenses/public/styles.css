@@ -228,3 +228,5 @@ label,.lbl{font-size:var(--small)}
 .namerow{align-items:flex-start}.iconfield{width:64px}.emoji{width:64px;height:48px;font-size:var(--title);padding:0 4px;line-height:1}
 .bar a{font-size:var(--body)}
 .tools{display:flex;flex-wrap:wrap;gap:8px}.tools .search{flex:1 1 11rem;min-width:0}.tools select{flex:0 0 auto;width:auto;min-width:7.5rem}
+.status-card .sinfo{flex:1 1 8rem;min-width:8rem}
+.ghost.sm,.primary.sm{border-radius:14px}
