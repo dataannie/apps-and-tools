@@ -1,7 +1,8 @@
 import { Oops } from './http.js';
-import { cleanName } from './groups.js';
+import { cleanName, refreshStatus } from './groups.js';
 import { needAdmin, needPerson } from './auth.js';
 import { hasExpenses } from './expenses.js';
+import { home } from './home.js';
 
 const byName = (db, name) => db.prepare('SELECT id, deleted_at FROM people WHERE name = ? COLLATE NOCASE').bind(name).first();
 
@@ -26,7 +27,7 @@ export async function me(db, who) {
 	return { ...base, groups: groups.results };
 }
 
-/* Pick a name from the list by id, or add one by name */
+/* Pick a name from the list by id, or add one by name. The reply is the home page, so the phone needs nothing more to open it. */
 export async function pickName(db, who, { id, name }) {
 	let person;
 	if (id) {
@@ -34,11 +35,13 @@ export async function pickName(db, who, { id, name }) {
 		if (!person) throw new Oops(404, 'That name is no longer listed');
 	} else {
 		const added = cleanName(name);
-		if (await byName(db, added)) throw new Oops(409, 'That name is already listed');
-		person = { id: await findOrAddPerson(db, added), name: added };
+		person = { id: crypto.randomUUID(), name: added };
+		// A name that is taken, even by someone deleted, is refused by the unique name
+		const { meta } = await db.prepare('INSERT OR IGNORE INTO people (id, name) VALUES (?, ?)').bind(person.id, added).run();
+		if (!meta.changes) throw new Oops(409, 'That name is already listed');
 	}
 	await db.prepare('UPDATE app_sign_ins SET person_id = ? WHERE token = ?').bind(person.id, who.token).run();
-	return me(db, { ...who, person });
+	return home(db, { ...who, person });
 }
 
 /* Change your name everywhere you are listed */
@@ -126,6 +129,8 @@ export async function deletePerson(db, who, { person }) {
 		db.prepare('DELETE FROM app_sign_ins WHERE person_id = ?').bind(p.id),
 		...free.map(id => db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id)),
 	]);
+	// Someone leaving a group can change whether everyone left is done
+	for (const g of new Set(active.filter(r => free.includes(r.id)).map(r => r.group_id))) await refreshStatus(db, g);
 	return { erased: false, hiddenOnly: !active.length && referred };
 }
 

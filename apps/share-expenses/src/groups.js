@@ -63,19 +63,23 @@ export async function createGroup(db, who, { name, currency, currencies, emoji }
 }
 
 /* Everything the group page shows, for a member. One trip to the database reads it all. The person's own name and role are taken from
-   the list read here, so a change they just made shows straight away. */
-export async function groupState(db, id, who) {
-	const { extra: [[row], rows], expenses, settled, conversions: conv } = await readBooks(db, id, [
-		db.prepare('SELECT id, name, emoji, currency, currencies, archived, deleted_at FROM groups WHERE id = ?').bind(id),
+   the list read here, so a change they just made shows straight away. When auth is given (from signInCheck), the sign-in check rides in the same trip. */
+export async function groupState(db, id, who, auth) {
+	const { extra: [[row], rows, check], expenses, settled, conversions: conv } = await readBooks(db, id, [
+		db.prepare('SELECT id, name, emoji, currency, currencies, archived, deleted_at, status FROM groups WHERE id = ?').bind(id),
 		db.prepare('SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(id),
+		...(auth ? [auth.read] : []),
 	]);
-	const { currencies: _, archived: __, deleted_at: ___, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
+	if (auth) who = auth.check(check[0]);
+	const { currencies: _, archived: __, deleted_at: ___, status: stored, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
 	const members = rows.map(m => ({ id: m.id, name: m.name, organiser: !!m.organiser }));
 	const mine = who?.id && rows.find(m => m.id === who.id);
 	const me = mine ? { ...who, name: mine.name, organiser: !!mine.organiser || !!who.admin } : who;
 	const owed = owing(expenses, settled, linesOf(conv));
 	const last = conv.at(-1)?.at ?? 0;
-	const status = row.deleted_at ? 'deleted' : statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments });
+	const worked = statusOf({ archived: !!row.archived, expenses, members: rows, payments: owed.payments }), status = row.deleted_at ? 'deleted' : worked;
+	// The home page reads the stored status. Any change to a group comes back through here, so this is where it is kept right.
+	if (stored !== worked) await db.prepare('UPDATE groups SET status = ? WHERE id = ?').bind(worked, id).run();
 	// Items entered before the newest conversion can't change until it is undone
 	const locked = x => ({ ...x, locked: x.at < last });
 	const conversions = conv.map(({ lines, ...c }) => ({ ...c, undo: undoable(c, conv, settled) }));
@@ -96,4 +100,16 @@ export async function saveCurrencies(db, groupId, who, { currencies }) {
 export async function saveGroup(db, groupId, who, { name, emoji }) {
 	needOrganiser(who);
 	await db.prepare('UPDATE groups SET name = ?, emoji = ? WHERE id = ?').bind(cleanName(name, 'group name'), cleanEmoji(emoji), groupId).run();
+}
+
+/* Work out a group's status from its books and keep it. For changes that don't return the group, and for groups whose status was never worked out. */
+export async function refreshStatus(db, id) {
+	const { extra: [[row], rows], expenses, settled, conversions: conv } = await readBooks(db, id, [
+		db.prepare('SELECT archived FROM groups WHERE id = ?').bind(id),
+		db.prepare('SELECT done FROM members WHERE group_id = ? AND removed = 0').bind(id),
+	]);
+	if (!row) return null;
+	const status = statusOf({ archived: !!row.archived, expenses, members: rows, payments: owing(expenses, settled, linesOf(conv)).payments });
+	await db.prepare('UPDATE groups SET status = ? WHERE id = ?').bind(status, id).run();
+	return status;
 }

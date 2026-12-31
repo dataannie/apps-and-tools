@@ -1,7 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
-import { enterCode, inviteCode, needMember, session, signedIn } from './auth.js';
-import { createGroup, groupState, saveCurrencies, saveGroup } from './groups.js';
+import { enterCode, inviteCode, needMember, session, signInCheck, signedIn } from './auth.js';
+import { createGroup, groupState, refreshStatus, saveCurrencies, saveGroup } from './groups.js';
 import { home } from './home.js';
 import { deletePerson, me, people, pickName, renamePerson, restorePerson, setPersonOrganiser, signOut } from './people.js';
 import { deleteExpense, saveExpense } from './expenses.js';
@@ -74,12 +74,13 @@ const INSIDE = {
 		const q = new URL(request.url).searchParams;
 		return json(await rate(q.get('from'), q.get('to')));
 	},
-	'GET state': async ({ db, groupId, who }) => json(await groupState(db, groupId, who)),
+	// The sign-in check rides in the same trip as the group read
+	'GET state': async ({ db, groupId, request }) => json(await groupState(db, groupId, null, await signInCheck(db, request, groupId))),
 	'POST members/add': change(body(addMember)),
 	'POST members/rename': change(body(renameMember)),
 	'POST members/organiser': change(body(setOrganiser)),
 	'POST members/remove': change(body(removeMember)),
-	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), json({})),
+	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), await refreshStatus(ctx.db, ctx.groupId), json({})),
 	'POST status/done': change(member(body(setDone))),
 	'POST status/archive': change(body(setArchived)),
 	'POST status/delete': change(async ctx => deleteGroup(ctx.db, ctx.groupId, ctx.who)),
@@ -117,6 +118,7 @@ export default {
 			if (open) return await open({ db: env.DB, env, request });
 			if (app) return await app({ db: env.DB, env, request, who: await session(env.DB, request) });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
+			if (request.method === 'GET' && inside[2] === 'state') return await route(ctx);
 			ctx.who = await signedIn(env.DB, request, ctx.groupId);
 			if (request.method === 'POST') {
 				if (ctx.who.deleted && !WHEN_DELETED.includes(inside[2])) throw new Oops(409, 'This group was deleted. An admin can restore it.');

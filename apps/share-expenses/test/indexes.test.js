@@ -17,7 +17,7 @@ async function snapshot(db) {
 /* A database as it was before the newest change, holding a group with expenses, payments and a conversion, and a row in every table */
 async function before() {
 	const db = fakeD1();
-	await migrate(db, MIGRATIONS.slice(0, -1));
+	await migrate(db, MIGRATIONS.slice(0, -2));
 	const run = (sql, ...v) => db.prepare(sql).bind(...v).run();
 	await run('INSERT INTO people (id, name) VALUES (?, ?), (?, ?)', 'p1', 'Jo', 'p2', 'Sam');
 	await run("INSERT INTO groups (id, name, code, currency, emoji, currencies) VALUES ('g1', 'Japan trip', 'ABCDEF', 'AUD', '🇯🇵', '[\"AUD\",\"JPY\"]')");
@@ -32,13 +32,13 @@ async function before() {
 	return db;
 }
 
-test('the newest migration loses nothing, and a group starts from its latest expense, payment or conversion', async () => {
+test('the active-time migration loses nothing, and a group starts from its latest expense, payment or conversion', async () => {
 	const db = await before(), backup = await snapshot(db);
 	assert.ok(Object.values(backup).every(rows => rows.length > 0), 'every table has rows to lose');
 	assert.equal(await migrate(db), MIGRATIONS.length);
 	const after = await snapshot(db);
 	// Only the new columns differ, and they are empty
-	after.groups = after.groups.map(r => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(r)).filter(([k]) => k !== 'active_at')))).sort();
+	after.groups = after.groups.map(r => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(r)).filter(([k]) => k !== 'active_at' && k !== 'status')))).sort();
 	assert.deepEqual(after, backup);
 	// The one new column holds the newest time saved for the group: the expense, payment and conversion above were all saved at 1
 	assert.deepEqual(plain((await db.prepare('SELECT id, active_at FROM groups').all()).results), [{ id: 'g1', active_at: 1 }]);
@@ -70,9 +70,9 @@ test('running the migrations again changes nothing', async () => {
 	assert.deepEqual(await snapshot(db), done);
 });
 
-test('the newest migration takes the latest time of any kind, and leaves a group with none empty', async () => {
+test('the active-time migration takes the latest time of any kind, and leaves a group with none empty', async () => {
 	const db = fakeD1();
-	await migrate(db, MIGRATIONS.slice(0, -1));
+	await migrate(db, MIGRATIONS.slice(0, -2));
 	const run = sql => db.prepare(sql).run();
 	await run("INSERT INTO people (id, name) VALUES ('p1', 'Jo')");
 	for (const g of ['g1', 'g2', 'g3', 'g4']) await run(`INSERT INTO groups (id, name, code, currency) VALUES ('${g}', '${g}', '${g}${g}${g}', 'AUD')`);
@@ -85,4 +85,16 @@ test('the newest migration takes the latest time of any kind, and leaves a group
 	assert.deepEqual(plain((await db.prepare('SELECT id, active_at FROM groups ORDER BY id').all()).results), [
 		{ id: 'g1', active_at: 30 }, { id: 'g2', active_at: 20 }, { id: 'g3', active_at: 5 }, { id: 'g4', active_at: null },
 	]);
+});
+
+test('the status migration loses nothing, and every group starts with no status', async () => {
+	const db = await before();
+	await migrate(db, MIGRATIONS.slice(0, -1));
+	const backup = await snapshot(db);
+	assert.equal(await migrate(db), MIGRATIONS.length);
+	const after = await snapshot(db);
+	after.groups = after.groups.map(r => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(r)).filter(([k]) => k !== 'status')))).sort();
+	assert.deepEqual(after, backup);
+	assert.deepEqual(plain((await db.prepare('SELECT id, status FROM groups').all()).results), [{ id: 'g1', status: null }]);
+	assert.equal((await db.prepare('PRAGMA integrity_check').first()).integrity_check, 'ok');
 });

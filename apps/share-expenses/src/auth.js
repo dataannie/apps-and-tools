@@ -16,8 +16,11 @@ export const clientOf = request => hash(network(request.headers.get('CF-Connecti
 
 /* Throws while this client has to wait after wrong codes */
 export async function checkWait(db, client, now = Date.now()) {
-	await db.prepare('DELETE FROM code_tries WHERE last_at < ?').bind(now - DAY).run();
-	const row = await db.prepare('SELECT wait_until FROM code_tries WHERE client = ?').bind(client).first();
+	// Clearing old tries and reading this client's wait go in one trip
+	const [, [row]] = (await db.batch([
+		db.prepare('DELETE FROM code_tries WHERE last_at < ?').bind(now - DAY),
+		db.prepare('SELECT wait_until FROM code_tries WHERE client = ?').bind(client),
+	])).map(r => r.results);
 	if (row && row.wait_until > now) {
 		const wait = Math.max(1, Math.ceil((row.wait_until - now) / 60000));
 		throw new Oops(429, `Too many tries. Wait ${wait} minute${wait > 1 ? 's' : ''}.`);
@@ -34,7 +37,7 @@ export async function wrongCode(db, client, now = Date.now()) {
 	throw new Oops(403, "That code doesn't match");
 }
 
-export const rightCode = (db, client) => db.prepare('DELETE FROM code_tries WHERE client = ?').bind(client).run();
+export const rightCode = (db, client) => db.prepare('DELETE FROM code_tries WHERE client = ?').bind(client);
 
 const clean = code => (typeof code === 'string' ? code.trim().toLowerCase() : '');
 
@@ -46,10 +49,14 @@ export async function enterCode(db, env, request, { code }) {
 	await checkWait(db, client);
 	const given = clean(code), role = given === admin ? 'admin' : given === app ? 'app' : '';
 	if (!role) await wrongCode(db, client);
-	await rightCode(db, client);
 	const raw = crypto.randomUUID() + crypto.randomUUID();
-	await db.prepare('INSERT INTO app_sign_ins (token, admin) VALUES (?, ?)').bind(await hash(raw), role === 'admin' ? 1 : 0).run();
-	return { token: raw, admin: role === 'admin' };
+	// A right code clears this client's wrong tries, starts the sign-in and reads the names to pick from, in one trip
+	const [,, names] = await db.batch([
+		rightCode(db, client),
+		db.prepare('INSERT INTO app_sign_ins (token, admin) VALUES (?, ?)').bind(await hash(raw), role === 'admin' ? 1 : 0),
+		db.prepare('SELECT id, name FROM people WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE'),
+	]);
+	return { token: raw, admin: role === 'admin', people: names.results };
 }
 
 /* Who is asking: { token, admin, person }. The person is empty until a name is picked. */
@@ -69,26 +76,35 @@ export const needPerson = who => {
 	return who.person;
 };
 
-/* The member asking in a group. An admin can do anything an organiser can, in any group. */
-export async function signedIn(db, request, groupId) {
-	// The sign-in, the person and their place in the group come back in one trip
+/* The member asking in a group. An admin can do anything an organiser can, in any group. The check is one statement, so a read of the group can go in the same trip.
+   check(row) turns what that statement returned into the person, or refuses. */
+export async function signInCheck(db, request, groupId) {
 	const raw = bearer(request);
-	const row = raw && await db.prepare(
-		`SELECT s.admin, p.id AS pid, p.name AS pname, m.id AS mid, m.name AS mname, m.organiser,
-			(SELECT deleted_at FROM groups WHERE id = ?1) AS gone
-		FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id
-		LEFT JOIN members m ON m.person_id = p.id AND m.group_id = ?1 AND m.removed = 0
-		WHERE s.token = ?2`,
-	).bind(groupId, await hash(raw)).first();
-	if (!row) throw new Oops(401, 'Enter the app code');
-	const admin = !!row.admin;
-	if (!row.pid) throw new Oops(401, 'Pick your name first');
-	// A deleted group is gone for everyone except an admin, who can bring it back
-	if (row.gone && !admin) throw new Oops(403, "You're not in this group");
-	const deleted = !!row.gone;
-	if (row.mid) return { id: row.mid, name: row.mname, organiser: !!row.organiser || admin, admin, deleted };
-	if (admin) return { id: null, name: row.pname, organiser: true, admin: true, deleted };
-	throw new Oops(403, "You're not in this group");
+	return {
+		read: db.prepare(
+			`SELECT s.admin, p.id AS pid, p.name AS pname, m.id AS mid, m.name AS mname, m.organiser,
+				(SELECT deleted_at FROM groups WHERE id = ?1) AS gone
+			FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id
+			LEFT JOIN members m ON m.person_id = p.id AND m.group_id = ?1 AND m.removed = 0
+			WHERE s.token = ?2`,
+		).bind(groupId, raw ? await hash(raw) : ''),
+		check(row) {
+			if (!row) throw new Oops(401, 'Enter the app code');
+			const admin = !!row.admin;
+			if (!row.pid) throw new Oops(401, 'Pick your name first');
+			// A deleted group is gone for everyone except an admin, who can bring it back
+			if (row.gone && !admin) throw new Oops(403, "You're not in this group");
+			const deleted = !!row.gone;
+			if (row.mid) return { id: row.mid, name: row.mname, organiser: !!row.organiser || admin, admin, deleted };
+			if (admin) return { id: null, name: row.pname, organiser: true, admin: true, deleted };
+			throw new Oops(403, "You're not in this group");
+		},
+	};
+}
+
+export async function signedIn(db, request, groupId) {
+	const { read, check } = await signInCheck(db, request, groupId);
+	return check(await read.first());
 }
 
 export const needAdmin = who => {
