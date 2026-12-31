@@ -4,7 +4,7 @@ import { shares } from './split.js';
 import { CURRENCIES, digits } from '../public/money.js';
 import { currenciesOf } from './groups.js';
 import { clearDone, touch } from './status.js';
-import { mustBeUnlocked } from './convert.js';
+import { lastConversion, mustBeUnlocked } from './convert.js';
 
 const MAX = 1e12;
 
@@ -40,10 +40,13 @@ const validDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && n
 export async function saveExpense(db, groupId, who, body) {
 	// A new expense carries a key from the phone. Sending the same key again, from a double tap or a retry, changes nothing.
 	const key = !body.id && typeof body.key === 'string' && /^[\w-]{8,64}$/.test(body.key) ? body.key : null;
-	const [[group], memberRows, [seen]] = (await db.batch([
+	// Everything the checks need is read in one trip, including the expense being changed and the newest conversion
+	const [[group], memberRows, [seen], [old], [last]] = (await db.batch([
 		db.prepare('SELECT currency, currencies FROM groups WHERE id = ?').bind(groupId),
 		db.prepare('SELECT id FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(groupId),
 		db.prepare('SELECT group_id FROM expenses WHERE id = ?').bind(key ?? ''),
+		db.prepare('SELECT currency, created_by, created_at AS at FROM expenses WHERE id = ? AND group_id = ?').bind(String(body.id ?? ''), groupId),
+		lastConversion(db, groupId),
 	])).map(r => r.results);
 	const members = memberRows.map(m => m.id);
 	const title = typeof body.title === 'string' ? body.title.trim().replace(/\s+/g, ' ') : '';
@@ -55,15 +58,14 @@ export async function saveExpense(db, groupId, who, body) {
 	if (!members.includes(body.paidBy)) throw new Oops(400, 'Pick who paid');
 	const { currency, bucket, bucketAmount, rate } = money(group.currency, body);
 	// Members pick from the group's currencies. An old expense can keep one that was later removed.
-	const old = body.id && (await db.prepare('SELECT currency, created_by, created_at AS at FROM expenses WHERE id = ? AND group_id = ?').bind(String(body.id), groupId).first());
-	if (!currenciesOf(group).includes(currency) && old?.currency !== currency) throw new Oops(400, 'Pick a currency');
+	if (!currenciesOf(group).includes(currency) && !(body.id && old?.currency === currency)) throw new Oops(400, 'Pick a currency');
 	const split = shares(bucketAmount, body.split, members);
 	let id = body.id;
 	if (seen) { if (seen.group_id !== groupId) throw new Oops(409, 'Try again'); return key; }
 	if (id) {
 		if (!old) throw new Oops(404, 'That expense is no longer listed');
 		if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can change it');
-		await mustBeUnlocked(db, groupId, old.at);
+		mustBeUnlocked(last, old.at);
 	}
 	const make = id ? [
 		db.prepare('UPDATE expenses SET title = ?, category = ?, date = ?, paid_by = ?, amount = ?, currency = ?, bucket = ?, bucket_amount = ?, rate = ? WHERE id = ?')
@@ -79,13 +81,17 @@ export async function saveExpense(db, groupId, who, body) {
 }
 
 export async function deleteExpense(db, groupId, who, { id }) {
-	const old = await db.prepare('SELECT created_by, created_at AS at FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
+	const [[old], [last]] = (await db.batch([
+		db.prepare('SELECT created_by, created_at AS at FROM expenses WHERE id = ? AND group_id = ?').bind(String(id), groupId),
+		lastConversion(db, groupId),
+	])).map(r => r.results);
 	if (!old) throw new Oops(404, 'That expense is no longer listed');
 	if (old.created_by !== who.id && !who.organiser) throw new Oops(403, 'Only whoever added it, or an organiser, can delete it');
-	await mustBeUnlocked(db, groupId, old.at);
+	mustBeUnlocked(last, old.at);
 	await db.batch([db.prepare('DELETE FROM expenses WHERE id = ?').bind(String(id)), clearDone(db, groupId), touch(db, groupId)]);
 }
 
-export const hasExpenses = async (db, memberId) => !!(await db.prepare(
-	'SELECT 1 FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1 UNION SELECT 1 FROM settled WHERE from_member = ?1 OR to_member = ?1 UNION SELECT 1 FROM conversion_lines WHERE member_id = ?1 UNION SELECT 1 FROM conversions WHERE created_by = ?1',
-).bind(memberId).first());
+export const hasExpensesRead = (db, memberId) => db.prepare(
+	'SELECT 1 AS used FROM expenses WHERE paid_by = ?1 OR created_by = ?1 UNION SELECT 1 FROM shares WHERE member_id = ?1 UNION SELECT 1 FROM settled WHERE from_member = ?1 OR to_member = ?1 UNION SELECT 1 FROM conversion_lines WHERE member_id = ?1 UNION SELECT 1 FROM conversions WHERE created_by = ?1',
+).bind(memberId);
+export const hasExpenses = async (db, memberId) => !!(await hasExpensesRead(db, memberId).first());

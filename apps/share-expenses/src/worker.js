@@ -1,6 +1,6 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
-import { enterCode, inviteCode, needMember, session, signInCheck, signedIn } from './auth.js';
+import { enterCode, inviteCode, needMember, session, signInCheck } from './auth.js';
 import { createGroup, groupState, refreshStatus, saveCurrencies, saveGroup } from './groups.js';
 import { home } from './home.js';
 import { deletePerson, me, people, pickName, renamePerson, restorePerson, setPersonOrganiser, signOut } from './people.js';
@@ -10,7 +10,7 @@ import { markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
 import { convertAll, linesOf, undoConversion } from './convert.js';
 import { startDemo } from './demo.js';
-import { deleteGroup, mustBeOpen, restoreGroup, setArchived, setDone } from './status.js';
+import { deleteGroup, restoreGroup, setArchived, setDone } from './status.js';
 import { addMember, leaveGroup, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -119,10 +119,12 @@ export default {
 			if (app) return await app({ db: env.DB, env, request, who: await session(env.DB, request) });
 			const ctx = { db: env.DB, env, request, groupId: inside[1], read: () => readBody(request) };
 			if (request.method === 'GET' && inside[2] === 'state') return await route(ctx);
-			ctx.who = await signedIn(env.DB, request, ctx.groupId);
+			// The sign-in check also says whether the group is archived, so a change needs no second look
+			const { read, check } = await signInCheck(env.DB, request, ctx.groupId), row = await read.first();
+			ctx.who = check(row);
 			if (request.method === 'POST') {
 				if (ctx.who.deleted && !WHEN_DELETED.includes(inside[2])) throw new Oops(409, 'This group was deleted. An admin can restore it.');
-				if (!ctx.who.deleted && !STILL_ALLOWED.includes(inside[2])) await mustBeOpen(env.DB, ctx.groupId);
+				if (!ctx.who.deleted && !STILL_ALLOWED.includes(inside[2]) && row.archived) throw new Oops(409, 'This group is archived. Unarchive it to change it.');
 			}
 			return await route(ctx);
 		} catch (err) {

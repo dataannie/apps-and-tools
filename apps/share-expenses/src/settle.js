@@ -1,6 +1,6 @@
 import { Oops } from './http.js';
 import { balances, payments } from '../public/balances.js';
-import { mustBeUnlocked } from './convert.js';
+import { lastConversion, mustBeUnlocked } from './convert.js';
 import { touch } from './status.js';
 
 export const settledRead = (db, groupId) => db.prepare(
@@ -28,9 +28,12 @@ export async function markSettled(db, groupId, who, { from, to, currency, amount
 }
 
 export async function undoSettled(db, groupId, who, { id }) {
-	const p = await db.prepare('SELECT from_member AS "from", to_member AS "to", created_at AS at FROM settled WHERE id = ? AND group_id = ?').bind(String(id), groupId).first();
+	const [[p], [last]] = (await db.batch([
+		db.prepare('SELECT from_member AS "from", to_member AS "to", created_at AS at FROM settled WHERE id = ? AND group_id = ?').bind(String(id), groupId),
+		lastConversion(db, groupId),
+	])).map(r => r.results);
 	if (!p) throw new Oops(404, 'That payment is no longer listed');
 	if (!involved(who, p)) throw new Oops(403, 'Only the people in a payment, or an organiser, can undo it');
-	await mustBeUnlocked(db, groupId, p.at);
+	mustBeUnlocked(last, p.at);
 	await db.batch([db.prepare('DELETE FROM settled WHERE id = ?').bind(String(id)), touch(db, groupId)]);
 }

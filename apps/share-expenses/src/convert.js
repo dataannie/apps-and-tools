@@ -25,8 +25,8 @@ export function shapeConversions(rows, all) {
 export const linesOf = conversions => conversions.flatMap(c => c.lines);
 
 /* Anything entered before the newest conversion was counted in it, so it can't change until the conversion is undone */
-export async function mustBeUnlocked(db, groupId, at) {
-	const last = await db.prepare('SELECT MAX(created_at) AS at FROM conversions WHERE group_id = ?').bind(groupId).first();
+export const lastConversion = (db, groupId) => db.prepare('SELECT MAX(created_at) AS at FROM conversions WHERE group_id = ?').bind(groupId);
+export function mustBeUnlocked(last, at) {
 	if (last?.at != null && at < last.at) throw new Oops(409, 'Undo the conversion first');
 }
 
@@ -54,11 +54,14 @@ export function convertLines(all, target, rates) {
 	return lines;
 }
 
-export async function convertAll(db, groupId, who, { currency, rates }, { expenses, settled, conversions }) {
+/* seen is the balances the phone showed the rates for. If they have moved since, nothing is converted. */
+export async function convertAll(db, groupId, who, { currency, rates, seen }, { expenses, settled, conversions }) {
 	needOrganiser(who);
 	const group = await db.prepare('SELECT currency, currencies FROM groups WHERE id = ?').bind(groupId).first();
 	if (!currenciesOf(group).includes(currency)) throw new Oops(400, 'Pick a currency');
-	const lines = convertLines(balances(expenses, settled, linesOf(conversions)), currency, rates);
+	const now = balances(expenses, settled, linesOf(conversions));
+	if (seen !== undefined && JSON.stringify(seen) !== JSON.stringify(now)) throw new Oops(409, 'Balances changed. Try again.');
+	const lines = convertLines(now, currency, rates);
 	if (!lines.length) throw new Oops(409, 'Nothing to convert');
 	const used = Object.fromEntries([...new Set(lines.map(l => l.currency))].map(c => [c, rates[c]]));
 	// Strictly after everything entered so far, so "entered before" is just "earlier than"

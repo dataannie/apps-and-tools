@@ -83,7 +83,7 @@ export async function signInCheck(db, request, groupId) {
 	return {
 		read: db.prepare(
 			`SELECT s.admin, p.id AS pid, p.name AS pname, m.id AS mid, m.name AS mname, m.organiser,
-				(SELECT deleted_at FROM groups WHERE id = ?1) AS gone
+				(SELECT deleted_at FROM groups WHERE id = ?1) AS gone, (SELECT archived FROM groups WHERE id = ?1) AS archived
 			FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id
 			LEFT JOIN members m ON m.person_id = p.id AND m.group_id = ?1 AND m.removed = 0
 			WHERE s.token = ?2`,
@@ -100,11 +100,6 @@ export async function signInCheck(db, request, groupId) {
 			throw new Oops(403, "You're not in this group");
 		},
 	};
-}
-
-export async function signedIn(db, request, groupId) {
-	const { read, check } = await signInCheck(db, request, groupId);
-	return check(await read.first());
 }
 
 export const needAdmin = who => {
