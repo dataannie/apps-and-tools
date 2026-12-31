@@ -422,6 +422,8 @@ const age = x => {
 	return Date.now() - fetched.get(x);
 };
 const fetchState = async g => stamp(await api(`g/${g}/state`));
+/* Picking a name answers with the home page, so it opens without asking again */
+const named = r => { forgetAll(); ME = r; homeStates = r.groups.map(g => ({ group: g, status: g.status })); homeLoaded = true; homeAt = Date.now(); show(); };
 const forgetHome = () => { homeStates = []; homeLoaded = false; homeAt = 0; };
 const forgetAll = () => { epoch++; PEOPLE = null; pq = ''; homeQuery = ''; homeFilter = 'all'; invite = ''; ME = null; S = null; f = null; cv = null; forgetHome(); payerFilter = { group: '', id: '' }; };
 const route = () => location.hash.slice(1).split('/');
@@ -707,8 +709,8 @@ const ACTIONS = {
 	},
 	othercode: () => ACTIONS.signout(),
 	togglenames: () => { if (namesOpen()) closeNames(); else { openNames(); $('#name').focus(); } },
-	addname: async name => { const r = await api('app/name', { name }); forgetAll(); ME = r; show(); },
-	pick: async id => { const r = await api('app/name', { id }); forgetAll(); ME = r; show(); },
+	addname: async name => { named(await api('app/name', { name })); },
+	pick: async id => { named(await api('app/name', { id })); },
 	signout: async () => { await api('app/signout', {}).catch(() => {}); setToken(''); forgetAll(); sheet(); go(''); show(); },
 };
 
@@ -759,7 +761,7 @@ const FORMS = {
 		const r = await api('app/code', { code: b.code });
 		// Password managers save the code under this name, so the app code and the admin code are two entries
 		form.elements.username.value = r.admin ? 'admin' : 'app';
-		forgetAll(); setToken(r.token); await loadMe();
+		forgetAll(); setToken(r.token); ME = { admin: r.admin, person: null, people: r.people };
 		history.replaceState(null, '', location.href);
 		show();
 	},
@@ -769,7 +771,7 @@ const FORMS = {
 		const same = ME.people.find(x => x.name.toLowerCase() === typed.toLowerCase());
 		if (!same && ME.people.some(x => x.name.toLowerCase().startsWith(typed.toLowerCase()))) { openNames(); $('#names').querySelector('button')?.focus(); return; }
 		const r = await api('app/name', same ? { id: same.id } : { name: typed });
-		forgetAll(); ME = r; show();
+		named(r);
 	},
 
 	myname: async b => {

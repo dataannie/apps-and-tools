@@ -73,3 +73,30 @@ test('the home page takes two trips, however many groups there are', async () =>
 	assert.ok((await jo.get('home')).groups.length >= 4);
 	assert.equal(await trips(box, () => jo.get('home')), 2);
 });
+
+test('entering the app code takes two trips and brings the names to pick from, and picking a name takes four and brings the home page', async () => {
+	const box = counted(), env = { DB: box.db, APP_ENV: 'live', APP_CODE, ADMIN_CODE };
+	const first = phone(env);
+	await first.signIn('Sam');
+	const call = (path, body, token) => worker.fetch(new Request(`${SITE}/api/${path}`, { method: 'POST', headers: { Origin: SITE, 'CF-Connecting-IP': '9.9.9.9', 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) }), env);
+	let r;
+	const code = await trips(box, async () => { r = await (await call('app/code', { code: APP_CODE })).json(); });
+	assert.equal(code, 2);
+	assert.deepEqual(r.people.map(p => p.name), ['Sam']);
+	const sam = r.people[0].id;
+	assert.equal(await trips(box, async () => { r = await (await call('app/name', { id: sam }, r.token)).json(); }), 4);
+	assert.equal(r.person.name, 'Sam');
+	assert.deepEqual(r.groups, []);
+});
+
+test('a new name is refused if it is taken in any letter case, and a wrong code still starts the wait', async () => {
+	const env = setup(), jo = phone(env);
+	await jo.signIn('Jo');
+	const call = async (path, body, token) => worker.fetch(new Request(`${SITE}/api/${path}`, { method: 'POST', headers: { Origin: SITE, 'CF-Connecting-IP': '8.8.8.8', 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) }), env);
+	const { token } = await (await call('app/code', { code: APP_CODE })).json();
+	assert.equal((await call('app/name', { name: 'JO' }, token)).status, 409);
+	assert.equal((await call('app/name', { name: 'Jos' }, token)).status, 200);
+	const bad = phone(env, '7.7.7.7');
+	for (let i = 0; i < 5; i++) assert.equal((await bad.post('app/code', { code: 'nope-nope' })).status, 403);
+	assert.equal((await bad.post('app/code', { code: APP_CODE })).status, 429);
+});
