@@ -1,6 +1,18 @@
 /* A check that stops a change to a table when bad is true for the new row */
 const refuse = (name, change, bad, why) => `CREATE TRIGGER ${name} BEFORE ${change} WHEN ${bad} BEGIN SELECT RAISE(ABORT, '${why}'); END`;
 
+/* Count a change to a group, so a page can tell whether it has the latest. group finds the group's id. old is true when the change
+   shows in sessions from before today, which pages keep and only load again when this count goes up. */
+const count = (name, change, group, old = '0', when = '') => `CREATE TRIGGER ${name}_count AFTER ${change} ${when && `WHEN ${when}`} BEGIN
+	UPDATE play_groups SET version = version + 1, past_version = past_version + COALESCE(${old}, 0) WHERE id = ${group}; END`;
+/* Brisbane's date, a few minutes early, in case the database's clock is a little behind the server's */
+const before = start => `${start} < date('now', '+10 hours', '+5 minutes')`;
+/* Count each change to a table whose rows belong to a session. row is NEW or OLD, and find is the session's id. */
+const countIn = (table, find, changes = { INSERT: 'NEW', UPDATE: 'NEW', DELETE: 'OLD' }) => Object.entries(changes).map(([change, row]) => {
+	const session = column => `(SELECT ${column} FROM sessions WHERE id = ${find(row)})`;
+	return count(`${table}_${change.toLowerCase()}`, `${change} ON ${table}`, session('group_id'), session(before('starts_at')));
+});
+
 /* Database tables. Each entry in MIGRATIONS runs once per database, in order.
    Add a new entry to change the tables. Never edit one that has been deployed. */
 export const MIGRATIONS = [
@@ -204,6 +216,35 @@ export const MIGRATIONS = [
 		// The super admin only manages groups, so their sign-in no longer has a group open or a name picked in one
 		'DROP TABLE admin_names',
 		"UPDATE sign_ins SET group_id = '', member_id = NULL WHERE admin IS NOT NULL",
+	],
+	[
+		// version goes up with each change a page would show, and past_version when it's to a session from before today
+		'ALTER TABLE play_groups ADD COLUMN version INTEGER NOT NULL DEFAULT 1',
+		'ALTER TABLE play_groups ADD COLUMN past_version INTEGER NOT NULL DEFAULT 1',
+		// So the latest sessions, and the open votes, are found without reading the rest
+		'DROP INDEX sessions_group',
+		'CREATE INDEX sessions_group ON sessions (group_id, status, starts_at)',
+		'DROP INDEX hosted_group',
+		'CREATE INDEX hosted_group ON hosted (group_id, starts_at)',
+		count('play_groups_name', 'UPDATE OF name ON play_groups', 'NEW.id'),
+		count('members_insert', 'INSERT ON members', 'NEW.group_id'),
+		// Hosting saves every player's level and rank each time, so only count one that changed
+		count('members_update', 'UPDATE ON members', 'NEW.group_id', 'OLD.name <> NEW.name',
+			'(OLD.name, OLD.organiser, OLD.removed, OLD.level, OLD.rank) IS NOT (NEW.name, NEW.organiser, NEW.removed, NEW.level, NEW.rank)'),
+		count('venues_insert', 'INSERT ON venues', 'NEW.group_id'),
+		count('venues_update', 'UPDATE ON venues', 'NEW.group_id', '(OLD.name <> NEW.name OR OLD.address <> NEW.address)'),
+		...['sessions', 'hosted'].flatMap(table => [
+			count(`${table}_insert`, `INSERT ON ${table}`, 'NEW.group_id', before('NEW.starts_at')),
+			// Locking in a vote gives it its first time
+			count(`${table}_update`, `UPDATE ON ${table}`, 'NEW.group_id', `(COALESCE(${before('OLD.starts_at')}, 0) OR COALESCE(${before('NEW.starts_at')}, 0))`,
+				// A player's score only changes its version, until the hosting phone takes it in
+				table === 'hosted' ? '(OLD.state, OLD.host_id, OLD.starts_at) IS NOT (NEW.state, NEW.host_id, NEW.starts_at)' : ''),
+			count(`${table}_delete`, `DELETE ON ${table}`, 'OLD.group_id', before('OLD.starts_at')),
+		]),
+		...countIn('rsvps', row => `${row}.session_id`),
+		...countIn('changes', row => `${row}.session_id`, { INSERT: 'NEW' }),
+		...countIn('time_options', row => `${row}.session_id`),
+		...countIn('votes', row => `(SELECT session_id FROM time_options WHERE id = ${row}.option_id)`),
 	],
 ];
 

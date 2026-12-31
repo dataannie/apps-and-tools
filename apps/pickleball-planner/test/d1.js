@@ -4,13 +4,20 @@ import { DatabaseSync } from 'node:sqlite';
 export function fakeD1() {
 	const sqlite = new DatabaseSync(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON');
+	// D1 counts the rows that triggers change too
+	const changed = () => sqlite.prepare('SELECT total_changes() AS n').get().n;
+	const change = (sql, args) => {
+		const before = changed();
+		sqlite.prepare(sql).run(...args);
+		return { changes: changed() - before };
+	};
 	const statement = (sql, args = []) => ({
 		bind: (...a) => statement(sql, a),
 		first: async () => sqlite.prepare(sql).get(...args) ?? null,
 		all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
-		run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
+		run: async () => ({ meta: change(sql, args) }),
 		exec: () => (/^\s*SELECT/i.test(sql) ? { results: sqlite.prepare(sql).all(...args), meta: { changes: 0 } }
-			: { results: [], meta: { changes: Number(sqlite.prepare(sql).run(...args).changes) } }),
+			: { results: [], meta: change(sql, args) }),
 	});
 	return {
 		prepare: sql => statement(sql),

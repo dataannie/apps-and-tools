@@ -15,6 +15,7 @@ import { tidy } from './tidy.js';
 import { together } from './together.js';
 import { archiveGroup, createGroup, deleteGroup, groups, needAdmin, renameGroup, restoreGroup } from './groups.js';
 import { enterCode, pickName, signedIn, state } from './auth.js';
+import { keptBy, mark, seen, versions } from './kept.js';
 
 /* Databases this copy of the server has already brought up to date */
 const ready = new WeakMap();
@@ -38,9 +39,9 @@ async function tidyDaily(db) {
 
 /* Everything the page shows, for the person asking. more has the reads for one tab, by the name the page knows them by.
    They are all asked for at once, so they take one trip to the database. */
-async function all(db, env, who, more = {}) {
-	const organiser = who?.role === 'organiser', parts = {
-		...(who?.me && { members, sessions, votes, hosted }),
+async function all({ db, env, request, who }, more = {}) {
+	const organiser = who?.role === 'organiser', kept = who?.me && keptBy(request, who), parts = {
+		...(who?.me && { versions, members, sessions, votes, hosted }),
 		...(who?.me && organiser && { venues }),
 		...more,
 	};
@@ -49,18 +50,19 @@ async function all(db, env, who, more = {}) {
 		state(read, env, who),
 		// All the super admin has is the Groups admin page
 		who?.admin ? groups(db, env) : null,
-		...names.map(name => parts[name](read, who)),
+		...names.map(name => parts[name](read, who, kept)),
 	]);
 	names.forEach((name, i) => (reply[name] = found[i]));
+	if (kept) mark(reply, kept);
 	if (page) reply.groups = page;
 	if (who?.me && organiser) reply.maps = !!env.GOOGLE_PLACES_KEY;
 	return reply;
 }
 
 /* Only organisers see the Group tab's details, and only the requests that need them get them */
-async function showGroup({ db, env, who }) {
-	needOrganiser(who);
-	return json(await all(db, env, who, { group }));
+async function showGroup(ask) {
+	needOrganiser(ask.who);
+	return json(await all(ask, { group }));
 }
 
 /* A change only organisers can make. saved is the id of what was added or changed, if there is one. */
@@ -69,14 +71,14 @@ const change = (run, inGroup) => async ({ db, env, request, who }) => {
 	const saved = await run({ db, env, who, body: await readBody(request) });
 	// The change can affect the person making it, such as a new name
 	const after = await signedIn(db, env, request);
-	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, who: after }) : json({ ...(await all(db, env, after)), saved });
+	return inGroup && after?.role === 'organiser' ? showGroup({ db, env, request, who: after }) : json({ ...(await all({ db, env, request, who: after })), saved });
 };
 
 /* A change only the super admin can make */
 const manage = run => async ({ db, env, request, who }) => {
 	needAdmin(who);
 	const saved = await run(db, await readBody(request));
-	return json({ ...(await all(db, env, who)), saved });
+	return json({ ...(await all({ db, env, request, who })), saved });
 };
 
 /* Only organisers can search for venues */
@@ -88,7 +90,7 @@ const search = run => async ({ db, env, request, who }) => {
 /* A change any member can make */
 const own = run => async ({ db, env, request, who }) => {
 	const saved = await run(db, who, await readBody(request));
-	return json({ ...(await all(db, env, who)), saved });
+	return json({ ...(await all({ db, env, request, who })), saved });
 };
 
 /* An iPhone opens this file as an entry to add to its calendar. Other devices download it. */
@@ -109,7 +111,7 @@ const hosting = run => async ({ db, request, who }) => {
 };
 
 const ROUTES = {
-	'GET /api/me': async ({ db, env, who }) => json(await all(db, env, who)),
+	'GET /api/me': async ask => json(seen(ask.request, ask.who) ? { same: true } : await all(ask)),
 	'GET /api/hosted': async ({ db, request, who }) => json(await look(db, who, Object.fromEntries(new URL(request.url).searchParams))),
 	'GET /api/hosted/scores': async ({ db, request, who }) => {
 		needOrganiser(who);
@@ -123,9 +125,9 @@ const ROUTES = {
 	'GET /api/calendar': calendar,
 	'POST /api/code': async ({ db, env, request }) => {
 		const { who, cookie } = await enterCode(db, env, request, await readBody(request));
-		return json(await all(db, env, who), 200, { 'Set-Cookie': cookie });
+		return json(await all({ db, env, request, who }), 200, { 'Set-Cookie': cookie });
 	},
-	'POST /api/name': async ({ db, env, request, who }) => json(await all(db, env, await pickName(db, who, await readBody(request)))),
+	'POST /api/name': async ({ db, env, request, who }) => json(await all({ db, env, request, who: await pickName(db, who, await readBody(request)) })),
 	'GET /api/group': showGroup,
 	'POST /api/groups/create': manage(createGroup),
 	'POST /api/groups/rename': manage(renameGroup),
@@ -135,11 +137,11 @@ const ROUTES = {
 	'GET /api/stats': async ({ db, env, request, who }) => {
 		needOrganiser(who);
 		const session = new URL(request.url).searchParams.get('session') ?? '';
-		return json(await all(db, env, who, { stats: read => stats(read, who, session) }));
+		return json(await all({ db, env, request, who }, { stats: read => stats(read, who, session) }));
 	},
 	'GET /api/stats/mine': async ({ db, env, request, who }) => {
 		const player = new URL(request.url).searchParams.get('player') ?? '';
-		return json(await all(db, env, who, { stats: read => myStats(read, who, player) }));
+		return json(await all({ db, env, request, who }, { stats: read => myStats(read, who, player) }));
 	},
 	'POST /api/members/add': change(({ db, who, body }) => add(db, who, body), true),
 	'POST /api/members/rename': change(({ db, who, body }) => renameMember(db, who, body), true),
