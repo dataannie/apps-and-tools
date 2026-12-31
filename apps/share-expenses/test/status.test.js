@@ -82,3 +82,13 @@ test('only an organiser archives, and an archived group is read-only', async () 
 	assert.equal((await jo.in(id, 'state')).body.status, 'archived');
 	assert.equal((await jo.do(id, 'status/archive', { archived: false })).body.status, 'active');
 });
+
+test('an organiser marks everyone done, and a member cannot', async () => {
+	const { jo, sam, id, joId, samId } = await pair();
+	const denied = await sam.do(id, 'status/done-all', {});
+	assert.ok(denied.status >= 400, 'only an organiser can');
+	const r = await jo.do(id, 'status/done-all', {});
+	assert.deepEqual(r.done.sort(), [joId, samId].sort());
+	assert.equal(r.body.status, 'ready', 'the stored status follows');
+	assert.equal((await sam.do(id, 'status/done', { done: false })).body.status, 'active', 'a member can still undo their own mark');
+});

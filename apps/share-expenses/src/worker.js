@@ -10,7 +10,7 @@ import { markSettled, undoSettled } from './settle.js';
 import { rate } from './rates.js';
 import { convertAll, linesOf, undoConversion } from './convert.js';
 import { startDemo } from './demo.js';
-import { deleteGroup, restoreGroup, setArchived, setDone } from './status.js';
+import { deleteGroup, restoreGroup, setAllDone, setArchived, setDone } from './status.js';
 import { addMember, leaveGroup, removeMember, renameMember, setOrganiser } from './members.js';
 
 /* Databases this copy of the server has already brought up to date */
@@ -82,6 +82,7 @@ const INSIDE = {
 	'POST members/remove': change(body(removeMember)),
 	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), await refreshStatus(ctx.db, ctx.groupId), json({})),
 	'POST status/done': change(member(body(setDone))),
+	'POST status/done-all': change(async ctx => setAllDone(ctx.db, ctx.groupId, ctx.who)),
 	'POST status/archive': change(body(setArchived)),
 	'POST status/delete': change(async ctx => deleteGroup(ctx.db, ctx.groupId, ctx.who)),
 	'POST status/restore': change(async ctx => restoreGroup(ctx.db, ctx.groupId, ctx.who)),
