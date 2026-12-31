@@ -231,3 +231,5 @@ label,.lbl{font-size:var(--small)}
 .status-card .sinfo{flex:1 1 8rem;min-width:8rem}
 .ghost.sm,.primary.sm{border-radius:14px}
 form.stack{gap:16px}
+
+.btn-pair{display:grid;gap:8px}
