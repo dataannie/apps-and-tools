@@ -1,25 +1,27 @@
 import { Oops, number } from './http.js';
 import { log } from './players.js';
 import { blank, known } from './venues.js';
+import { FROM, from } from './kept.js';
 import { isDate, isTime, oldest, today } from '../public/dates.js';
 
 /* Every session in the group, soonest first. Prices are in dollars here and in cents in the database. No player limit is null, and so is no cost.
-   Only organisers get the latest changes to each one. */
-export async function sessions(db, who) {
-	const organiser = who.role === 'organiser';
+   Only organisers get the latest changes to each one. kept leaves out the ones the page has. */
+export async function sessions(db, who, kept) {
+	const organiser = who.role === 'organiser', wanted = `s.group_id = ? AND s.status IN ('on', 'cancelled') AND s.starts_at >= ${FROM}`, values = [who.group, ...from(who, kept)];
 	const [{ results }, { results: rsvps }, { results: changes }] = await Promise.all([
 		db.prepare(
-			`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE s.group_id = ? AND s.status <> 'vote' ORDER BY s.starts_at`,
-		).bind(who.group).all(),
+			`SELECT s.*, v.name, v.address FROM sessions s JOIN venues v ON v.id = s.venue_id WHERE ${wanted} ORDER BY s.starts_at`,
+		).bind(...values).all(),
 		db.prepare(
-			'SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name FROM rsvps r JOIN members m ON m.id = r.member_id JOIN sessions s ON s.id = r.session_id WHERE s.group_id = ? ORDER BY r.seq',
-		).bind(who.group).all(),
+			`SELECT r.id AS rsvp, r.session_id, r.status, r.guest, r.late, r.released, r.paid, m.id, m.name
+			FROM sessions s CROSS JOIN rsvps r ON r.session_id = s.id JOIN members m ON m.id = r.member_id WHERE ${wanted} ORDER BY r.seq`,
+		).bind(...values).all(),
 		organiser ? db.prepare(
 			`SELECT c.session_id, c.description FROM sessions s CROSS JOIN changes c ON c.seq IN (SELECT seq FROM changes WHERE session_id = s.id ORDER BY seq DESC LIMIT 5)
-			WHERE s.group_id = ? AND s.status <> 'vote' ORDER BY c.seq DESC`,
-		).bind(who.group).all() : {},
+			WHERE ${wanted} ORDER BY c.seq DESC`,
+		).bind(...values).all() : {},
 	]);
-	const list = (s, wanted) => rsvps.filter(r => r.session_id === s.id && wanted(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
+	const list = (s, shown) => rsvps.filter(r => r.session_id === s.id && shown(r)).map(({ rsvp, id, name, guest, late, released }) => ({ rsvp, id, name, guest: !!guest, ...(late && { released }) }));
 	return results.map(s => ({
 		id: s.id, start: s.starts_at, hours: s.hours, courts: s.courts, limit: s.player_limit, rate: s.rate_cents === null ? null : s.rate_cents / 100, perPlayer: !!s.per_player,
 		notice: s.notice_hours, by: s.rsvp_by ?? '', finalised: !!s.finalised, cancelled: s.status === 'cancelled', reason: s.cancel_reason, venue: { id: s.venue_id, name: s.name, address: s.address },
