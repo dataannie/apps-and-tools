@@ -12,10 +12,16 @@ export function statusOf({ archived, expenses, members, payments }) {
 export const setDone = (db, groupId, who, { done }) =>
 	db.prepare('UPDATE members SET done = ? WHERE id = ?').bind(done ? 1 : 0, who.id).run();
 
-/* Any change to the expenses means everyone has to check again. This is a statement to add to the batch that makes the change. */
+/* An organiser marks every member as done adding. Members can still undo their own mark. */
+export async function setAllDone(db, groupId, who) {
+	needOrganiser(who);
+	await db.prepare('UPDATE members SET done = 1 WHERE group_id = ? AND removed = 0').bind(groupId).run();
+}
+
+/* Whoever adds, edits or deletes an expense is no longer done. Everyone else's mark stays. This is a statement to add to the batch that makes the change. */
 /* Note that something just happened in the group. Put it in the same batch as the change. */
 export const touch = (db, groupId) => db.prepare('UPDATE groups SET active_at = ? WHERE id = ?').bind(Date.now(), groupId);
-export const clearDone = (db, groupId) => db.prepare('UPDATE members SET done = 0 WHERE group_id = ?').bind(groupId);
+export const clearDone = (db, groupId, who) => db.prepare('UPDATE members SET done = 0 WHERE id = ? AND group_id = ?').bind(who.id, groupId);
 
 export async function setArchived(db, groupId, who, { archived }) {
 	needOrganiser(who);

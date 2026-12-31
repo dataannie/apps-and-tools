@@ -219,8 +219,8 @@ function balancesTab() {
 	const list = (items, title) => (items.length ? `<details class="sec" open><summary><span>${title}<span class="n">${items.length}</span></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="card">${items.map(x => row(x.p, x.i, x.mine)).join('')}</div></details>` : '');
 	const done = activities();
 	if (!S.expenses.length) return `<section class="stack-lg">${ro() ? statusCard() : ''}<p class="empty">No expenses yet.</p></section>`;
-	if (!all.length) return `<section class="stack-lg">${statusCard()}${done}</section>`;
-	return `<section class="stack-lg">${statusCard()}${convertBtn()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${done}</section>`;
+	if (!all.length) return `<section class="stack-lg">${statusCard()}${orgBtns()}${done}</section>`;
+	return `<section class="stack-lg">${statusCard()}${orgBtns()}${summary()}${list(mine, 'Your payments')}${list(others, mine.length ? 'Others' : 'Payments')}${done}</section>`;
 }
 
 /* What has happened since the group started settling: payments marked paid and conversions, newest first */
@@ -239,7 +239,10 @@ function activities() {
 /* ---------- convert all ---------- */
 const owingIn = () => Object.entries(S.balances).filter(([, by]) => Object.values(by).some(n => n)).map(([c]) => c);
 const convertible = () => { const c = owingIn(); return c.length > 1 || (c.length === 1 && c[0] !== home()); };
-const convertBtn = () => (S.me.organiser && !ro() && convertible() ? act('convert', `Convert all to ${esc(home())}`, 'ghost wide mt') : '');
+const markAllBtn = () => (S.me.organiser && S.status === 'active' && S.expenses.length && S.members.some(m => !S.done.includes(m.id)) ? act('doneall', 'Mark all as done adding', 'ghost wide') : '');
+const convertBtn = () => (S.me.organiser && !ro() && convertible() ? act('convert', `Convert all to ${esc(home())}`, 'ghost wide') : '');
+/* The two organiser buttons sit together under the status card */
+const orgBtns = () => { const b = markAllBtn() + convertBtn(); return b ? `<div class="btn-pair">${b}</div>` : ''; };
 let cv = null;
 const cvSources = () => owingIn().filter(c => c !== cv.to);
 const cvReady = () => cvSources().length > 0 && cvSources().every(c => cv.rates[c]?.value > 0);
@@ -630,6 +633,7 @@ const ACTIONS = {
 
 
 
+	doneall: async () => { S = await api(`g/${gid()}/status/done-all`, {}); show(); },
 	done: async () => { S = await api(`g/${gid()}/status/done`, { done: !S.done.includes(S.me.id) }); show(); },
 	archive: async () => { S = await api(`g/${gid()}/status/archive`, { archived: !ro() }); show(); },
 
@@ -824,7 +828,7 @@ const INPUTS = {
 	convert: el => { f.convert = el.checked; f.home = ''; f.homeEdited = false; f.active = 'orig'; entryHome = ''; paint1(); if (f.convert) getRate(); },
 };
 
-const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'toggle-org', 'delgroup', 'restoregroup', 'porg', 'delperson', 'restoreperson', 'demo', 'demo-reset']);
+const ONCE = new Set(['save', 'paid', 'undo', 'undoconv', 'delete', 'remove', 'done', 'doneall', 'toggle-org', 'delgroup', 'restoregroup', 'porg', 'delperson', 'restoreperson', 'demo', 'demo-reset']);
 document.addEventListener('click', async e => {
 	const el = e.target.closest('[data-a]');
 	if (!el) return;
