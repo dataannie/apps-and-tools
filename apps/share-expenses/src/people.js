@@ -1,5 +1,5 @@
 import { Oops } from './http.js';
-import { cleanName } from './groups.js';
+import { cleanName, refreshStatus } from './groups.js';
 import { needAdmin, needPerson } from './auth.js';
 import { hasExpenses } from './expenses.js';
 
@@ -126,6 +126,8 @@ export async function deletePerson(db, who, { person }) {
 		db.prepare('DELETE FROM app_sign_ins WHERE person_id = ?').bind(p.id),
 		...free.map(id => db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id)),
 	]);
+	// Someone leaving a group can change whether everyone left is done
+	for (const g of new Set(active.filter(r => free.includes(r.id)).map(r => r.group_id))) await refreshStatus(db, g);
 	return { erased: false, hiddenOnly: !active.length && referred };
 }
 

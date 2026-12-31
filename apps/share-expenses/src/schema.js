@@ -153,6 +153,10 @@ export const MIGRATIONS = [
 			UNION ALL SELECT MAX(created_at) FROM settled WHERE group_id = groups.id
 			UNION ALL SELECT MAX(created_at) FROM conversions WHERE group_id = groups.id))`,
 	],
+	[
+		// Each group's status, kept up to date as the group changes so the home page doesn't read every expense. Empty until it is first worked out.
+		`ALTER TABLE groups ADD COLUMN status TEXT`,
+	],
 ];
 
 const version = async db => (await db.prepare('SELECT MAX(version) AS v FROM schema_versions').first()).v ?? 0;

@@ -1,7 +1,7 @@
 import { migrate } from './schema.js';
 import { Oops, json, readBody } from './http.js';
 import { enterCode, inviteCode, needMember, session, signedIn } from './auth.js';
-import { createGroup, groupState, saveCurrencies, saveGroup } from './groups.js';
+import { createGroup, groupState, refreshStatus, saveCurrencies, saveGroup } from './groups.js';
 import { home } from './home.js';
 import { deletePerson, me, people, pickName, renamePerson, restorePerson, setPersonOrganiser, signOut } from './people.js';
 import { deleteExpense, saveExpense } from './expenses.js';
@@ -79,7 +79,7 @@ const INSIDE = {
 	'POST members/rename': change(body(renameMember)),
 	'POST members/organiser': change(body(setOrganiser)),
 	'POST members/remove': change(body(removeMember)),
-	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), json({})),
+	'POST members/leave': async ctx => (await leaveGroup(ctx.db, ctx.groupId, ctx.who), await refreshStatus(ctx.db, ctx.groupId), json({})),
 	'POST status/done': change(member(body(setDone))),
 	'POST status/archive': change(body(setArchived)),
 	'POST status/delete': change(async ctx => deleteGroup(ctx.db, ctx.groupId, ctx.who)),
