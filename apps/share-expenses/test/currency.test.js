@@ -1,8 +1,10 @@
+import { forgetRates } from '../src/rates.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { group, joined } from './phone.js';
 
 async function trip() {
+	forgetRates();
 	const g = await group(), sam = await joined(g.env, g.code, 'Sam');
 	const { me, members } = await g.jo.in(g.id, 'state');
 	return { ...g, sam, joId: me.id, samId: members.find(m => m.name === 'Sam').id };
