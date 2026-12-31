@@ -416,9 +416,14 @@ const STALE = 3000;
 const fetched = new WeakMap();
 let epoch = 0, homeAt = 0;
 const stamp = x => (fetched.set(x, Date.now()), x);
-/* How old a group is. An answer to a change counts as fresh from when it arrives, and means the home list may be out of date too. */
+/* How old a group is. An answer to a change counts as fresh from when it arrives, and the group's row on the home list takes its new name, icon and status.
+   Changes that move a group up the list (expenses, payments, conversions) also make the home list check again. */
 const age = x => {
-	if (!fetched.has(x)) { stamp(x); homeAt = 0; }
+	if (!fetched.has(x)) {
+		stamp(x);
+		const i = homeStates.findIndex(h => h.group.id === x.group.id);
+		if (i >= 0) homeStates = homeStates.with(i, { group: { ...homeStates[i].group, name: x.group.name, emoji: x.group.emoji, status: x.status }, status: x.status });
+	}
 	return Date.now() - fetched.get(x);
 };
 const fetchState = async g => stamp(await api(`g/${g}/state`));
@@ -469,15 +474,6 @@ async function refreshHome() {
 		homeAt = Date.now();
 		if (changed && !route()[0] && !dlg.open && !typing()) repaint(homeScreen);
 	} catch (err) { lost(err, e); }
-}
-
-/* Get the group's latest before something that depends on its numbers. True if the balances moved. */
-async function syncGroup() {
-	const before = JSON.stringify(S.balances);
-	S = await fetchState(gid());
-	const moved = before !== JSON.stringify(S.balances);
-	if (moved && onGroup(gid())) repaint(() => groupScreen(route()));
-	return moved;
 }
 
 /* Who this phone is, from the server. A refused token means the phone has to enter the code again. */
@@ -610,6 +606,7 @@ const ACTIONS = {
 		const { rows } = shareRows(), typed = Object.keys(f.fixed).length;
 		const split = typed ? { type: 'exact', shares: Object.fromEntries(rows.filter(r => r.on).map(r => [r.id, r.amount])) } : { type: 'even', members: rows.filter(r => r.on).map(r => r.id) };
 		S = await api(`g/${gid()}/expenses/save`, { id: f.id, key: f.key, title: f.title.trim(), category: f.category, date: f.date, paidBy: f.paidBy, amount: amt(), currency: f.currency, convert: converting(), homeAmount: converting() ? total() : undefined, split });
+		homeAt = 0;
 		const edited = !!f.id;
 		f = null; entry = '';
 		go(edited ? `g/${gid()}/timeline` : `g/${gid()}`);
@@ -623,7 +620,7 @@ const ACTIONS = {
 	},
 	edit: id => { f = fromExpense(S.expenses.find(x => x.id === id)); entry = f.amount; sheet(); go(`g/${gid()}/add/1`); },
 	'ask-delete': id => sheet(`<h3>Delete this expense?</h3><div class="duo">${act('delete', 'Delete', 'danger', id)}${act('close', 'Keep', 'ghost')}</div>`),
-	delete: async id => { S = await api(`g/${gid()}/expenses/delete`, { id }); sheet(); show(); },
+	delete: async id => { S = await api(`g/${gid()}/expenses/delete`, { id }); homeAt = 0; sheet(); show(); },
 
 	close: () => sheet(),
 
@@ -672,12 +669,12 @@ const ACTIONS = {
 	},
 	paid: async i => {
 		const p = S.payments[i];
-		try { S = await api(`g/${gid()}/payments/settle`, p); } catch (err) { refreshGroup(gid()); throw err; }
+		try { S = await api(`g/${gid()}/payments/settle`, p); homeAt = 0; } catch (err) { refreshGroup(gid()); throw err; }
 		show();
 	},
-	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); show(); },
-	undoconv: async id => { S = await api(`g/${gid()}/conversions/undo`, { id }); show(); },
-	convert: async () => { await syncGroup(); cv = { to: home(), rates: {} }; cvPaint(); cvLoad(); },
+	undo: async id => { S = await api(`g/${gid()}/payments/undo`, { id }); homeAt = 0; show(); },
+	undoconv: async id => { S = await api(`g/${gid()}/conversions/undo`, { id }); homeAt = 0; show(); },
+	convert: () => { cv = { to: home(), rates: {} }; cvPaint(); cvLoad(); },
 	editrate: c => { cv.rates[c].edit = true; cvPaint(); document.querySelector(`[data-c="${c}"]`)?.focus(); },
 	demo: () => loadDemo(),
 	'demo-reset': () => loadDemo(),
@@ -787,10 +784,10 @@ const FORMS = {
 	rename: async (b, form) => { S = await api(`g/${gid()}/members/rename`, { id: form.dataset.id, name: b.name }); sheet(); show(); },
 	convertall: async () => {
 		if (!cvReady()) throw new Error('Enter every rate');
-		// The balances may have moved since the rates were shown
-		if (await syncGroup()) { cv = null; sheet(); throw new Error('Balances changed. Try again.'); }
 		const rates = Object.fromEntries(cvSources().map(c => [c, cv.rates[c].value]));
-		S = await api(`g/${gid()}/conversions/save`, { currency: cv.to, rates });
+		// The server refuses if the balances have moved since the rates were shown
+		try { S = await api(`g/${gid()}/conversions/save`, { currency: cv.to, rates, seen: S.balances }); } catch (err) { if (err.status === 409) { cv = null; sheet(); refreshGroup(gid()); } throw err; }
+		homeAt = 0;
 		cv = null; sheet(); show();
 	},
 	currencies: async b => { S = await api(`g/${gid()}/currencies/save`, { currencies: [S.group.currency, ...[].concat(b.cur ?? [])] }); sheet(); show(); },

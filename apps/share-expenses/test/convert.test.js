@@ -152,3 +152,15 @@ test('someone with a conversion behind them cannot be removed', async () => {
 	await jo.do(id, 'conversions/save', { currency: 'AUD', rates: { USD: 1.5 } });
 	assert.equal((await jo.do(id, 'members/remove', { id: samId })).status, 409);
 });
+
+test('converting is refused when the balances have moved since the phone showed them', async () => {
+	const { jo, id, joId, samId } = await mixed();
+	const seen = (await jo.in(id, 'state')).balances;
+	await jo.do(id, 'expenses/save', spend(samId, [joId, samId], { amount: 400, key: 'moved-key-1' }));
+	const r = await jo.do(id, 'conversions/save', { currency: 'AUD', rates: { USD: 1.5 }, seen });
+	assert.equal(r.status, 409);
+	assert.equal(r.error, 'Balances changed. Try again.');
+	assert.equal((await jo.in(id, 'state')).conversions.length, 0);
+	const fresh = (await jo.in(id, 'state')).balances;
+	assert.equal((await jo.do(id, 'conversions/save', { currency: 'AUD', rates: { USD: 1.5 }, seen: fresh })).status, 200);
+});
