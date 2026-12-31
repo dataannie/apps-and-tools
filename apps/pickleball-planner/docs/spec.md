@@ -352,6 +352,8 @@ Free plan limits were checked on 24 December 2026.
 - [ ] Two people taking the last spot at once cannot both be confirmed.
 - [ ] Hosting a planner session starts with its courts and the players who are In.
 - [ ] A player's page shows a new round within 10 seconds, without refreshing.
+- [ ] The Sessions tab shows a change made on another phone within about 30 seconds, without refreshing. If nothing has changed, it loads nothing.
+- [ ] A change to a past session shows on the other phones too.
 - [ ] Someone who arrives late plays about as often as everyone else from then on.
 - [ ] A host can draw a round and reopen the app without reception, and players see it once reception is back.
 - [ ] Ending a session takes it off the top of the Sessions tab and keeps its rounds.
