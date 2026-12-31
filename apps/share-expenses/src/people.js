@@ -47,10 +47,12 @@ export async function pickName(db, who, { id, name }) {
 /* Change your name everywhere you are listed */
 export async function renamePerson(db, who, { name }) {
 	const mine = needPerson(who), next = cleanName(name);
-	const clash = await db.prepare('SELECT 1 FROM people WHERE name = ? COLLATE NOCASE AND id != ?').bind(next, mine.id).first();
-	const used = await db.prepare(
-		'SELECT 1 FROM members WHERE name = ?2 COLLATE NOCASE AND removed = 0 AND person_id != ?1 AND group_id IN (SELECT group_id FROM members WHERE person_id = ?1 AND removed = 0)',
-	).bind(mine.id, next).first();
+	const [[clash], [used]] = (await db.batch([
+		db.prepare('SELECT 1 AS x FROM people WHERE name = ? COLLATE NOCASE AND id != ?').bind(next, mine.id),
+		db.prepare(
+			'SELECT 1 AS x FROM members WHERE name = ?2 COLLATE NOCASE AND removed = 0 AND person_id != ?1 AND group_id IN (SELECT group_id FROM members WHERE person_id = ?1 AND removed = 0)',
+		).bind(mine.id, next),
+	])).map(r => r.results);
 	if (clash || used) throw new Oops(409, 'That name is already listed');
 	await db.batch([
 		db.prepare('UPDATE people SET name = ? WHERE id = ?').bind(next, mine.id),

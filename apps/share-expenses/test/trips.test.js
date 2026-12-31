@@ -114,3 +114,15 @@ test('adding a member looks the name up once', async () => {
 	const { box, jo, id } = await setUp();
 	assert.equal(await trips(box, () => jo.do(id, 'members/add', { name: 'Sam' })), 4);
 });
+
+test('editing and deleting an expense, and removing a member, take four trips each', async () => {
+	const { box, jo, id, me } = await setUp();
+	const body = { key: 'trip-key-9', title: 'Lunch', category: 'Food', date: '2026-12-01', paidBy: me.id, amount: 5000, split: { type: 'even', members: [me.id] } };
+	const saved = await jo.do(id, 'expenses/save', body);
+	const eid = saved.expenses[0].id;
+	assert.equal(await trips(box, () => jo.do(id, 'expenses/save', { ...body, key: undefined, id: eid, title: 'Dinner' })), 4);
+	assert.equal(await trips(box, () => jo.do(id, 'expenses/delete', { id: eid })), 4);
+	await jo.do(id, 'members/add', { name: 'Sam' });
+	const sam = (await jo.in(id, 'state')).members.find(m => m.name === 'Sam');
+	assert.equal(await trips(box, () => jo.do(id, 'members/remove', { id: sam.id })), 4);
+});

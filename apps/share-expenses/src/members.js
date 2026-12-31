@@ -2,7 +2,7 @@ import { Oops } from './http.js';
 import { cleanName } from './groups.js';
 import { findOrAddPerson } from './people.js';
 import { needOrganiser } from './auth.js';
-import { hasExpenses } from './expenses.js';
+import { hasExpenses, hasExpensesRead } from './expenses.js';
 
 const find = async (db, groupId, id) => {
 	const m = await db.prepare('SELECT id, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), groupId).first();
@@ -37,18 +37,31 @@ export async function setOrganiser(db, groupId, who, { id, organiser }) {
 	await db.prepare('UPDATE members SET organiser = ? WHERE id = ?').bind(organiser ? 1 : 0, id).run();
 }
 
+/* What taking someone out of the group depends on, read in one trip: who they are, whether another organiser is left, and whether anything refers to them */
+async function leaving(db, groupId, id) {
+	const [[m], [others], [used]] = (await db.batch([
+		db.prepare('SELECT id, organiser FROM members WHERE id = ? AND group_id = ? AND removed = 0').bind(String(id), groupId),
+		db.prepare('SELECT COUNT(*) AS n FROM members WHERE group_id = ? AND organiser = 1 AND removed = 0 AND id != ?').bind(groupId, String(id)),
+		hasExpensesRead(db, id),
+	])).map(r => r.results);
+	return { m, othersLeft: others.n > 0, used: !!used };
+}
+
 export async function removeMember(db, groupId, who, { id }) {
 	needOrganiser(who);
-	const m = await find(db, groupId, id);
-	if (m.organiser && !(await othersLeft(db, groupId, id))) throw new Oops(409, 'The group needs an organiser');
-	if (await hasExpenses(db, id)) throw new Oops(409, 'They have expenses, so they can stay in the group');
-	await db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(id).run();
+	const { m, othersLeft, used } = await leaving(db, groupId, id);
+	if (!m) throw new Oops(404, 'That member is not listed');
+	if (m.organiser && !othersLeft) throw new Oops(409, 'The group needs an organiser');
+	if (used) throw new Oops(409, 'They have expenses, so they can stay in the group');
+	await db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(String(id)).run();
 }
 
 /* Take yourself out of a group, as long as it keeps an organiser and nothing refers to you */
 export async function leaveGroup(db, groupId, who) {
 	if (!who.id) throw new Oops(409, "You aren't listed in this group");
-	if ((await find(db, groupId, who.id)).organiser && !(await othersLeft(db, groupId, who.id))) throw new Oops(409, 'The group needs an organiser');
-	if (await hasExpenses(db, who.id)) throw new Oops(409, 'You have expenses here, so you stay in the group');
+	const { m, othersLeft, used } = await leaving(db, groupId, who.id);
+	if (!m) throw new Oops(404, 'That member is not listed');
+	if (m.organiser && !othersLeft) throw new Oops(409, 'The group needs an organiser');
+	if (used) throw new Oops(409, 'You have expenses here, so you stay in the group');
 	await db.prepare('UPDATE members SET removed = 1 WHERE id = ?').bind(who.id).run();
 }

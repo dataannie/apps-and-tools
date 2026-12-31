@@ -25,8 +25,8 @@ export function shapeConversions(rows, all) {
 export const linesOf = conversions => conversions.flatMap(c => c.lines);
 
 /* Anything entered before the newest conversion was counted in it, so it can't change until the conversion is undone */
-export async function mustBeUnlocked(db, groupId, at) {
-	const last = await db.prepare('SELECT MAX(created_at) AS at FROM conversions WHERE group_id = ?').bind(groupId).first();
+export const lastConversion = (db, groupId) => db.prepare('SELECT MAX(created_at) AS at FROM conversions WHERE group_id = ?').bind(groupId);
+export function mustBeUnlocked(last, at) {
 	if (last?.at != null && at < last.at) throw new Oops(409, 'Undo the conversion first');
 }
 
