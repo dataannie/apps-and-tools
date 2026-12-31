@@ -421,8 +421,7 @@ const stamp = x => (fetched.set(x, Date.now()), x);
 const age = x => {
 	if (!fetched.has(x)) {
 		stamp(x);
-		const i = homeStates.findIndex(h => h.group.id === x.group.id);
-		if (i >= 0) homeStates = homeStates.with(i, { group: { ...homeStates[i].group, name: x.group.name, emoji: x.group.emoji, status: x.status }, status: x.status });
+		homeStates = homeStates.map(h => (h.group.id === x.group.id ? { group: { ...h.group, name: x.group.name, emoji: x.group.emoji, status: x.status }, status: x.status } : h));
 	}
 	return Date.now() - fetched.get(x);
 };
@@ -493,6 +492,11 @@ async function show() {
 	try {
 		let html = '', after;
 		const isHome = !['new', 'j', 'g', 'people'].includes(p[0]);
+		// Opening the app on a group: who this is and the group load together, since the group's own answer tells a signed-out phone too
+		if (!ME && p[0] === 'g' && p[1] && token() && S?.group.id !== p[1]) {
+			const e = epoch, [, group] = await Promise.all([loadMe(false), fetchState(p[1])]);
+			if (e === epoch && ME?.person) S = group;
+		}
 		if (!ME) await loadMe(isHome);
 		if (!ME) { $('#app').innerHTML = codeScreen(); return; }
 		if (!ME.person) { $('#app').innerHTML = whoScreen(); return; }
