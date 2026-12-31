@@ -1,6 +1,6 @@
 import { toast } from './ui.js';
 import { api, page } from './api.js';
-import { app, organiser } from './state.js';
+import { app, organiser, update } from './state.js';
 import { addScores, linkPlayers, spotOf, wasThere } from './rounds.js';
 
 /* The hosted session being looked at. The hosting phone keeps its own copy, changes that first and then sends it
@@ -262,15 +262,6 @@ document.addEventListener('visibilitychange', () => {
 	pushAll();
 	check();
 });
-/* The Sessions tab shows a session once someone starts hosting it */
-setInterval(async () => {
-	if (!calm() || app.step || app.tab !== 'sessions' || app.hosting) return;
-	try {
-		const next = await api('me'), was = JSON.stringify(app.S);
-		if (!calm() || app.step || app.tab !== 'sessions' || app.hosting || JSON.stringify(next) === was) return;
-		app.S = next;
-		app.render();
-	} catch {
-		// The next tap says what is wrong
-	}
-}, LIST);
+/* The Sessions tab shows a session once someone starts hosting it. The next tap says what is wrong if this fails. */
+const listed = () => calm() && !app.step && app.tab === 'sessions' && !app.hosting;
+setInterval(() => { if (listed()) update(listed); }, LIST);

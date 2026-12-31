@@ -7,7 +7,7 @@ import { toast } from './ui.js';
    open is the id of the session or vote being looked at. hosting is the id of the hosted session being looked at,
    and full is whether it fills the screen. statsFor is the hosted session the Stats tab is for, or '' for all of them,
    statsOf is 'mine' or 'everyone', and statsAs is the player an organiser is viewing My stats as, or '' for themselves.
-   Opening My stats from a session keeps open set, so Back returns to it. */
+   Opening My stats from a session keeps open set, so Back returns to it. S.mark tells the server what this page already has. */
 export const app = { S: null, step: '', tab: 'sessions', open: '', hosting: '', full: false, statsFor: '', statsAs: '', statsOf: 'mine', render() {} };
 
 export const memberView = () => localStorage.getItem('view') === 'member';
@@ -46,13 +46,17 @@ export async function send(path, body, fail) {
 }
 
 /* Get the latest for the tab that is open, without holding up a tap. The reply is dropped if anything has been sent since,
-   or a form or the join steps are open. Returns the error if the server can't be reached or refuses. */
-export async function update() {
+   a form or the join steps are open, or calm says no. Returns the error if the server can't be reached or refuses. */
+export async function update(calm = () => true) {
 	if (busy) return;
-	const ask = ++asks, tab = app.tab, was = JSON.stringify(app.S), late = () => ask !== asks || tab !== app.tab || away();
+	const ask = ++asks, tab = app.tab, was = plain(app.S), late = () => ask !== asks || tab !== app.tab || away() || !calm();
 	try {
-		const next = await api(dataFor(tab));
-		if (late() || JSON.stringify(next) === was) return;
+		const next = await api(dataFor(tab), undefined, app.S.mark);
+		if (late() || next.same) return;
+		if (plain(next) === was) {
+			app.S.mark = next.mark;
+			return;
+		}
 		app.S = next;
 		app.render();
 	} catch (err) {
@@ -61,6 +65,8 @@ export async function update() {
 		return err;
 	}
 }
+/* Without its mark, which can change when nothing on the page does */
+const plain = S => JSON.stringify({ ...S, mark: '' });
 const away = () => !app.S?.me || !!joining() || !!document.querySelector('dialog[open]');
 
 /* Someone coming back to the page sees what changed while they were away. Open forms are left alone.

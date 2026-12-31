@@ -54,13 +54,13 @@ async function enter(db, session, member) {
 }
 
 /* Take players out. Someone who was In is late once the RSVP date, if there is one, has passed. Nobody is late without a cost,
-   so adding one later doesn't charge people who weren't warned. Returns how many people left. */
+   so adding one later doesn't charge people who weren't warned. Returns how many people left. It counts the rows it gets back, since D1's own count includes what triggers change. */
 async function leave(db, session, which, value) {
-	const { meta } = await db.prepare(
+	const { results } = await db.prepare(
 		`UPDATE rsvps SET late = CASE status WHEN 'in' THEN ?1 ELSE late END, released = CASE status WHEN 'in' THEN '' ELSE released END, status = 'out'
-		WHERE session_id = ?2 AND ${which} = ?3 AND status <> 'out'`,
-	).bind(session.rate_cents !== null && session.by && today() > session.by ? 1 : 0, session.id, value).run();
-	return meta.changes;
+		WHERE session_id = ?2 AND ${which} = ?3 AND status <> 'out' RETURNING id`,
+	).bind(session.rate_cents !== null && session.by && today() > session.by ? 1 : 0, session.id, value).all();
+	return results.length;
 }
 const withGuests = n => (n > 2 ? ' with their guests' : n > 1 ? ' with their guest' : '');
 

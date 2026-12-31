@@ -45,7 +45,7 @@ export async function signedIn(db, env, request) {
 	if (!raw) return null;
 	const token = await hash(raw);
 	const row = await db.prepare(
-		`SELECT s.role, s.group_id, s.admin, COALESCE(g.archived, 1) AS closed, m.id, m.name, m.organiser FROM sign_ins s
+		`SELECT s.role, s.group_id, s.admin, COALESCE(g.archived, 1) AS closed, g.version, m.id, m.name, m.organiser FROM sign_ins s
 		LEFT JOIN play_groups g ON g.id = s.group_id
 		LEFT JOIN members m ON m.id = s.member_id AND m.group_id = s.group_id AND m.removed = 0 WHERE s.token = ?`,
 	).bind(token).first();
@@ -59,7 +59,7 @@ export async function signedIn(db, env, request) {
 	}
 	// The group is archived, and the sign-in works again once it is restored. Or it was deleted.
 	if (row.closed) return null;
-	const who = { token, role: row.role, group: row.group_id, me: row.id ? { id: row.id, name: row.name } : null };
+	const who = { token, role: row.role, group: row.group_id, version: row.version, me: row.id ? { id: row.id, name: row.name } : null };
 	// Someone who is no longer an organiser drops back to the member view
 	if (who.role === 'organiser' && who.me && !row.organiser) {
 		await db.prepare("UPDATE sign_ins SET role = 'member' WHERE token = ?").bind(token).run();

@@ -2,6 +2,7 @@ import { Oops } from './http.js';
 import { called, ordered } from '../public/players.js';
 import { BY, LEVELS, MODES, addCourts, addPlayers, addScores, cloneSession, empty, linkPlayers, playing, saveGame, spotOf } from '../public/rounds.js';
 import { MOST_GAMES, sameGame } from '../public/scores.js';
+import { FROM, from } from './kept.js';
 import { members } from './group.js';
 import { sessions } from './sessions.js';
 import { now, today } from '../public/dates.js';
@@ -10,16 +11,18 @@ import { together } from './together.js';
 const LARGEST = 500000;
 
 /* Every hosted session in the group, without its rounds. An ad hoc one has no session. played is whether me had a round in it,
-   as a member or under their name. spot is where me is in the current round, for today's sessions. */
-export async function hosted(db, { me, group }) {
+   as a member or under their name. spot is where me is in the current round, for today's sessions.
+   kept leaves out the ones the page has. */
+export async function hosted(db, who, kept) {
+	const { me, group } = who;
 	const { results } = await db.prepare(
 		`SELECT h.id, h.session_id AS session, h.starts_at AS start, h.rounds, m.name AS host, h.state ->> '$.ended' AS ended,
 			EXISTS (SELECT 1 FROM json_each(h.state, '$.players') p
 				WHERE (p.value ->> '$.member' = ?1 OR (p.value ->> '$.member' IS NULL AND lower(p.value ->> '$.name') = lower(?2)))
 				AND instr(h.state -> '$.rounds', '"' || (p.value ->> '$.id') || '"')) AS played,
 			CASE WHEN substr(h.starts_at, 1, 10) = ?3 THEN h.state END AS state
-		FROM hosted h JOIN members m ON m.id = h.host_id WHERE h.group_id = ?4 ORDER BY h.starts_at`,
-	).bind(me.id, me.name, today(), group).all();
+		FROM hosted h JOIN members m ON m.id = h.host_id WHERE h.group_id = ?4 AND h.starts_at >= ${FROM} ORDER BY h.starts_at`,
+	).bind(me.id, me.name, today(), group, ...from(who, kept)).all();
 	return results.map(({ state, ended, ...h }) => ({ ...h, ended: !!ended, spot: state ? spotOf(JSON.parse(state), me.id) : null }));
 }
 
