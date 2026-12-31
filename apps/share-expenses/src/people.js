@@ -4,15 +4,15 @@ import { needAdmin, needPerson } from './auth.js';
 import { hasExpenses } from './expenses.js';
 import { home } from './home.js';
 
-const byName = (db, name) => db.prepare('SELECT id, deleted_at FROM people WHERE name = ? COLLATE NOCASE').bind(name).first();
-
-/* The person with this name, added if nobody has it yet. A deleted person's name stays theirs until an admin restores or erases them. */
+/* The person with this name, added if nobody has it yet, in one trip. A deleted person's name stays theirs until an admin restores or erases them. */
 export async function findOrAddPerson(db, name) {
-	const found = await byName(db, name);
-	if (found?.deleted_at) throw new Oops(409, 'That name was deleted');
-	if (found) return found.id;
-	await db.prepare('INSERT OR IGNORE INTO people (id, name) VALUES (?, ?)').bind(crypto.randomUUID(), name).run();
-	return (await byName(db, name)).id;
+	const [, found] = await db.batch([
+		db.prepare('INSERT OR IGNORE INTO people (id, name) VALUES (?, ?)').bind(crypto.randomUUID(), name),
+		db.prepare('SELECT id, deleted_at FROM people WHERE name = ? COLLATE NOCASE').bind(name),
+	]);
+	const person = found.results[0];
+	if (person.deleted_at) throw new Oops(409, 'That name was deleted');
+	return person.id;
 }
 
 /* What the phone needs after the code: who it is, the names to pick from, and its groups. An admin sees every group. */

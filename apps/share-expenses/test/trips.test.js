@@ -32,12 +32,12 @@ test('opening a group takes one trip to the database', async () => {
 	assert.equal(await trips(box, () => jo.in(id, 'state')), 1);
 });
 
-test('saving an expense takes five trips, and clears the done marks with it', async () => {
+test('saving an expense takes four trips, and clears the done marks with it', async () => {
 	const { box, jo, id, me } = await setUp();
 	await jo.do(id, 'status/done', { done: true });
 	let state;
 	const n = await trips(box, async () => { state = await jo.do(id, 'expenses/save', { key: 'trip-key-1', title: 'Lunch', category: 'Food', date: '2026-12-01', paidBy: me.id, amount: 5000, split: { type: 'even', members: [me.id] } }); });
-	assert.equal(n, 5);
+	assert.equal(n, 4);
 	assert.deepEqual(state.done, []);
 	assert.equal(state.expenses.length, 1);
 });
@@ -99,4 +99,18 @@ test('a new name is refused if it is taken in any letter case, and a wrong code 
 	const bad = phone(env, '7.7.7.7');
 	for (let i = 0; i < 5; i++) assert.equal((await bad.post('app/code', { code: 'nope-nope' })).status, 403);
 	assert.equal((await bad.post('app/code', { code: APP_CODE })).status, 429);
+});
+
+test('an archived group still refuses changes, and a change needs no separate look at the group', async () => {
+	const { box, jo, id } = await setUp();
+	await jo.do(id, 'status/archive', { archived: true });
+	assert.equal((await jo.do(id, 'status/done', { done: true })).error, 'This group is archived. Unarchive it to change it.');
+	await jo.do(id, 'status/archive', { archived: false });
+	// Sign-in and archived check, the change, and the group reply
+	assert.equal(await trips(box, () => jo.do(id, 'status/done', { done: true })), 3);
+});
+
+test('adding a member looks the name up once', async () => {
+	const { box, jo, id } = await setUp();
+	assert.equal(await trips(box, () => jo.do(id, 'members/add', { name: 'Sam' })), 4);
 });

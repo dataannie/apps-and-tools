@@ -22,12 +22,6 @@ export async function setArchived(db, groupId, who, { archived }) {
 	await db.prepare('UPDATE groups SET archived = ? WHERE id = ?').bind(archived ? 1 : 0, groupId).run();
 }
 
-export const isArchived = async (db, groupId) => !!(await db.prepare('SELECT archived FROM groups WHERE id = ?').bind(groupId).first())?.archived;
-
-export async function mustBeOpen(db, groupId) {
-	if (await isArchived(db, groupId)) throw new Oops(409, 'This group is archived. Unarchive it to change it.');
-}
-
 /* An organiser deletes a group that has been archived. Nothing is erased: the group is hidden from everyone but an admin, who can restore it.
    deleted_by is the name used, so a delete under someone else's name can be traced. */
 export async function deleteGroup(db, groupId, who) {
