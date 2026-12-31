@@ -41,17 +41,24 @@ test('everyone marking done makes the group ready, and undoing goes back', async
 	assert.equal((await sam.do(id, 'status/done', { done: false })).body.status, 'active');
 });
 
-test('changing an expense clears the done marks', async () => {
+test('changing an expense clears only the done mark of the person who changed it', async () => {
 	const { jo, sam, id, joId, samId } = await pair();
 	await jo.do(id, 'status/done', { done: true });
 	assert.equal((await sam.do(id, 'status/done', { done: true })).body.status, 'ready');
 	const eid = (await jo.in(id, 'state')).expenses[0].id;
 	let r = await jo.do(id, 'expenses/save', { ...spend(joId, [joId, samId], 4000), id: eid });
-	assert.deepEqual([r.body.status, r.done], ['active', []]);
+	assert.deepEqual([r.body.status, r.done], ['active', [samId]]);
+	assert.equal((await jo.do(id, 'status/done', { done: true })).body.status, 'ready');
+	r = await jo.do(id, 'expenses/delete', { id: eid });
+	assert.deepEqual([r.body.status, r.done], ['active', [samId]]);
+});
+
+test('adding an expense clears only the done mark of the person who added it', async () => {
+	const { jo, sam, id, joId, samId } = await pair();
 	await jo.do(id, 'status/done', { done: true });
 	await sam.do(id, 'status/done', { done: true });
-	r = await jo.do(id, 'expenses/delete', { id: eid });
-	assert.deepEqual([r.body.status, r.done], ['active', []]);
+	const r = await sam.do(id, 'expenses/save', spend(joId, [joId, samId], 1000));
+	assert.deepEqual([r.body.status, r.done], ['active', [joId]], 'Sam added it, even though Jo paid');
 });
 
 test('paying everything makes the group settled, and undoing a payment makes it ready again', async () => {
