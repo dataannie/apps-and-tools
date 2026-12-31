@@ -4,7 +4,8 @@
 	"main": "src/worker.js",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
-	"preview_urls": true,
+	// Off, so only the main address opens. This also turns off test links.
+	"preview_urls": false,
 	"assets": {
 		"directory": "./public",
 		"binding": "ASSETS",

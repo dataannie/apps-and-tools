@@ -143,7 +143,7 @@ The app runs on Cloudflare's free plan, with one database for real data and one 
 | Built from | `main` | Pull request branches |
 | Database | `pickleball-planner` | `pickleball-planner-test` |
 
-All test links share the test database. The page shows "Test version" at the top on a test link.
+Test links are off. `preview_urls` is `false` in [`wrangler.jsonc`](wrangler.jsonc), and each deploy applies it. The **Preview** switch in Cloudflare's **Domains** tab controls the same setting, so leave it off too. To try a change before merging it, [run the app on your computer](#how-to-run).
 
 ### Set up Cloudflare
 

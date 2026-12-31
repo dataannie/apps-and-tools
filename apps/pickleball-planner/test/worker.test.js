@@ -39,6 +39,10 @@ test('test links never use the real database', () => {
 	assert.equal(config.previews.vars.APP_ENV, 'test');
 });
 
+test('preview links are off for the real app', () => {
+	assert.equal(config.preview_urls, false);
+});
+
 test('the real codes are not in the settings file', () => {
 	assert.deepEqual(Object.keys(config.vars), ['APP_ENV', 'ADMIN_NAME']);
 });
