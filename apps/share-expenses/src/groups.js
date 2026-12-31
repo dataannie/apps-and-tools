@@ -63,12 +63,14 @@ export async function createGroup(db, who, { name, currency, currencies, emoji }
 }
 
 /* Everything the group page shows, for a member. One trip to the database reads it all. The person's own name and role are taken from
-   the list read here, so a change they just made shows straight away. */
-export async function groupState(db, id, who) {
-	const { extra: [[row], rows], expenses, settled, conversions: conv } = await readBooks(db, id, [
+   the list read here, so a change they just made shows straight away. When auth is given (from signInCheck), the sign-in check rides in the same trip. */
+export async function groupState(db, id, who, auth) {
+	const { extra: [[row], rows, check], expenses, settled, conversions: conv } = await readBooks(db, id, [
 		db.prepare('SELECT id, name, emoji, currency, currencies, archived, deleted_at, status FROM groups WHERE id = ?').bind(id),
 		db.prepare('SELECT id, name, organiser, done FROM members WHERE group_id = ? AND removed = 0 ORDER BY name COLLATE NOCASE').bind(id),
+		...(auth ? [auth.read] : []),
 	]);
+	if (auth) who = auth.check(check[0]);
 	const { currencies: _, archived: __, deleted_at: ___, status: stored, ...rest } = row, group = { ...rest, currencies: currenciesOf(row) };
 	const members = rows.map(m => ({ id: m.id, name: m.name, organiser: !!m.organiser }));
 	const mine = who?.id && rows.find(m => m.id === who.id);

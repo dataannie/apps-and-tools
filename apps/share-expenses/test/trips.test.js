@@ -27,9 +27,9 @@ async function setUp() {
 }
 const trips = async (box, run) => { const before = box.trips; await run(); return box.trips - before; };
 
-test('opening a group takes two trips to the database', async () => {
+test('opening a group takes one trip to the database', async () => {
 	const { box, jo, id } = await setUp();
-	assert.equal(await trips(box, () => jo.in(id, 'state')), 2);
+	assert.equal(await trips(box, () => jo.in(id, 'state')), 1);
 });
 
 test('saving an expense takes five trips, and clears the done marks with it', async () => {

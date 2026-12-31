@@ -86,7 +86,7 @@ The phone keeps the last group and home list in memory, so switching between Bal
 
 **Convert all** reads the group fresh before it shows its rates, and again before it converts. If the balances moved, it closes the sheet and asks you to try again. The server checks **Paid** against the current payments.
 
-A group takes 2 trips to the database, and so does the home page, however many groups there are. Each group's status is kept on the group and updated when it changes, so the home page reads one row per group, not every expense. Saving an expense takes 5. A starting server checks the tables in 1 trip.
+Opening a group takes 1 trip to the database, and the home page takes 2, however many groups there are. Each group's status is kept on the group and updated when it changes, so the home page reads one row per group, not every expense. Saving an expense takes 5. A starting server checks the tables in 1 trip.
 
 `wrangler.jsonc` places the server in Sydney (`aws:ap-southeast-2`), next to both databases, which are in Oceania. The real app and test links each have their own `placement` setting, so a database in another region needs its own value. Smart Placement isn't used, because it needs steady traffic from several places before it moves anything. The database's location is set when it is created.
 

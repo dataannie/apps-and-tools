@@ -69,26 +69,35 @@ export const needPerson = who => {
 	return who.person;
 };
 
-/* The member asking in a group. An admin can do anything an organiser can, in any group. */
-export async function signedIn(db, request, groupId) {
-	// The sign-in, the person and their place in the group come back in one trip
+/* The member asking in a group. An admin can do anything an organiser can, in any group. The check is one statement, so a read of the group can go in the same trip.
+   check(row) turns what that statement returned into the person, or refuses. */
+export async function signInCheck(db, request, groupId) {
 	const raw = bearer(request);
-	const row = raw && await db.prepare(
-		`SELECT s.admin, p.id AS pid, p.name AS pname, m.id AS mid, m.name AS mname, m.organiser,
-			(SELECT deleted_at FROM groups WHERE id = ?1) AS gone
-		FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id
-		LEFT JOIN members m ON m.person_id = p.id AND m.group_id = ?1 AND m.removed = 0
-		WHERE s.token = ?2`,
-	).bind(groupId, await hash(raw)).first();
-	if (!row) throw new Oops(401, 'Enter the app code');
-	const admin = !!row.admin;
-	if (!row.pid) throw new Oops(401, 'Pick your name first');
-	// A deleted group is gone for everyone except an admin, who can bring it back
-	if (row.gone && !admin) throw new Oops(403, "You're not in this group");
-	const deleted = !!row.gone;
-	if (row.mid) return { id: row.mid, name: row.mname, organiser: !!row.organiser || admin, admin, deleted };
-	if (admin) return { id: null, name: row.pname, organiser: true, admin: true, deleted };
-	throw new Oops(403, "You're not in this group");
+	return {
+		read: db.prepare(
+			`SELECT s.admin, p.id AS pid, p.name AS pname, m.id AS mid, m.name AS mname, m.organiser,
+				(SELECT deleted_at FROM groups WHERE id = ?1) AS gone
+			FROM app_sign_ins s LEFT JOIN people p ON p.id = s.person_id
+			LEFT JOIN members m ON m.person_id = p.id AND m.group_id = ?1 AND m.removed = 0
+			WHERE s.token = ?2`,
+		).bind(groupId, raw ? await hash(raw) : ''),
+		check(row) {
+			if (!row) throw new Oops(401, 'Enter the app code');
+			const admin = !!row.admin;
+			if (!row.pid) throw new Oops(401, 'Pick your name first');
+			// A deleted group is gone for everyone except an admin, who can bring it back
+			if (row.gone && !admin) throw new Oops(403, "You're not in this group");
+			const deleted = !!row.gone;
+			if (row.mid) return { id: row.mid, name: row.mname, organiser: !!row.organiser || admin, admin, deleted };
+			if (admin) return { id: null, name: row.pname, organiser: true, admin: true, deleted };
+			throw new Oops(403, "You're not in this group");
+		},
+	};
+}
+
+export async function signedIn(db, request, groupId) {
+	const { read, check } = await signInCheck(db, request, groupId);
+	return check(await read.first());
 }
 
 export const needAdmin = who => {
